@@ -466,6 +466,96 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         error.CancellationToken.ShouldBe(cancellation.Token);
     }
 
+    /// <summary>Pre-submit admission faults enforce expiry precedence, preserve current-authority faults, and keep post-submit gateway faults as Unavailable.</summary>
+    [Theory]
+    [InlineData("platform-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
+    [InlineData("platform-write", "admission-dependency", AgentOperationErrorCode.NotAuthorized, null)]
+    [InlineData("platform-write", "admission-fault-current", AgentOperationErrorCode.Unavailable, null)]
+    [InlineData("platform-write", "admission-dependency-current", AgentOperationErrorCode.DependencyNotAvailable, "EXT-SECRETS-1")]
+    [InlineData("platform-write", "post-submit-gateway-fault", AgentOperationErrorCode.Unavailable, null)]
+    [InlineData("tenant-enablement-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
+    [InlineData("tenant-enablement-write", "admission-dependency-current", AgentOperationErrorCode.DependencyNotAvailable, "EXT-SECRETS-1")]
+    [InlineData("tenant-decision-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
+    [InlineData("tenant-decision-write", "admission-fault-current", AgentOperationErrorCode.Unavailable, null)]
+    [InlineData("tenant-decision-write", "post-submit-gateway-fault", AgentOperationErrorCode.Unavailable, null)]
+    public async Task PreSubmitAdmissionFaultAfterExpiryDeniesCatalogWritesWhilePostSubmitFaultPreservesUnavailable(
+        string operation, string faultStage, AgentOperationErrorCode expected, string? expectedRecord)
+    {
+        DateTimeOffset started = _clock.Now;
+        var authority = new AgentAuthorityValidity(_clock, started, started.AddSeconds(5));
+        _context.GetContextAsync(true, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentAdministrationContext>(new AgentAdministrationContext("system", "platform-a", false, true) { Authority = authority }));
+        _context.GetContextAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentAdministrationContext>(new AgentAdministrationContext(TenantId, "admin-a", true, false) { Authority = authority }));
+        _status.SupportsScope("system", ProviderCatalogAggregate.Domain).Returns(true);
+        var admission = Substitute.For<IAgentTrustedCommandAdmission>();
+        if (faultStage == "post-submit-gateway-fault")
+        {
+            admission.AdmitAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>())
+                .Returns(call => call.Arg<AgentCommandIntent>());
+            _gateway.SubmitCommandAsync(Arg.Any<SubmitCommandRequest>(), Arg.Any<CancellationToken>())
+                .Returns<Task<SubmitCommandResponse>>(async _ =>
+                {
+                    await Task.Yield();
+                    _clock.Now = started.AddSeconds(5);
+                    throw new EventStoreGatewayException(503, "gateway-unavailable");
+                });
+        }
+        else
+        {
+            admission.AdmitAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>())
+                .Returns<Task<AgentCommandIntent>>(async _ =>
+                {
+                    await Task.Yield();
+                    bool current = faultStage.EndsWith("-current", StringComparison.Ordinal);
+                    _clock.Now = current ? started.AddSeconds(2) : started.AddSeconds(5);
+                    throw faultStage.StartsWith("admission-dependency", StringComparison.Ordinal)
+                        ? new AgentDependencyNotAvailableException("EXT-SECRETS-1")
+                        : new InvalidOperationException("pre-submit-admission-fault");
+                });
+        }
+
+        var operations = new EventStoreProviderCatalogOperations(
+            _context,
+            new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, admission)),
+            _store,
+            Options.Create(new ProviderCatalogReadModelOptions()),
+            new AgentCommandIdentityFactory(),
+            _clock,
+            _gateway,
+            _status);
+        var options = new AgentOperationOptions(CorrelationId, MessageId);
+
+        AgentOperationResult<ProviderCatalogCommandAcceptance> result = operation switch
+        {
+            "platform-write" => await operations.DisableEntryAsync(new DisableProviderModelEntry(ProviderId, ModelId), options),
+            "tenant-enablement-write" => await operations.SetTenantEnablementAsync(
+                new SetTenantProviderModelEnablement(TenantId, ProviderId, ModelId, false, 1, null), options),
+            _ => await operations.DecideDataHandlingAsync(
+                new DecideProviderDataHandling(ProviderId, ModelId, 1, true, "approved", 1, Terms(), default), options),
+        };
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error.ShouldNotBeNull().Code.ShouldBe(expected);
+        if (expectedRecord is null)
+        {
+            result.Error.Dependency.ShouldBeNull();
+        }
+        else
+        {
+            result.Error.Dependency.ShouldBe(new Hexalith.Agents.Contracts.Security.DependencyNotAvailable(expectedRecord));
+        }
+
+        if (faultStage == "post-submit-gateway-fault")
+        {
+            await _gateway.Received(1).SubmitCommandAsync(Arg.Any<SubmitCommandRequest>(), Arg.Any<CancellationToken>());
+        }
+        else
+        {
+            await _gateway.DidNotReceiveWithAnyArgs().SubmitCommandAsync(default!, default);
+        }
+    }
+
     private EventStoreProviderCatalogOperations Operations(TimeProvider? viewClock = null) => new(_context,
         new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, new FixtureTrustedCommandAdmission())),
         _store, Options.Create(new ProviderCatalogReadModelOptions()), new AgentCommandIdentityFactory(), viewClock ?? _clock, _gateway, _status);

@@ -113,6 +113,210 @@ public sealed class EventStoreAgentCommandDispatcherTests
         failure.Error.Dependency.ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData("invalid-operation", "expiry")]
+    [InlineData("invalid-operation", "rollback")]
+    [InlineData("dependency-unavailable", "expiry")]
+    [InlineData("dependency-unavailable", "rollback")]
+    public async Task Pre_submit_admission_fault_after_authority_expiry_or_rollback_throws_authority_expired(string faultKind, string mode)
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset started = clock.Now;
+        var authority = new AgentAuthorityValidity(clock, started, started.AddSeconds(5));
+        AgentCommandIntent baseIntent = Envelope();
+        var intent = new AgentCommandIntent(baseIntent.MessageId, baseIntent.TenantId, baseIntent.Domain, baseIntent.AggregateId,
+            baseIntent.CommandType, baseIntent.Payload, baseIntent.CorrelationId, baseIntent.CausationId, baseIntent.UserId, baseIntent.Extensions)
+        {
+            Authority = authority,
+        };
+        var admission = Substitute.For<IAgentTrustedCommandAdmission>();
+        admission.AdmitAsync(intent, Arg.Any<CancellationToken>())
+            .Returns<Task<AgentCommandIntent>>(async _ =>
+            {
+                await Task.Yield();
+                clock.Now = started.AddSeconds(2);
+                authority.IsCurrent.ShouldBeTrue();
+                clock.Now = mode == "rollback" ? started.AddSeconds(1) : started.AddSeconds(5);
+                throw faultKind == "dependency-unavailable"
+                    ? new AgentDependencyNotAvailableException("EXT-SECRETS-1")
+                    : new InvalidOperationException("pre-submit-admission-fault");
+            });
+
+        _ = await Should.ThrowAsync<AgentCommandAuthorityExpiredException>(
+            () => new EventStoreAgentCommandDispatcher(_gateway, admission).DispatchAsync(intent, CancellationToken.None));
+
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pre_submit_admission_fault_with_current_authority_rethrows_original_fault_without_gateway_call(bool dependencyFault)
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset started = clock.Now;
+        var authority = new AgentAuthorityValidity(clock, started, started.AddSeconds(30));
+        AgentCommandIntent baseIntent = Envelope();
+        var intent = new AgentCommandIntent(baseIntent.MessageId, baseIntent.TenantId, baseIntent.Domain, baseIntent.AggregateId,
+            baseIntent.CommandType, baseIntent.Payload, baseIntent.CorrelationId, baseIntent.CausationId, baseIntent.UserId, baseIntent.Extensions)
+        {
+            Authority = authority,
+        };
+        var admission = Substitute.For<IAgentTrustedCommandAdmission>();
+        admission.AdmitAsync(intent, Arg.Any<CancellationToken>())
+            .Returns<Task<AgentCommandIntent>>(async _ =>
+            {
+                await Task.Yield();
+                clock.Now = started.AddSeconds(2);
+                throw dependencyFault
+                    ? new AgentDependencyNotAvailableException("EXT-SECRETS-1")
+                    : new InvalidOperationException("pre-submit-current-fault");
+            });
+
+        if (dependencyFault)
+        {
+            AgentDependencyNotAvailableException error = await Should.ThrowAsync<AgentDependencyNotAvailableException>(
+                () => new EventStoreAgentCommandDispatcher(_gateway, admission).DispatchAsync(intent, CancellationToken.None));
+            error.RecordId.ShouldBe("EXT-SECRETS-1");
+        }
+        else
+        {
+            InvalidOperationException error = await Should.ThrowAsync<InvalidOperationException>(
+                () => new EventStoreAgentCommandDispatcher(_gateway, admission).DispatchAsync(intent, CancellationToken.None));
+            error.Message.ShouldBe("pre-submit-current-fault");
+        }
+
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pre_submit_foreign_token_cancellation_enforces_authority_expiry_or_rethrows_when_current(bool expired)
+    {
+        using var foreign = new CancellationTokenSource();
+        foreign.Cancel();
+        var clock = new Story54TimeProvider();
+        DateTimeOffset started = clock.Now;
+        var authority = new AgentAuthorityValidity(clock, started, started.AddSeconds(5));
+        AgentCommandIntent baseIntent = Envelope();
+        var intent = new AgentCommandIntent(baseIntent.MessageId, baseIntent.TenantId, baseIntent.Domain, baseIntent.AggregateId,
+            baseIntent.CommandType, baseIntent.Payload, baseIntent.CorrelationId, baseIntent.CausationId, baseIntent.UserId, baseIntent.Extensions)
+        {
+            Authority = authority,
+        };
+        var admission = Substitute.For<IAgentTrustedCommandAdmission>();
+        admission.AdmitAsync(intent, Arg.Any<CancellationToken>())
+            .Returns<Task<AgentCommandIntent>>(async _ =>
+            {
+                await Task.Yield();
+                clock.Now = expired ? started.AddSeconds(5) : started.AddSeconds(2);
+                throw new OperationCanceledException("foreign-timeout", foreign.Token);
+            });
+
+        if (expired)
+        {
+            _ = await Should.ThrowAsync<AgentCommandAuthorityExpiredException>(
+                () => new EventStoreAgentCommandDispatcher(_gateway, admission).DispatchAsync(intent, CancellationToken.None));
+        }
+        else
+        {
+            OperationCanceledException error = await Should.ThrowAsync<OperationCanceledException>(
+                () => new EventStoreAgentCommandDispatcher(_gateway, admission).DispatchAsync(intent, CancellationToken.None));
+            error.CancellationToken.ShouldBe(foreign.Token);
+        }
+
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Pre_submit_admission_fault_after_cancellation_propagates_cancellation_over_authority_expiry()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var clock = new Story54TimeProvider();
+        DateTimeOffset started = clock.Now;
+        var authority = new AgentAuthorityValidity(clock, started, started.AddSeconds(5));
+        AgentCommandIntent baseIntent = Envelope();
+        var intent = new AgentCommandIntent(baseIntent.MessageId, baseIntent.TenantId, baseIntent.Domain, baseIntent.AggregateId,
+            baseIntent.CommandType, baseIntent.Payload, baseIntent.CorrelationId, baseIntent.CausationId, baseIntent.UserId, baseIntent.Extensions)
+        {
+            Authority = authority,
+        };
+        var admission = Substitute.For<IAgentTrustedCommandAdmission>();
+        admission.AdmitAsync(intent, Arg.Any<CancellationToken>())
+            .Returns<Task<AgentCommandIntent>>(async _ =>
+            {
+                await Task.Yield();
+                clock.Now = started.AddSeconds(5);
+                cancellation.Cancel();
+                throw new InvalidOperationException("pre-submit-fault-after-cancel");
+            });
+
+        OperationCanceledException error = await Should.ThrowAsync<OperationCanceledException>(
+            () => new EventStoreAgentCommandDispatcher(_gateway, admission).DispatchAsync(intent, cancellation.Token));
+
+        error.CancellationToken.ShouldBe(cancellation.Token);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pre_submit_admission_null_or_tampered_result_after_authority_expiry_throws_authority_expired(bool returnNull)
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset started = clock.Now;
+        var authority = new AgentAuthorityValidity(clock, started, started.AddSeconds(5));
+        AgentCommandIntent baseIntent = Envelope();
+        var intent = new AgentCommandIntent(baseIntent.MessageId, baseIntent.TenantId, baseIntent.Domain, baseIntent.AggregateId,
+            baseIntent.CommandType, baseIntent.Payload, baseIntent.CorrelationId, baseIntent.CausationId, baseIntent.UserId, baseIntent.Extensions)
+        {
+            Authority = authority,
+        };
+        var admission = Substitute.For<IAgentTrustedCommandAdmission>();
+        admission.AdmitAsync(intent, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                clock.Now = started.AddSeconds(5);
+                return returnNull
+                    ? null!
+                    : new AgentCommandIntent(intent.MessageId, "other-tenant", intent.Domain, intent.AggregateId,
+                        intent.CommandType, intent.Payload, intent.CorrelationId, intent.CausationId, intent.UserId, intent.Extensions)
+                    {
+                        Authority = intent.Authority,
+                    };
+            });
+
+        _ = await Should.ThrowAsync<AgentCommandAuthorityExpiredException>(
+            () => new EventStoreAgentCommandDispatcher(_gateway, admission).DispatchAsync(intent, CancellationToken.None));
+
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Post_submit_gateway_fault_after_authority_expiry_preserves_gateway_failure()
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset started = clock.Now;
+        var authority = new AgentAuthorityValidity(clock, started, started.AddSeconds(5));
+        AgentCommandIntent baseIntent = Envelope();
+        var intent = new AgentCommandIntent(baseIntent.MessageId, baseIntent.TenantId, baseIntent.Domain, baseIntent.AggregateId,
+            baseIntent.CommandType, baseIntent.Payload, baseIntent.CorrelationId, baseIntent.CausationId, baseIntent.UserId, baseIntent.Extensions)
+        {
+            Authority = authority,
+        };
+        _gateway
+            .SubmitCommandAsync(Arg.Any<SubmitCommandRequest>(), Arg.Any<CancellationToken>())
+            .Returns<Task<SubmitCommandResponse>>(_ =>
+            {
+                clock.Now = started.AddSeconds(5);
+                throw Gateway(503);
+            });
+
+        _ = await Should.ThrowAsync<EventStoreGatewayException>(
+            () => Dispatcher().DispatchAsync(intent, CancellationToken.None));
+    }
+
     private EventStoreAgentCommandDispatcher Dispatcher() => new(_gateway, new FixtureTrustedCommandAdmission());
 
     private void CaptureSubmit()

@@ -119,6 +119,237 @@ public sealed class EventStoreProviderCatalogOperationsTests
         await _gateway.DidNotReceiveWithAnyArgs().GetWorkloadCommandStatusAsync(default!, default!, default);
     }
 
+    [Theory]
+    [InlineData("enablement", "01ARZ3NDEKTSV4RRFFQ69G5FAW", true, true)]
+    [InlineData("enablement", null, true, true)]
+    [InlineData("enablement", "", true, false)]
+    [InlineData("enablement", "not-a-ulid", true, false)]
+    [InlineData("enablement", "01arz3ndektsv4rrffq69g5faw", true, false)]
+    [InlineData("enablement", "   ", true, false)]
+    [InlineData("enablement", "not-a-ulid", false, false)]
+    [InlineData("enablement", "", false, false)]
+    [InlineData("enablement", "01ARZ3NDEKTSV4RRFFQ69G5FAW", false, true)]
+    [InlineData("platform-list", "01ARZ3NDEKTSV4RRFFQ69G5FAW", true, true)]
+    [InlineData("platform-list", null, true, true)]
+    [InlineData("platform-list", "", true, false)]
+    [InlineData("platform-list", "not-a-ulid", true, false)]
+    [InlineData("platform-list", "01arz3ndektsv4rrffq69g5faw", true, false)]
+    [InlineData("platform-list", "not-a-ulid", false, false)]
+    [InlineData("platform-list", "01ARZ3NDEKTSV4RRFFQ69G5FAW", false, true)]
+    [InlineData("platform-entry", "01ARZ3NDEKTSV4RRFFQ69G5FAW", true, true)]
+    [InlineData("platform-entry", "not-a-ulid", true, false)]
+    [InlineData("platform-entry", "not-a-ulid", false, false)]
+    [InlineData("platform-entry", "01ARZ3NDEKTSV4RRFFQ69G5FAW", false, true)]
+    [InlineData("tenant-list", "01ARZ3NDEKTSV4RRFFQ69G5FAW", true, true)]
+    [InlineData("tenant-list", null, true, true)]
+    [InlineData("tenant-list", "", true, false)]
+    [InlineData("tenant-list", "not-a-ulid", true, false)]
+    [InlineData("tenant-list", "01arz3ndektsv4rrffq69g5faw", true, false)]
+    [InlineData("tenant-list", "not-a-ulid", false, false)]
+    [InlineData("tenant-list", "01ARZ3NDEKTSV4RRFFQ69G5FAW", false, true)]
+    [InlineData("tenant-entry", "01ARZ3NDEKTSV4RRFFQ69G5FAW", true, true)]
+    [InlineData("tenant-entry", "not-a-ulid", true, false)]
+    [InlineData("tenant-entry", "not-a-ulid", false, false)]
+    [InlineData("tenant-entry", "01ARZ3NDEKTSV4RRFFQ69G5FAW", false, true)]
+    public async Task ReadCorrelationValidationEnforcesCanonicalUlidsAndPreservesAuthorizationPrecedence(
+        string readPath, string? correlation, bool authorized, bool validOrAbsent)
+    {
+        if (!authorized)
+        {
+            _contextProvider.GetContext().Returns(new AgentAdministrationContext(TenantId, "user", IsAgentsAdmin: false, IsPlatformOperator: false));
+        }
+
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        store.GetAsync<ProviderCatalogReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ReadModelEntry<ProviderCatalogReadModel>(null, null));
+        store.GetAsync<TenantProviderEnablementReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ReadModelEntry<TenantProviderEnablementReadModel>(null, null));
+        var operations = new EventStoreProviderCatalogOperations(
+            _contextProvider,
+            new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, new FixtureTrustedCommandAdmission())),
+            store,
+            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }),
+            new AgentCommandIdentityFactory(),
+            new Story54TimeProvider(),
+            _gateway);
+        var options = new AgentOperationOptions(correlation);
+
+        AgentOperationStatus status;
+        ProviderCatalogInspectionStatus? inspectionStatus = null;
+        string? echoedCorrelation;
+        switch (readPath)
+        {
+            case "enablement":
+            {
+                AgentOperationResult<TenantProviderEnablementInspectionResult> result =
+                    await operations.GetTenantEnablementAsync(TenantId, "openai", "gpt-4o", options);
+                status = result.Status;
+                inspectionStatus = result.Value?.Status;
+                echoedCorrelation = result.CorrelationId;
+                break;
+            }
+            case "platform-list":
+            {
+                AgentOperationResult<ProviderCatalogInspectionResult> result =
+                    await operations.ListEntriesAsync(includeDisabled: true, options: options);
+                status = result.Status;
+                inspectionStatus = result.Value?.Status;
+                echoedCorrelation = result.CorrelationId;
+                break;
+            }
+            case "platform-entry":
+            {
+                AgentOperationResult<ProviderCatalogInspectionResult> result =
+                    await operations.GetEntryAsync("openai", "gpt-4o", options: options);
+                status = result.Status;
+                inspectionStatus = result.Value?.Status;
+                echoedCorrelation = result.CorrelationId;
+                break;
+            }
+            case "tenant-list":
+            {
+                AgentOperationResult<TenantProviderCatalogInspectionResult> result =
+                    await operations.ListTenantEntriesAsync(includeDisabled: true, options: options);
+                status = result.Status;
+                inspectionStatus = result.Value?.Status;
+                echoedCorrelation = result.CorrelationId;
+                break;
+            }
+            default:
+            {
+                AgentOperationResult<TenantProviderCatalogInspectionResult> result =
+                    await operations.GetTenantEntryAsync("openai", "gpt-4o", options: options);
+                status = result.Status;
+                inspectionStatus = result.Value?.Status;
+                echoedCorrelation = result.CorrelationId;
+                break;
+            }
+        }
+
+        if (!authorized)
+        {
+            status.ShouldBe(AgentOperationStatus.Succeeded);
+            inspectionStatus.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+            echoedCorrelation.ShouldBe(validOrAbsent ? correlation : null);
+            store.ReceivedCalls().ShouldBeEmpty();
+            _gateway.ReceivedCalls().ShouldBeEmpty();
+        }
+        else if (!validOrAbsent)
+        {
+            status.ShouldBe(AgentOperationStatus.ValidationFailed);
+            inspectionStatus.ShouldBeNull();
+            echoedCorrelation.ShouldBeNull();
+            store.ReceivedCalls().ShouldBeEmpty();
+            _gateway.ReceivedCalls().ShouldBeEmpty();
+        }
+        else
+        {
+            status.ShouldBe(AgentOperationStatus.Succeeded);
+            echoedCorrelation.ShouldBe(correlation);
+        }
+    }
+
+    [Theory]
+    [InlineData("not-a-ulid", null)]
+    [InlineData("01ARZ3NDEKTSV4RRFFQ69G5FAW", "01ARZ3NDEKTSV4RRFFQ69G5FAW")]
+    public async Task SystemTenantEnablementReadSanitizesCorrelation(string correlation, string? expectedCorrelation)
+    {
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        var operations = new EventStoreProviderCatalogOperations(
+            _contextProvider,
+            new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, new FixtureTrustedCommandAdmission())),
+            store,
+            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }),
+            new AgentCommandIdentityFactory(),
+            new Story54TimeProvider(),
+            _gateway);
+
+        AgentOperationResult<TenantProviderEnablementInspectionResult> result =
+            await operations.GetTenantEnablementAsync(
+                ProviderCatalogIdentity.PlatformTenantId, "openai", "gpt-4o",
+                new AgentOperationOptions(correlation));
+
+        result.Status.ShouldBe(AgentOperationStatus.Succeeded);
+        result.Value.ShouldNotBeNull().Status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+        result.CorrelationId.ShouldBe(expectedCorrelation);
+        store.ReceivedCalls().ShouldBeEmpty();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("tenant-list", "not-a-ulid", null)]
+    [InlineData("tenant-list", "01ARZ3NDEKTSV4RRFFQ69G5FAW", "01ARZ3NDEKTSV4RRFFQ69G5FAW")]
+    [InlineData("tenant-entry", "not-a-ulid", null)]
+    [InlineData("tenant-entry", "01ARZ3NDEKTSV4RRFFQ69G5FAW", "01ARZ3NDEKTSV4RRFFQ69G5FAW")]
+    public async Task SystemContextTenantCatalogReadSanitizesCorrelation(string readPath, string correlation, string? expectedCorrelation)
+    {
+        _contextProvider.GetContext().Returns(new AgentAdministrationContext(
+            ProviderCatalogIdentity.PlatformTenantId, "admin-user", IsAgentsAdmin: true, IsPlatformOperator: true));
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        var operations = new EventStoreProviderCatalogOperations(
+            _contextProvider,
+            new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, new FixtureTrustedCommandAdmission())),
+            store,
+            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }),
+            new AgentCommandIdentityFactory(),
+            new Story54TimeProvider(),
+            _gateway);
+
+        AgentOperationResult<TenantProviderCatalogInspectionResult> result = readPath == "tenant-list"
+            ? await operations.ListTenantEntriesAsync(includeDisabled: true, new AgentOperationOptions(correlation))
+            : await operations.GetTenantEntryAsync("openai", "gpt-4o", new AgentOperationOptions(correlation));
+
+        result.Status.ShouldBe(AgentOperationStatus.Succeeded);
+        result.Value.ShouldNotBeNull().Status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+        result.CorrelationId.ShouldBe(expectedCorrelation);
+        store.ReceivedCalls().ShouldBeEmpty();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("enablement")]
+    [InlineData("platform-list")]
+    [InlineData("tenant-list")]
+    public async Task MidReadFailureEchoesCanonicalCorrelationId(string readPath)
+    {
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        store.GetAsync<ProviderCatalogReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ReadModelEntry<ProviderCatalogReadModel>>>(_ => throw new InvalidOperationException("store-fault"));
+        store.GetAsync<TenantProviderEnablementReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ReadModelEntry<TenantProviderEnablementReadModel>>>(_ => throw new InvalidOperationException("store-fault"));
+        var operations = new EventStoreProviderCatalogOperations(
+            _contextProvider,
+            new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, new FixtureTrustedCommandAdmission())),
+            store,
+            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }),
+            new AgentCommandIdentityFactory(),
+            new Story54TimeProvider(),
+            _gateway);
+        var options = new AgentOperationOptions(CorrelationId);
+
+        if (readPath == "enablement")
+        {
+            AgentOperationResult<TenantProviderEnablementInspectionResult> result =
+                await operations.GetTenantEnablementAsync(TenantId, "openai", "gpt-4o", options);
+            result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+            result.CorrelationId.ShouldBe(CorrelationId);
+        }
+        else if (readPath == "platform-list")
+        {
+            AgentOperationResult<ProviderCatalogInspectionResult> result =
+                await operations.ListEntriesAsync(includeDisabled: true, options: options);
+            result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+            result.CorrelationId.ShouldBe(CorrelationId);
+        }
+        else
+        {
+            AgentOperationResult<TenantProviderCatalogInspectionResult> result =
+                await operations.ListTenantEntriesAsync(includeDisabled: true, options);
+            result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+            result.CorrelationId.ShouldBe(CorrelationId);
+        }
+    }
+
     [Fact]
     public async Task CanonicalCallerIdentitiesSurviveAnExactProviderWriteRetry()
     {

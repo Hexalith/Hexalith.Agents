@@ -47,9 +47,21 @@ public sealed class EventStoreAgentCommandDispatcher : IAgentCommandDispatcher
         EnsureCurrentAuthority(intent);
         // This await precedes even CommandEnvelope's eager target-identity validation. The ordinary dispatcher
         // never obtains the registrar or denial-worker credential from DI.
-        AgentCommandIntent admitted = await _admission.AdmitAsync(intent, ct).ConfigureAwait(false);
-        ArgumentNullException.ThrowIfNull(admitted);
+        AgentCommandIntent admitted;
+        try
+        {
+            admitted = await _admission.AdmitAsync(intent, ct).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            ct.ThrowIfCancellationRequested();
+            EnsureCurrentAuthority(intent);
+            throw;
+        }
+
         ct.ThrowIfCancellationRequested();
+        EnsureCurrentAuthority(intent);
+        ArgumentNullException.ThrowIfNull(admitted);
         if (!PreservesAdmittedIntent(intent, admitted))
         {
             // Admission may only add authenticated trust metadata. A changed logical identity, target, operation,
@@ -57,7 +69,6 @@ public sealed class EventStoreAgentCommandDispatcher : IAgentCommandDispatcher
             throw new AgentDependencyNotAvailableException("EXT-HOST-1");
         }
 
-        EnsureCurrentAuthority(intent);
         var envelope = new CommandEnvelope(
             admitted.MessageId, admitted.TenantId, admitted.Domain, admitted.AggregateId, admitted.CommandType,
             admitted.Payload, admitted.CorrelationId, admitted.CausationId, admitted.UserId, admitted.Extensions);

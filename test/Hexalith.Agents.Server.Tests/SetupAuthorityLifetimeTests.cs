@@ -617,6 +617,78 @@ public sealed class SetupAuthorityLifetimeTests
         dispatcher.ReceivedCalls().ShouldBeEmpty();
     }
 
+    /// <summary>Pre-submit admission faults enforce expiry precedence, preserve current-authority faults, and keep post-submit gateway faults as Unavailable.</summary>
+    [Theory]
+    [InlineData("create", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
+    [InlineData("update", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
+    [InlineData("response-mode", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
+    [InlineData("activate", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
+    [InlineData("disable", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
+    [InlineData("disable", "admission-dependency", AgentOperationErrorCode.NotAuthorized, null)]
+    [InlineData("disable", "admission-fault-current", AgentOperationErrorCode.Unavailable, null)]
+    [InlineData("disable", "admission-dependency-current", AgentOperationErrorCode.DependencyNotAvailable, "EXT-SECRETS-1")]
+    [InlineData("disable", "post-submit-gateway-fault", AgentOperationErrorCode.Unavailable, null)]
+    public async Task PreSubmitAdmissionFaultAfterExpiryDeniesSetupWritesWhilePostSubmitFaultPreservesUnavailable(
+        string operation, string faultStage, AgentOperationErrorCode expected, string? expectedRecord)
+    {
+        DateTimeOffset started = _clock.Now;
+        ConfigureAuthority();
+        _store.GetAsync<AgentSetupReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ReadModelEntry<AgentSetupReadModel>(Model(), "etag"));
+        _approvers.ResolveAsync(Arg.Any<string>(), Arg.Any<AgentApproverPolicy>(), Arg.Any<CancellationToken>())
+            .Returns(new ApproverPolicyResolutionResult([]));
+        var gateway = Substitute.For<IEventStoreGatewayClient>();
+        var admission = Substitute.For<IAgentTrustedCommandAdmission>();
+        if (faultStage == "post-submit-gateway-fault")
+        {
+            admission.AdmitAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>())
+                .Returns(call => call.Arg<AgentCommandIntent>());
+            gateway.SubmitCommandAsync(Arg.Any<SubmitCommandRequest>(), Arg.Any<CancellationToken>())
+                .Returns<Task<SubmitCommandResponse>>(async _ =>
+                {
+                    await Task.Yield();
+                    _clock.Now = started.AddSeconds(5);
+                    throw new EventStoreGatewayException(503, "gateway-unavailable");
+                });
+        }
+        else
+        {
+            admission.AdmitAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>())
+                .Returns<Task<AgentCommandIntent>>(async _ =>
+                {
+                    await Task.Yield();
+                    bool current = faultStage.EndsWith("-current", StringComparison.Ordinal);
+                    _clock.Now = current ? started.AddSeconds(2) : started.AddSeconds(5);
+                    throw faultStage.StartsWith("admission-dependency", StringComparison.Ordinal)
+                        ? new AgentDependencyNotAvailableException("EXT-SECRETS-1")
+                        : new InvalidOperationException("pre-submit-admission-fault");
+                });
+        }
+
+        AgentOperationResult<AgentCommandAcceptance> result = await WriteAsync(
+            Operations(new EventStoreAgentCommandDispatcher(gateway, admission)), operation);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error.ShouldNotBeNull().Code.ShouldBe(expected);
+        if (expectedRecord is null)
+        {
+            result.Error.Dependency.ShouldBeNull();
+        }
+        else
+        {
+            result.Error.Dependency.ShouldBe(new Hexalith.Agents.Contracts.Security.DependencyNotAvailable(expectedRecord));
+        }
+
+        if (faultStage == "post-submit-gateway-fault")
+        {
+            await gateway.Received(1).SubmitCommandAsync(Arg.Any<SubmitCommandRequest>(), Arg.Any<CancellationToken>());
+        }
+        else
+        {
+            gateway.ReceivedCalls().ShouldBeEmpty();
+        }
+    }
+
     private void ConfigureAuthority(int actorSeconds = 5, int roleSeconds = 5)
     {
         DateTimeOffset started = _clock.Now;

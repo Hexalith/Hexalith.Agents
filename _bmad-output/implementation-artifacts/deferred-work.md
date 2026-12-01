@@ -1069,7 +1069,19 @@ The original entries above are retained as historical evidence. The following fi
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Enforce authority-expiry precedence when pre-submit command admission faults in EventStoreAgentCommandDispatcher.DispatchAsync.
   evidence: Pre-existing in untouched EventStoreAgentCommandDispatcher.cs:50 — if _admission.AdmitAsync throws a non-cancellation fault after intent.Authority expires (before any gateway submission), EventStoreAgentAdministrationOperations.WriteAsync and EventStoreProviderCatalogOperations.WriteAsync/WriteTenantAsync return Unavailable rather than NotAuthorized (while post-submit faults must keep preserving accepted write truth).
+  status: done 2026-12-01
+  resolution: `EventStoreAgentCommandDispatcher.DispatchAsync` now wraps `_admission.AdmitAsync` so pre-submit non-cancellation faults, null results, and tampered intents enforce `ct.ThrowIfCancellationRequested()` and `EnsureCurrentAuthority(intent)` before rethrowing or constructing a target command, while leaving post-submit `_gateway.SubmitCommandAsync` faults untouched to preserve accepted write truth. Covered across dispatcher, direct setup writes, provider-catalog writes, and interaction-gate regressions.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Validate or sanitize options.CorrelationId with IsCanonicalUlid across all return paths of EventStoreProviderCatalogOperations read methods.
   evidence: Pre-existing across every return path of GetTenantEnablementAsync, ReadAsync, and ReadTenantAsync in EventStoreProviderCatalogOperations.cs — raw options?.CorrelationId is echoed without IsCanonicalUlid validation, diverging from EventStoreAgentAdministrationOperations.ReadSetupAsync and the catalog write methods.
+  status: done 2026-12-01
+  resolution: `EventStoreProviderCatalogOperations` (`GetTenantEnablementAsync`, `ReadAsync`, and `ReadTenantAsync`) now sanitizes `options?.CorrelationId` with `IsCanonicalUlid` on every unauthorized/authorized return path and rejects non-canonical correlation metadata after authorization with `AgentOperationErrorCode.ValidationFailed` before any read-model or gateway call, matching `ReadSetupAsync` and `GetCommandWriteOutcomeAsync`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
+  summary: Enforce non-blank context.ActorUserId in EventStoreProviderCatalogOperations.ReadAsync authorization guard.
+  evidence: Pre-existing in untouched EventStoreProviderCatalogOperations.cs:582 — ReadAsync checks only !context.HasCurrentAuthority || !context.IsPlatformOperator and omits || string.IsNullOrWhiteSpace(context.ActorUserId), diverging from GetTenantEnablementAsync (line 202), GetCommandOutcomeCoreAsync (line 98), and WriteAsync (line 652).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
+  summary: Bind and forward X-Correlation-ID on provider-catalog HTTP GET routes in AgentsOperationEndpoints.
+  evidence: Pre-existing in untouched AgentsOperationEndpoints.cs:65-70,82-85 — none of the five provider-catalog GET endpoints bind [FromHeader(Name = "X-Correlation-ID")] or forward AgentOperationOptions, diverging from GetCommandWriteOutcomeAsync and catalog write routes.

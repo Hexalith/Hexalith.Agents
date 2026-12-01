@@ -223,6 +223,40 @@ public sealed class AgentInteractionGateOrchestratorTests
         }
     }
 
+    /// <summary>A pre-submit admission fault after authority expiry denies the gate without contacting the gateway.</summary>
+    [Theory]
+    [InlineData("invalid-operation")]
+    [InlineData("dependency-unavailable")]
+    public async Task PreSubmitAdmissionFaultAfterAuthorityExpiryDeniesGateWithoutGatewayCall(string faultKind)
+    {
+        StubAllReady();
+        DateTimeOffset started = _clock.Now;
+        _tenantAccessReader.ReadAsync(TenantId, Arg.Any<string>(), CallerPartyId, Arg.Any<CancellationToken>()).Returns(
+            new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)
+            {
+                Authority = new(_clock, started, started.AddSeconds(30)),
+                CurrentActor = new(TenantId, "caller-user", "stable-actor", CallerPartyId, 1, 1, started, started.AddMinutes(1)),
+            });
+        var gateway = Substitute.For<IEventStoreGatewayClient>();
+        var admission = Substitute.For<IAgentTrustedCommandAdmission>();
+        admission.AdmitAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>())
+            .Returns<Task<AgentCommandIntent>>(_ =>
+            {
+                _clock.Now = started.AddSeconds(30);
+                throw faultKind == "dependency-unavailable"
+                    ? new AgentDependencyNotAvailableException("EXT-SECRETS-1")
+                    : new InvalidOperationException("pre-submit-admission-fault");
+            });
+        var dispatcher = new EventStoreAgentCommandDispatcher(gateway, admission);
+        _dispatcher.DispatchAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>())
+            .Returns(call => dispatcher.DispatchAsync(call.Arg<AgentCommandIntent>(), call.Arg<CancellationToken>()));
+
+        AgentInteractionGateOutcomeResult result = await Orchestrator.ExecuteAsync(Request(), CancellationToken.None);
+
+        result.Status.ShouldBe(AgentInteractionStatus.Denied);
+        gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
     /// <summary>An accepted dispatch retains its shared-policy outcome when acknowledgement arrives after authority expiry.</summary>
     [Fact]
     public async Task DelayedDispatchAcknowledgementRetainsTheAcceptedGateOutcome()
