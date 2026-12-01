@@ -66,12 +66,14 @@ public sealed class ProjectedTenantAccessReader(ICurrentTenantAuthoritySource so
     internal static bool Grants(TenantAuthorityEvidence? evidence, string tenantId, string actorId, string role,
         string? partyId, bool global, DateTimeOffset now, DateTimeOffset? notBefore = null)
     {
-        if (evidence is null || evidence.TenantId != tenantId
+        if (evidence is null || string.IsNullOrWhiteSpace(tenantId) || string.IsNullOrWhiteSpace(actorId)
+            || evidence.TenantId != tenantId
             || evidence.Domain != (global ? "global-administrators" : "tenants")
             || evidence.SourceTenantId != "system" || evidence.SourceAggregateId != (global ? "global-administrators" : tenantId)
-            || evidence.SourceHead <= 0 || evidence.Events.Count != evidence.SourceHead
+            || evidence.Events is null || evidence.SourceHead <= 0 || evidence.Events.Count != evidence.SourceHead
+            || now.Offset != TimeSpan.Zero
             || evidence.ObservedAt == default || evidence.ObservedAt > now || evidence.ValidUntil <= now
-            || (notBefore is { } started && (now < started || evidence.ObservedAt < started))
+            || (notBefore is { } started && (started == default || started.Offset != TimeSpan.Zero || now < started || evidence.ObservedAt < started))
             || evidence.ObservedAt.Offset != TimeSpan.Zero || evidence.ValidUntil.Offset != TimeSpan.Zero)
         {
             return false;
@@ -83,7 +85,7 @@ public sealed class ProjectedTenantAccessReader(ICurrentTenantAuthoritySource so
         foreach (TenantAuthorityEvent item in evidence.Events)
         {
             // Every FR-33 role is valid source history; only an unknown role makes the fold uncertain.
-            if (item.Sequence != ++position || item.Role is not ("TenantActive" or "User" or "Agents.Administrator"
+            if (item is null || item.Sequence != ++position || item.Role is not ("TenantActive" or "User" or "Agents.Administrator"
                 or "Agents.PlatformOperator" or "Agents.Approver" or "Agents.AuditOperator" or "Agents.Operator"))
             {
                 return false;

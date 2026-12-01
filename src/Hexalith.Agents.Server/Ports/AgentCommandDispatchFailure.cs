@@ -1,6 +1,7 @@
 using System;
 
 using Hexalith.Agents.Contracts.Operations;
+using Hexalith.Agents.Contracts.Security;
 
 using Hexalith.EventStore.Client.Gateway;
 
@@ -25,6 +26,12 @@ public static class AgentCommandDispatchFailure
             return AgentOperationErrorCode.NotAuthorized;
         }
 
+        if (exception is AgentDependencyNotAvailableException dependency
+            && !string.IsNullOrWhiteSpace(dependency.RecordId))
+        {
+            return AgentOperationErrorCode.DependencyNotAvailable;
+        }
+
         return exception is EventStoreGatewayException gateway
             ? gateway.StatusCode switch
             {
@@ -36,5 +43,26 @@ public static class AgentCommandDispatchFailure
                 _ => AgentOperationErrorCode.Unavailable,
             }
             : AgentOperationErrorCode.Unavailable;
+    }
+
+    /// <summary>Builds a safe typed failure preserving any unavailable dependency record without leaking exception text.</summary>
+    /// <typeparam name="T">The operation payload type.</typeparam>
+    /// <param name="exception">The exception raised while dispatching or reading.</param>
+    /// <param name="correlationId">Optional sanitized correlation id.</param>
+    /// <returns>The safe failed operation result.</returns>
+    internal static AgentOperationResult<T> Fail<T>(Exception exception, string? correlationId = null)
+    {
+        AgentOperationErrorCode code = Map(exception);
+        if (exception is AgentDependencyNotAvailableException dependency
+            && !string.IsNullOrWhiteSpace(dependency.RecordId))
+        {
+            AgentOperationError error = AgentOperationError.FromCode(code) with
+            {
+                Dependency = new DependencyNotAvailable(dependency.RecordId),
+            };
+            return new AgentOperationResult<T>(AgentOperationStatus.Unavailable, default, error, null, correlationId);
+        }
+
+        return AgentOperationResult<T>.Failed(code, correlationId);
     }
 }

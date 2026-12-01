@@ -14,6 +14,7 @@ public sealed record CurrentHumanActorEvidence(string TenantId, string Subject, 
             && TenantId == tenantId && Subject == subject
             && !string.IsNullOrWhiteSpace(ActorId) && !string.IsNullOrWhiteSpace(PartyId)
             && BindingVersion > 0 && SourcePosition > 0 && ObservedAt != default
+            && started != default && started.Offset == TimeSpan.Zero && now.Offset == TimeSpan.Zero
             && now >= started && ObservedAt >= started && ObservedAt <= now && ValidUntil > now
             && ObservedAt.Offset == TimeSpan.Zero && ValidUntil.Offset == TimeSpan.Zero
             && (partyId is null || PartyId == partyId);

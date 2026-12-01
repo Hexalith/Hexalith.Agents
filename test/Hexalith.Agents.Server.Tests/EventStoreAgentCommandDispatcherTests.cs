@@ -82,6 +82,37 @@ public sealed class EventStoreAgentCommandDispatcherTests
             .Map(new InvalidOperationException("stream agent-hexa@7 is corrupt"))
             .ShouldBe(AgentOperationErrorCode.Unavailable);
 
+    [Theory]
+    [InlineData("EXT-SECRETS-1")]
+    [InlineData("EXT-HOST-1")]
+    public void Unavailable_dependency_maps_to_typed_dependency_not_available_with_record_id(string recordId)
+    {
+        var exception = new AgentDependencyNotAvailableException(recordId);
+
+        AgentCommandDispatchFailure.Map(exception).ShouldBe(AgentOperationErrorCode.DependencyNotAvailable);
+        AgentOperationResult<string> failure = AgentCommandDispatchFailure.Fail<string>(exception, "01ARZ3NDEKTSV4RRFFQ69G5FAW");
+        failure.Status.ShouldBe(AgentOperationStatus.Unavailable);
+        failure.CorrelationId.ShouldBe("01ARZ3NDEKTSV4RRFFQ69G5FAW");
+        failure.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.DependencyNotAvailable);
+        failure.Error.Dependency.ShouldBe(new Hexalith.Agents.Contracts.Security.DependencyNotAvailable(recordId));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Blank_dependency_record_id_maps_to_unavailable_with_no_dependency_payload(string? recordId)
+    {
+        var exception = new AgentDependencyNotAvailableException(recordId!);
+
+        AgentCommandDispatchFailure.Map(exception).ShouldBe(AgentOperationErrorCode.Unavailable);
+        AgentOperationResult<string> failure = AgentCommandDispatchFailure.Fail<string>(exception, "01ARZ3NDEKTSV4RRFFQ69G5FAW");
+        failure.Status.ShouldBe(AgentOperationStatus.Unavailable);
+        failure.CorrelationId.ShouldBe("01ARZ3NDEKTSV4RRFFQ69G5FAW");
+        failure.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.Unavailable);
+        failure.Error.Dependency.ShouldBeNull();
+    }
+
     private EventStoreAgentCommandDispatcher Dispatcher() => new(_gateway, new FixtureTrustedCommandAdmission());
 
     private void CaptureSubmit()

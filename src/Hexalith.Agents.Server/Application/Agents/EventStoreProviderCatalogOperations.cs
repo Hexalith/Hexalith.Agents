@@ -263,8 +263,7 @@ public sealed class EventStoreProviderCatalogOperations(
                 return AgentOperationResult<TenantProviderEnablementInspectionResult>.Succeeded(
                     new(ProviderCatalogInspectionStatus.NotAuthorized, null, null), correlationId: options?.CorrelationId);
             }
-            return AgentOperationResult<TenantProviderEnablementInspectionResult>.Failed(
-                AgentCommandDispatchFailure.Map(exception), options?.CorrelationId);
+            return AgentCommandDispatchFailure.Fail<TenantProviderEnablementInspectionResult>(exception, options?.CorrelationId);
         }
     }
 
@@ -370,8 +369,9 @@ public sealed class EventStoreProviderCatalogOperations(
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(context.HasCurrentAuthority
-                ? AgentOperationErrorCode.Unavailable : AgentOperationErrorCode.NotAuthorized);
+            return context.HasCurrentAuthority
+                ? AgentCommandDispatchFailure.Fail<ProviderCatalogCommandAcceptance>(exception)
+                : AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized);
         }
     }
 
@@ -412,16 +412,22 @@ public sealed class EventStoreProviderCatalogOperations(
                 platformAuthority: false, cancellationToken, context).ConfigureAwait(false);
         }
 
-        TenantProviderCatalogInspectionResult visible = (await ReadTenantAsync(
+        AgentOperationResult<TenantProviderCatalogInspectionResult> readResult = await ReadTenantAsync(
             (platform, tenant, evaluatedAt) => TenantProviderCatalogViewFactory.CreateEntry(
                 platform, tenant, authorized: true, command.ProviderId, command.ModelId, evaluatedAt),
-            command.ProviderId, command.ModelId, options, cancellationToken, context).ConfigureAwait(false)).Value
-            ?? new(ProviderCatalogInspectionStatus.Unavailable, []);
+            command.ProviderId, command.ModelId, options, cancellationToken, context).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!context.IsAuthorized || visible.Status == ProviderCatalogInspectionStatus.NotAuthorized)
+        if (!context.IsAuthorized || readResult.Value?.Status == ProviderCatalogInspectionStatus.NotAuthorized
+            || readResult.Error?.Code == AgentOperationErrorCode.NotAuthorized)
         {
             return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized);
         }
+        if (!readResult.IsSuccess && readResult.Error is { } readError)
+        {
+            return new AgentOperationResult<ProviderCatalogCommandAcceptance>(readResult.Status, default, readError);
+        }
+
+        TenantProviderCatalogInspectionResult visible = readResult.Value ?? new(ProviderCatalogInspectionStatus.Unavailable, []);
         if (visible.Status != ProviderCatalogInspectionStatus.Success || visible.Entries.Count != 1)
         {
             return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(
@@ -613,7 +619,7 @@ public sealed class EventStoreProviderCatalogOperations(
         {
             cancellationToken.ThrowIfCancellationRequested();
             return context.HasCurrentAuthority
-                ? AgentOperationResult<ProviderCatalogInspectionResult>.Failed(AgentCommandDispatchFailure.Map(exception), correlationId)
+                ? AgentCommandDispatchFailure.Fail<ProviderCatalogInspectionResult>(exception, correlationId)
                 : AgentOperationResult<ProviderCatalogInspectionResult>.Succeeded(ProviderCatalogInspectionResult.NotAuthorized(), correlationId: correlationId);
         }
     }
@@ -669,9 +675,8 @@ public sealed class EventStoreProviderCatalogOperations(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(
-                AgentCommandDispatchFailure.Map(exception),
-                correlationId);
+            cancellationToken.ThrowIfCancellationRequested();
+            return AgentCommandDispatchFailure.Fail<ProviderCatalogCommandAcceptance>(exception, correlationId);
         }
 
         return await ResolveWriteAsync(outcome, ProviderCatalogIdentity.PlatformTenantId,
@@ -760,8 +765,7 @@ public sealed class EventStoreProviderCatalogOperations(
                 return AgentOperationResult<TenantProviderCatalogInspectionResult>.Succeeded(
                     new(ProviderCatalogInspectionStatus.NotAuthorized, []), correlationId: options?.CorrelationId);
             }
-            return AgentOperationResult<TenantProviderCatalogInspectionResult>.Failed(
-                AgentCommandDispatchFailure.Map(exception), options?.CorrelationId);
+            return AgentCommandDispatchFailure.Fail<TenantProviderCatalogInspectionResult>(exception, options?.CorrelationId);
         }
     }
 
@@ -818,7 +822,8 @@ public sealed class EventStoreProviderCatalogOperations(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentCommandDispatchFailure.Map(exception), correlationId);
+            ct.ThrowIfCancellationRequested();
+            return AgentCommandDispatchFailure.Fail<ProviderCatalogCommandAcceptance>(exception, correlationId);
         }
     }
 

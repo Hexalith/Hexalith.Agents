@@ -395,6 +395,7 @@ public sealed class ProviderCatalogMigrationService(
         }
         catch (AgentCommandAuthorityExpiredException)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return LostAuthority(platformCount, tenantCount);
         }
     }
@@ -470,10 +471,12 @@ public sealed class ProviderCatalogMigrationService(
             catch (Exception exception) when (exception is not OperationCanceledException
                 and not AgentCommandAuthorityExpiredException)
             {
+                ct.ThrowIfCancellationRequested();
                 authority?.ThrowIfNotCurrent();
                 return "UnableToVerify";
             }
 
+            ct.ThrowIfCancellationRequested();
             authority?.ThrowIfNotCurrent();
 
             if (status is not null)
@@ -521,6 +524,7 @@ public sealed class ProviderCatalogMigrationService(
             await Task.Delay(TimeSpan.FromMilliseconds(100), _clock, ct).ConfigureAwait(false);
         }
         while (_clock.GetUtcNow() < deadline);
+        ct.ThrowIfCancellationRequested();
         authority?.ThrowIfNotCurrent();
         return "AuthoritativePending";
     }
@@ -579,7 +583,17 @@ public sealed class ProviderCatalogMigrationService(
         int attempts = 0;
         do
         {
-            ProviderCatalogReadModel? model = await ReadPlatformAsync(ct).ConfigureAwait(false);
+            ProviderCatalogReadModel? model;
+            try
+            {
+                model = await ReadPlatformAsync(ct).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                ct.ThrowIfCancellationRequested();
+                throw;
+            }
+            ct.ThrowIfCancellationRequested();
             authority?.ThrowIfNotCurrent();
             ProviderCatalogEntryView? target = Find(model, source);
             string entryId = ProviderCatalogIdentity.EntryId(source.ProviderId, source.ModelId);
@@ -597,6 +611,7 @@ public sealed class ProviderCatalogMigrationService(
             await Task.Delay(TimeSpan.FromMilliseconds(100), _clock, ct).ConfigureAwait(false);
         }
         while (_clock.GetUtcNow() < deadline);
+        ct.ThrowIfCancellationRequested();
         authority?.ThrowIfNotCurrent();
         return false;
     }
@@ -608,7 +623,17 @@ public sealed class ProviderCatalogMigrationService(
         int attempts = 0;
         do
         {
-            TenantProviderEnablementReadModel? model = await ReadTenantAsync(tenantId, ct).ConfigureAwait(false);
+            TenantProviderEnablementReadModel? model;
+            try
+            {
+                model = await ReadTenantAsync(tenantId, ct).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                ct.ThrowIfCancellationRequested();
+                throw;
+            }
+            ct.ThrowIfCancellationRequested();
             authority?.ThrowIfNotCurrent();
             TenantProviderEntryState? target = Find(model, source);
             if (target is not null && model!.ProjectedCommandMessageIds.Contains(messageId, StringComparer.Ordinal))
@@ -624,6 +649,7 @@ public sealed class ProviderCatalogMigrationService(
             await Task.Delay(TimeSpan.FromMilliseconds(100), _clock, ct).ConfigureAwait(false);
         }
         while (_clock.GetUtcNow() < deadline);
+        ct.ThrowIfCancellationRequested();
         authority?.ThrowIfNotCurrent();
         return false;
     }

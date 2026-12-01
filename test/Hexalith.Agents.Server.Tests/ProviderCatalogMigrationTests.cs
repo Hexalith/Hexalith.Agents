@@ -593,6 +593,126 @@ public sealed class ProviderCatalogMigrationTests
         _sent.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("status-fault-after-cancel")]
+    [InlineData("status-expired-after-cancel")]
+    [InlineData("status-return-after-cancel")]
+    [InlineData("platform-read-after-cancel")]
+    [InlineData("platform-fault-after-cancel")]
+    [InlineData("tenant-read-after-cancel")]
+    [InlineData("tenant-fault-after-cancel")]
+    public async Task Migration_wait_loops_propagate_cancellation_over_faults_returns_and_expiry(string scenario)
+    {
+        ArgumentNullException.ThrowIfNull(scenario);
+        SeedLegacy("tenant-a", Entry());
+        using var cancellation = new CancellationTokenSource();
+        var clock = new Story54TimeProvider();
+        var authority = new AgentAuthorityValidity(clock, clock.Now, clock.Now.AddSeconds(10));
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        gateway.ReadStreamAsync(Arg.Any<StreamReadRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                StreamReadRequest request = call.Arg<StreamReadRequest>();
+                if (request.Domain == ProviderCatalogAggregate.Domain
+                    && !string.Equals(request.Tenant, ProviderCatalogIdentity.PlatformTenantId, StringComparison.Ordinal))
+                {
+                    return Task.FromResult(new StreamReadPage(request.Tenant, request.Domain, request.AggregateId, [],
+                        new StreamReadMetadata(request.FromSequence, null, null, _legacyHeads.GetValueOrDefault(request.Tenant), 0, false, null)));
+                }
+
+                throw new EventStoreGatewayException(404, "missing", reasonCode: StreamReplayReasonCodes.MissingStream);
+            });
+        gateway.GetCommandStatusAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                string messageId = call.Arg<string>();
+                AgentCommandIntent command = _sent.Last(item => item.MessageId == messageId);
+                if (scenario == "status-fault-after-cancel")
+                {
+                    cancellation.Cancel();
+                    throw new InvalidOperationException("status-transport-fault");
+                }
+                if (scenario == "status-expired-after-cancel")
+                {
+                    clock.Now = clock.Now.AddSeconds(10);
+                    cancellation.Cancel();
+                    throw new AgentCommandAuthorityExpiredException();
+                }
+                if (scenario == "status-return-after-cancel")
+                {
+                    cancellation.Cancel();
+                }
+
+                return Task.FromResult<CommandStatusQueryResponse?>(new CommandStatusQueryResponse(
+                    command.CorrelationId, nameof(CommandStatus.Completed), (int)CommandStatus.Completed, MessageId: command.MessageId)
+                {
+                    TenantId = command.TenantId,
+                    EventCount = 1,
+                });
+            });
+
+        IReadModelStore readModels = Substitute.For<IReadModelStore>();
+        int platformReads = 0;
+        int tenantReads = 0;
+        readModels.GetAsync<ProviderCatalogReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                string key = call.ArgAt<string>(1);
+                if (key == ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId))
+                {
+                    platformReads++;
+                    if (platformReads == 2)
+                    {
+                        if (scenario == "platform-read-after-cancel")
+                        {
+                            cancellation.Cancel();
+                        }
+                        else if (scenario == "platform-fault-after-cancel")
+                        {
+                            cancellation.Cancel();
+                            throw new InvalidOperationException("platform-read-fault");
+                        }
+                    }
+                }
+
+                return _store.GetAsync<ProviderCatalogReadModel>(call.ArgAt<string>(0), key, call.ArgAt<CancellationToken>(2));
+            });
+        readModels.GetAsync<TenantProviderEnablementReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                string key = call.ArgAt<string>(1);
+                if (key == TenantProviderEnablementReadModelAddresses.Detail("tenant-a"))
+                {
+                    tenantReads++;
+                    if (tenantReads == 2)
+                    {
+                        if (scenario == "tenant-read-after-cancel")
+                        {
+                            cancellation.Cancel();
+                        }
+                        else if (scenario == "tenant-fault-after-cancel")
+                        {
+                            cancellation.Cancel();
+                            throw new InvalidOperationException("tenant-read-fault");
+                        }
+                    }
+                }
+
+                return _store.GetAsync<TenantProviderEnablementReadModel>(call.ArgAt<string>(0), key, call.ArgAt<CancellationToken>(2));
+            });
+
+        ProviderCatalogMigrationService migration = Service(
+            authority: authority,
+            clock: clock,
+            readModels: readModels,
+            gatewayOverride: gateway);
+
+        OperationCanceledException error = await Should.ThrowAsync<OperationCanceledException>(
+            () => migration.MigrateAsync(["tenant-a"], cancellation.Token));
+
+        error.CancellationToken.ShouldBe(cancellation.Token);
+    }
+
     [Fact]
     public async Task Migration_forwards_exact_authority_bound_on_every_dispatched_command()
     {

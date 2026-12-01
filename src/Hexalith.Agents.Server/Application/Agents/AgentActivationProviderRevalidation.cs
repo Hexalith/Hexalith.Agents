@@ -95,9 +95,23 @@ public sealed class AgentActivationProviderRevalidation
         ProviderSelectionValidationStatus providerVerdict = ProviderSelectionValidationStatus.Unknown;
         if (request.SelectedProviderId is not null && request.SelectedModelId is not null)
         {
-            ProviderCatalogEntryReadResult read = await _catalogReader
-                .GetEntryAsync(request.TenantId, request.SelectedProviderId, request.SelectedModelId, ct)
-                .ConfigureAwait(false);
+            ProviderCatalogEntryReadResult read;
+            try
+            {
+                read = await _catalogReader
+                    .GetEntryAsync(request.TenantId, request.SelectedProviderId, request.SelectedModelId, ct)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (request.Authority?.IsCurrent == false)
+                {
+                    return AgentActivationRevalidationOutcome.Denied();
+                }
+
+                throw;
+            }
             ct.ThrowIfCancellationRequested();
             if (request.Authority?.IsCurrent == false)
             {
@@ -114,9 +128,23 @@ public sealed class AgentActivationProviderRevalidation
         if (request.ResponseMode == AgentResponseMode.Confirmation
             && request.RecordedApproverPolicy is { Sources.Count: > 0 } policy)
         {
-            ApproverPolicyResolutionResult resolution = await _approverPolicyResolver
-                .ResolveAsync(request.TenantId, policy, ct)
-                .ConfigureAwait(false);
+            ApproverPolicyResolutionResult resolution;
+            try
+            {
+                resolution = await _approverPolicyResolver
+                    .ResolveAsync(request.TenantId, policy, ct)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (request.Authority?.IsCurrent == false)
+                {
+                    return AgentActivationRevalidationOutcome.Denied();
+                }
+
+                throw;
+            }
             ct.ThrowIfCancellationRequested();
             if (request.Authority?.IsCurrent == false)
             {

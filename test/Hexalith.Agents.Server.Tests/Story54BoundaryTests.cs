@@ -2,16 +2,25 @@ using System.Security.Claims;
 using System.Text.Json;
 using Hexalith.Agents.Client;
 using Hexalith.Agents.Contracts.Agent;
+using Hexalith.Agents.Contracts.Agent.Commands;
+using Hexalith.Agents.Contracts.Operations;
+using Hexalith.Agents.Contracts.ProviderCatalog;
+using Hexalith.Agents.Contracts.ProviderCatalog.Commands;
+using Hexalith.Agents.Contracts.Security;
 using Hexalith.Agents.EventStore;
 using Hexalith.Agents.Server.Api;
+using Hexalith.Agents.Server.Application.Agents;
 using Hexalith.Agents.Server.Ports;
+using Hexalith.Agents.Server.Projections;
 using Hexalith.EventStore.Authentication;
 using Hexalith.EventStore.Authorization;
 using Hexalith.EventStore.Client.Gateway;
+using Hexalith.EventStore.Client.Projections;
 using Hexalith.EventStore.Contracts.Commands;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using Shouldly;
 
@@ -239,6 +248,253 @@ public sealed class Story54BoundaryTests
         json.ShouldContain("EXT-HOST-1");
         json.ShouldNotContain("foreign-agent");
         client.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Verifies that direct setup and catalog writes surface DependencyNotAvailable with the exact record id when admission is unavailable or tampers with the intent.</summary>
+    [Theory]
+    [InlineData("setup-default", "EXT-SECRETS-1")]
+    [InlineData("setup-tampered", "EXT-HOST-1")]
+    [InlineData("catalog-default", "EXT-SECRETS-1")]
+    [InlineData("catalog-tampered", "EXT-HOST-1")]
+    [InlineData("tenant-enablement-default", "EXT-SECRETS-1")]
+    public async Task DirectOperationsWritesSurfaceTypedDependencyNotAvailableWithoutGatewayCalls(string scenario, string expectedRecord)
+    {
+        ArgumentNullException.ThrowIfNull(scenario);
+        var gateway = Substitute.For<IEventStoreGatewayClient>();
+        IAgentTrustedCommandAdmission? admission = scenario.EndsWith("-tampered", StringComparison.Ordinal)
+            ? TamperingAdmission()
+            : null;
+        var dispatcher = new EventStoreAgentCommandDispatcher(gateway, admission);
+        var contextProvider = Substitute.For<IAgentAdministrationContextProvider>();
+        contextProvider.GetContextAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentAdministrationContext>(new AgentAdministrationContext("tenant-a", "actor-a", IsAgentsAdmin: true)));
+        contextProvider.GetContextAsync(true, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentAdministrationContext>(new AgentAdministrationContext("system", "platform-a", IsAgentsAdmin: false, IsPlatformOperator: true)));
+        var status = Substitute.For<IAgentCommandStatusReader>();
+        status.SupportsScope("system", "provider-catalog").Returns(true);
+        const string correlationId = "01ARZ3NDEKTSV4RRFFQ69G5FAW";
+        const string messageId = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
+        var options = new AgentOperationOptions(correlationId, messageId);
+
+        AgentOperationError? error;
+        if (scenario.StartsWith("setup-", StringComparison.Ordinal))
+        {
+            var operations = new EventStoreAgentAdministrationOperations(
+                contextProvider,
+                new AgentAdministrationOrchestrator(dispatcher),
+                new AgentResponseModeOrchestrator(dispatcher),
+                new AgentActivationProviderRevalidation(Substitute.For<IProviderCatalogReader>(), Substitute.For<IApproverPolicyResolver>(), dispatcher),
+                Substitute.For<IReadModelStore>(),
+                Options.Create(new AgentSetupReadModelOptions()),
+                new AgentCommandIdentityFactory(),
+                status);
+            AgentOperationResult<AgentCommandAcceptance> result = await operations.DisableAsync("hexa", new DisableAgent(), options);
+            result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+            error = result.Error;
+        }
+        else
+        {
+            var operations = new EventStoreProviderCatalogOperations(
+                contextProvider,
+                new ProviderCatalogAdministrationOrchestrator(dispatcher),
+                Substitute.For<IReadModelStore>(),
+                Options.Create(new ProviderCatalogReadModelOptions()),
+                new AgentCommandIdentityFactory(),
+                new Story54TimeProvider(),
+                gateway,
+                status);
+            AgentOperationResult<ProviderCatalogCommandAcceptance> result = scenario == "tenant-enablement-default"
+                ? await operations.SetTenantEnablementAsync(new SetTenantProviderModelEnablement("tenant-a", "provider-a", "model-a", false, 1, null), options)
+                : await operations.DisableEntryAsync(new DisableProviderModelEntry("provider-a", "model-a"), options);
+            result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+            error = result.Error;
+        }
+
+        error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.DependencyNotAvailable);
+        error.Dependency.ShouldBe(new DependencyNotAvailable(expectedRecord));
+        gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Verifies that read and preflight paths preserve DependencyNotAvailable and its record id when the read store reports an unavailable dependency.</summary>
+    [Theory]
+    [InlineData("setup-read")]
+    [InlineData("tenant-enablement-read")]
+    [InlineData("platform-catalog-read")]
+    [InlineData("tenant-catalog-read")]
+    [InlineData("enablement-preflight")]
+    [InlineData("data-handling-preflight")]
+    public async Task ReadAndPreflightPathsPreserveTypedDependencyNotAvailable(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var gateway = Substitute.For<IEventStoreGatewayClient>();
+        var dispatcher = Substitute.For<IAgentCommandDispatcher>();
+        var store = Substitute.For<IReadModelStore>();
+        store.GetAsync<AgentSetupReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ReadModelEntry<AgentSetupReadModel>>>(_ => throw new AgentDependencyNotAvailableException("EXT-HOST-1"));
+        store.GetAsync<ProviderCatalogReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ReadModelEntry<ProviderCatalogReadModel>>>(_ => throw new AgentDependencyNotAvailableException("EXT-HOST-1"));
+        store.GetAsync<TenantProviderEnablementReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ReadModelEntry<TenantProviderEnablementReadModel>>>(_ => throw new AgentDependencyNotAvailableException("EXT-HOST-1"));
+        var contextProvider = Substitute.For<IAgentAdministrationContextProvider>();
+        contextProvider.GetContextAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentAdministrationContext>(new AgentAdministrationContext("tenant-a", "actor-a", IsAgentsAdmin: true)));
+        contextProvider.GetContextAsync(true, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentAdministrationContext>(new AgentAdministrationContext("system", "platform-a", IsAgentsAdmin: false, IsPlatformOperator: true)));
+        var status = Substitute.For<IAgentCommandStatusReader>();
+        const string correlationId = "01ARZ3NDEKTSV4RRFFQ69G5FAW";
+        var options = new AgentOperationOptions(correlationId);
+
+        AgentOperationError? error;
+        if (path == "setup-read")
+        {
+            var operations = new EventStoreAgentAdministrationOperations(
+                contextProvider,
+                new AgentAdministrationOrchestrator(dispatcher),
+                new AgentResponseModeOrchestrator(dispatcher),
+                new AgentActivationProviderRevalidation(Substitute.For<IProviderCatalogReader>(), Substitute.For<IApproverPolicyResolver>(), dispatcher),
+                store,
+                Options.Create(new AgentSetupReadModelOptions()),
+                new AgentCommandIdentityFactory(),
+                status);
+            AgentOperationResult<AgentSetupResult> result = await operations.GetStatusAsync("hexa", options: options);
+            result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+            error = result.Error;
+        }
+        else
+        {
+            var operations = new EventStoreProviderCatalogOperations(
+                contextProvider,
+                new ProviderCatalogAdministrationOrchestrator(dispatcher),
+                store,
+                Options.Create(new ProviderCatalogReadModelOptions()),
+                new AgentCommandIdentityFactory(),
+                new Story54TimeProvider(),
+                gateway,
+                status);
+            if (path == "tenant-enablement-read")
+            {
+                AgentOperationResult<TenantProviderEnablementInspectionResult> result = await operations.GetTenantEnablementAsync("tenant-a", "provider-a", "model-a", options);
+                result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+                error = result.Error;
+            }
+            else if (path == "platform-catalog-read")
+            {
+                AgentOperationResult<ProviderCatalogInspectionResult> result = await operations.ListEntriesAsync(true, options: options);
+                result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+                error = result.Error;
+            }
+            else if (path == "tenant-catalog-read")
+            {
+                AgentOperationResult<TenantProviderCatalogInspectionResult> result = await operations.ListTenantEntriesAsync(true, options);
+                result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+                error = result.Error;
+            }
+            else if (path == "enablement-preflight")
+            {
+                AgentOperationResult<ProviderCatalogCommandAcceptance> result = await operations.SetTenantEnablementAsync(
+                    new SetTenantProviderModelEnablement("tenant-a", "provider-a", "model-a", true, 1, null), options);
+                result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+                error = result.Error;
+            }
+            else
+            {
+                var terms = new ProviderDataHandlingRecord(30, false, ["EU"], "terms-v1", 1);
+                AgentOperationResult<ProviderCatalogCommandAcceptance> result = await operations.DecideDataHandlingAsync(
+                    new DecideProviderDataHandling("provider-a", "model-a", 1, true, "approved", 1, terms, default), options);
+                result.Status.ShouldBe(AgentOperationStatus.Unavailable);
+                error = result.Error;
+            }
+        }
+
+        error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.DependencyNotAvailable);
+        error.Dependency.ShouldBe(new DependencyNotAvailable("EXT-HOST-1"));
+        dispatcher.ReceivedCalls().ShouldBeEmpty();
+        gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Verifies that reserved provider namespace keys, blank keys, and whitespace-padded reserved keys are stripped while benign client metadata is preserved.</summary>
+    [Theory]
+    [InlineData("provider:selectionValidation", true)]
+    [InlineData("provider:pricingOverride", true)]
+    [InlineData("PROVIDER:capabilityTier", true)]
+    [InlineData(" provider:selectionValidation", true)]
+    [InlineData("actor:agentsAdmin ", true)]
+    [InlineData(" trust:deliveryNonce\t", true)]
+    [InlineData(" provider:pricingOverride ", true)]
+    [InlineData("", true)]
+    [InlineData("   ", true)]
+    [InlineData("trust:deliveryNonce", true)]
+    [InlineData("actor:agentsAdmin", true)]
+    [InlineData("client:traceTag", false)]
+    public void ReservedProviderNamespaceKeysAreBlockedFromClientExtensions(string key, bool reserved)
+        => AgentTrustedExtensionKeys.IsReserved(key).ShouldBe(reserved);
+
+    /// <summary>Verifies that setup and provider-catalog orchestrators strip whitespace-padded, blank, and arbitrary provider-namespace client extensions.</summary>
+    [Fact]
+    public async Task AdministrationOrchestratorStripsReservedProviderNamespaceKeys()
+    {
+        var dispatcher = Substitute.For<IAgentCommandDispatcher>();
+        AgentCommandIntent? dispatched = null;
+        dispatcher.DispatchAsync(Arg.Do<AgentCommandIntent>(intent => dispatched = intent), Arg.Any<CancellationToken>())
+            .Returns(new SubmitCommandResponse("01ARZ3NDEKTSV4RRFFQ69G5FAW", null, "01ARZ3NDEKTSV4RRFFQ69G5FAV"));
+        var clientExtensions = new Dictionary<string, string>
+        {
+            ["provider:pricingOverride"] = "free",
+            ["PROVIDER:tier"] = "bypass",
+            [" provider:selectionValidation"] = "Valid",
+            ["actor:agentsAdmin "] = "true",
+            ["   "] = "blank",
+            ["client:note"] = "kept",
+        };
+
+        var orchestrator = new AgentAdministrationOrchestrator(dispatcher);
+        var request = new AgentAdministrationRequest(
+            "01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW", "tenant-a", "hexa", "actor-a", IsAgentsAdmin: true,
+            clientExtensions);
+
+        _ = await orchestrator.DisableAsync(request, new DisableAgent(), CancellationToken.None);
+
+        Dictionary<string, string> extensions = dispatched.ShouldNotBeNull().Extensions.ShouldNotBeNull();
+        extensions.ContainsKey("provider:pricingOverride").ShouldBeFalse();
+        extensions.ContainsKey("PROVIDER:tier").ShouldBeFalse();
+        extensions.ContainsKey(" provider:selectionValidation").ShouldBeFalse();
+        extensions.ContainsKey("actor:agentsAdmin ").ShouldBeFalse();
+        extensions.ContainsKey("   ").ShouldBeFalse();
+        extensions["client:note"].ShouldBe("kept");
+        extensions[AgentSetupTrustedExtensions.AgentAdministrator].ShouldBe("true");
+
+        dispatched = null;
+        var catalogOrchestrator = new ProviderCatalogAdministrationOrchestrator(dispatcher);
+        var catalogRequest = new ProviderCatalogAdministrationRequest(
+            "01ARZ3NDEKTSV4RRFFQ69G5FAV", "01ARZ3NDEKTSV4RRFFQ69G5FAW", "system", "platform-a",
+            IsProviderAdmin: true, IsPlatformOperator: true, ClientSuppliedExtensions: clientExtensions);
+
+        _ = await catalogOrchestrator.DisableAsync(catalogRequest, new DisableProviderModelEntry("provider-a", "model-a"), CancellationToken.None);
+
+        Dictionary<string, string> catalogExtensions = dispatched.ShouldNotBeNull().Extensions.ShouldNotBeNull();
+        catalogExtensions.ContainsKey("provider:pricingOverride").ShouldBeFalse();
+        catalogExtensions.ContainsKey("PROVIDER:tier").ShouldBeFalse();
+        catalogExtensions.ContainsKey(" provider:selectionValidation").ShouldBeFalse();
+        catalogExtensions.ContainsKey("actor:agentsAdmin ").ShouldBeFalse();
+        catalogExtensions.ContainsKey("   ").ShouldBeFalse();
+        catalogExtensions["client:note"].ShouldBe("kept");
+        catalogExtensions["actor:agentsProviderAdmin"].ShouldBe("true");
+    }
+
+    private static IAgentTrustedCommandAdmission TamperingAdmission()
+    {
+        var admission = Substitute.For<IAgentTrustedCommandAdmission>();
+        admission.AdmitAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                AgentCommandIntent original = call.Arg<AgentCommandIntent>();
+                return new AgentCommandIntent(original.MessageId, "tenant-other", original.Domain, original.AggregateId,
+                    original.CommandType, original.Payload, original.CorrelationId, original.CausationId, original.UserId, original.Extensions)
+                {
+                    Authority = original.Authority,
+                };
+            });
+        return admission;
     }
 
     private static AgentCommandIntent ChangedAdmission(AgentCommandIntent intent, string change)

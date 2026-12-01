@@ -276,6 +276,59 @@ public sealed class Story54CurrentEvidenceTests
         actor.Subject.ShouldNotBe(actor.ActorId);
     }
 
+    /// <summary>Verifies that null event lists, null items, default/non-UTC evaluation timestamps, and blank tenant/actor ids fail closed without throwing.</summary>
+    [Theory]
+    [InlineData("null-events")]
+    [InlineData("null-item")]
+    [InlineData("non-utc-now")]
+    [InlineData("non-utc-not-before")]
+    [InlineData("default-not-before")]
+    [InlineData("blank-tenant")]
+    [InlineData("blank-actor")]
+    public void NullEventsOrNonUtcEvaluationTimestampsFailClosedInTenantAuthorityGrant(string scenario)
+    {
+        var clock = new Story54TimeProvider();
+        string tenantId = scenario == "blank-tenant" ? "   " : "tenant-a";
+        string actorId = scenario == "blank-actor" ? "   " : "actor-a";
+        IReadOnlyList<TenantAuthorityEvent> events = scenario switch
+        {
+            "null-events" => null!,
+            "null-item" => [new(1, string.Empty, null, "TenantActive", true), null!],
+            _ => [new(1, string.Empty, null, "TenantActive", true), new(2, actorId, null, "Agents.Administrator", true)],
+        };
+        var evidence = new TenantAuthorityEvidence(tenantId, "tenants", 2, clock.Now, clock.Now.AddSeconds(5), events,
+            SourceAggregateId: tenantId);
+        DateTimeOffset now = scenario == "non-utc-now" ? clock.Now.ToOffset(TimeSpan.FromHours(2)) : clock.Now;
+        DateTimeOffset? notBefore = scenario switch
+        {
+            "non-utc-not-before" => clock.Now.ToOffset(TimeSpan.FromHours(2)),
+            "default-not-before" => default(DateTimeOffset),
+            _ => clock.Now,
+        };
+
+        ProjectedTenantAccessReader.Grants(evidence, tenantId, actorId, "Agents.Administrator", null, false, now, notBefore).ShouldBeFalse();
+    }
+
+    /// <summary>Verifies that current human actor checks require non-default UTC evaluation boundaries.</summary>
+    [Theory]
+    [InlineData("non-utc-started")]
+    [InlineData("non-utc-now")]
+    [InlineData("default-started")]
+    public void CurrentHumanActorEvidenceRejectsNonUtcEvaluationBounds(string scenario)
+    {
+        var clock = new Story54TimeProvider();
+        var actor = new CurrentHumanActorEvidence("tenant-a", "subject", "actor-a", "party-a", 1, 1, clock.Now, clock.Now.AddSeconds(5));
+        DateTimeOffset started = scenario switch
+        {
+            "non-utc-started" => clock.Now.ToOffset(TimeSpan.FromHours(1)),
+            "default-started" => default,
+            _ => clock.Now,
+        };
+        DateTimeOffset now = scenario == "non-utc-now" ? clock.Now.ToOffset(TimeSpan.FromHours(1)) : clock.Now;
+
+        actor.IsCurrentFor("tenant-a", "subject", "party-a", started, now).ShouldBeFalse();
+    }
+
     private static CurrentApproverEvidence Candidate(ApproverPolicySource source, string actor, string party, bool readAccess, Story54TimeProvider clock)
         => new(source, new("tenant-a", "subject", actor, party, 1, 1, clock.Now, clock.Now.AddSeconds(5)), "conversation-a", readAccess);
 }

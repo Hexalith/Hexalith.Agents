@@ -263,9 +263,7 @@ public sealed class EventStoreAgentAdministrationOperations(
             {
                 return AgentOperationResult<AgentSetupResult>.Succeeded(AgentSetupResult.NotAuthorized(), correlationId: correlationId);
             }
-            return AgentOperationResult<AgentSetupResult>.Failed(
-                AgentCommandDispatchFailure.Map(exception),
-                correlationId);
+            return AgentCommandDispatchFailure.Fail<AgentSetupResult>(exception, correlationId);
         }
 
         if (!context.IsAuthorized)
@@ -354,9 +352,7 @@ public sealed class EventStoreAgentAdministrationOperations(
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return AgentOperationResult<AgentCommandAcceptance>.Failed(
-                AgentCommandDispatchFailure.Map(exception),
-                correlationId);
+            return AgentCommandDispatchFailure.Fail<AgentCommandAcceptance>(exception, correlationId);
         }
 
         if (outcome is { Authorized: false })
@@ -442,12 +438,26 @@ public sealed class EventStoreAgentAdministrationOperations(
         int expectedConfigurationVersion,
         CancellationToken cancellationToken)
     {
-        ReadModelEntry<AgentSetupReadModel> entry = await _readModelStore
-            .GetAsync<AgentSetupReadModel>(
-                _options.Value.StateStoreName,
-                AgentSetupReadModelAddresses.Detail(request.TenantId, request.AgentId),
-                cancellationToken)
-            .ConfigureAwait(false);
+        ReadModelEntry<AgentSetupReadModel> entry;
+        try
+        {
+            entry = await _readModelStore
+                .GetAsync<AgentSetupReadModel>(
+                    _options.Value.StateStoreName,
+                    AgentSetupReadModelAddresses.Detail(request.TenantId, request.AgentId),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (request.Authority?.IsCurrent == false)
+            {
+                return AgentAdministrationOutcome.Denied();
+            }
+
+            throw;
+        }
         cancellationToken.ThrowIfCancellationRequested();
 
         if (request.Authority?.IsCurrent == false)

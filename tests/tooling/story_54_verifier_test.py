@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -70,9 +71,11 @@ assert args[0].endswith(".dll")
 assembly = Path(args[0]).stem
 classes = {
     "Hexalith.Agents.Tests": ["TrustedEnvelopeReplayTests", "SecurityEventLogTests", "AgentApproverPolicyTests", "AgentPartyIdentityTests"],
-    "Hexalith.Agents.Server.Tests": ["Story54CurrentEvidenceTests", "Story54BoundaryTests", "PartiesAgentPartyDirectoryTests", "ApproverEvidenceAdmissionTests", "ApproverAuthorityLifetimeTests", "FixtureAgentRouteCatalogTests", "TenantAuthorityAdmissionOrderingTests", "AuthorityCancellationAdmissionTests", "AgentSetupQueryHandlerTests", "AgentSetupApproverBasisTests", "SetupReadCancellationAdmissionTests", "SetupWriteCancellationAdmissionTests", "SetupAuthorityLifetimeTests", "ProviderCatalogAuthorityLifetimeTests", "AuditQueryIsolationTests", "AgentInteractionAuditQueryHandlerTests", "AgentInteractionGateAdmissionTests", "AgentInteractionGateOrchestratorTests", "AgentPartyIdentityOrchestratorTests"],
+    "Hexalith.Agents.Server.Tests": ["Story54CurrentEvidenceTests", "Story54BoundaryTests", "Story54CustodyAvailabilityTests", "PartiesAgentPartyDirectoryTests", "ApproverEvidenceAdmissionTests", "ApproverAuthorityLifetimeTests", "FixtureAgentRouteCatalogTests", "TenantAuthorityAdmissionOrderingTests", "AuthorityCancellationAdmissionTests", "AgentSetupQueryHandlerTests", "AgentSetupApproverBasisTests", "SetupReadCancellationAdmissionTests", "SetupWriteCancellationAdmissionTests", "SetupAuthorityLifetimeTests", "ProviderCatalogAuthorityLifetimeTests", "AuditQueryIsolationTests", "AgentInteractionAuditQueryHandlerTests", "AgentInteractionGateAdmissionTests", "AgentInteractionGateOrchestratorTests", "AgentPartyIdentityOrchestratorTests"],
     "Hexalith.Agents.UI.Tests": ["AgentConfigurationTests", "ApproverPolicyTests"],
 }.get(assembly, ["RequiredProjectTests"])
+if scenario == "missing-custody-suite" and assembly == "Hexalith.Agents.Server.Tests":
+    classes = [name for name in classes if name != "Story54CustodyAvailabilityTests"]
 root = Element("assemblies")
 run = SubElement(root, "assembly", total=str(len(classes)), passed=str(len(classes)), failed="0", errors="0", skipped="0", **{"not-run": "0"})
 if scenario == "test-failure": run.set("failed", "1")
@@ -189,6 +192,13 @@ class Story54VerifierTests(unittest.TestCase):
         result = self.run_verifier("test-failure")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("IncompleteTestRun", result.stdout + result.stderr)
+
+    def test_missing_custody_suite_fails_the_local_gate(self) -> None:
+        result = self.run_verifier("missing-custody-suite")
+        self.assertNotEqual(result.returncode, 0)
+        normalized = re.sub(r"\s*\n\s*\|\s*", " ", result.stdout + result.stderr)
+        self.assertIn("MissingExecutedStorySuite: Hexalith.Agents.Server.Tests.Story54CustodyAvailabilityTests",
+                      normalized)
 
     def test_live_refuses_before_preparation_or_build(self) -> None:
         result = self.run_verifier(mode="Live")

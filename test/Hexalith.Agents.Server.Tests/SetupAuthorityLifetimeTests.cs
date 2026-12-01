@@ -224,6 +224,227 @@ public sealed class SetupAuthorityLifetimeTests
         }
     }
 
+    /// <summary>Activation pre-dispatch faults while authority remains live still surface Unavailable rather than NotAuthorized.</summary>
+    [Theory]
+    [InlineData("store")]
+    [InlineData("catalog")]
+    [InlineData("approver")]
+    public async Task ActivationDependencyFaultWithLiveAuthoritySurfacesUnavailable(string boundary)
+    {
+        ConfigureAuthority();
+        ApproverPolicySource configured = new(ApproverPolicySourceKind.PredefinedParty, "approver-party", null);
+        _store.GetAsync<AgentSetupReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "store")
+            {
+                throw new InvalidOperationException("live-store-fault");
+            }
+            AgentSetupReadModel model = Model(configured);
+            model.ProviderId = "provider";
+            model.ModelId = "model";
+            return new ReadModelEntry<AgentSetupReadModel>(model, "etag");
+        });
+        _catalog.GetEntryAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "catalog")
+            {
+                throw new InvalidOperationException("live-catalog-fault");
+            }
+            return new ProviderCatalogEntryReadResult(Hexalith.Agents.Contracts.ProviderCatalog.ProviderCatalogInspectionStatus.Unavailable, null);
+        });
+        _approvers.ResolveAsync(Arg.Any<string>(), Arg.Any<AgentApproverPolicy>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "approver")
+            {
+                throw new InvalidOperationException("live-approver-fault");
+            }
+            return new ApproverPolicyResolutionResult([]);
+        });
+        var dispatcher = Substitute.For<IAgentCommandDispatcher>();
+
+        AgentOperationResult<AgentCommandAcceptance> result = await WriteAsync(Operations(dispatcher), "activate");
+
+        result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.Unavailable);
+        dispatcher.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Cancellation wins over non-cancellation dependency faults during activation, even with concurrent authority expiry.</summary>
+    [Theory]
+    [InlineData("store", false)]
+    [InlineData("store", true)]
+    [InlineData("catalog", false)]
+    [InlineData("catalog", true)]
+    [InlineData("approver", false)]
+    [InlineData("approver", true)]
+    public async Task ActivationDependencyFaultAfterCancellationPropagatesCancellation(string boundary, bool alsoExpire)
+    {
+        using var cancellation = new CancellationTokenSource();
+        DateTimeOffset started = _clock.Now;
+        ConfigureAuthority();
+        ApproverPolicySource configured = new(ApproverPolicySourceKind.PredefinedParty, "approver-party", null);
+        _store.GetAsync<AgentSetupReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "store")
+            {
+                if (alsoExpire)
+                {
+                    _clock.Now = started.AddSeconds(5);
+                }
+                cancellation.Cancel();
+                throw new InvalidOperationException("store-fault-after-cancel");
+            }
+            AgentSetupReadModel model = Model(configured);
+            model.ProviderId = "provider";
+            model.ModelId = "model";
+            return new ReadModelEntry<AgentSetupReadModel>(model, "etag");
+        });
+        _catalog.GetEntryAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "catalog")
+            {
+                if (alsoExpire)
+                {
+                    _clock.Now = started.AddSeconds(5);
+                }
+                cancellation.Cancel();
+                throw new InvalidOperationException("catalog-fault-after-cancel");
+            }
+            return new ProviderCatalogEntryReadResult(Hexalith.Agents.Contracts.ProviderCatalog.ProviderCatalogInspectionStatus.Unavailable, null);
+        });
+        _approvers.ResolveAsync(Arg.Any<string>(), Arg.Any<AgentApproverPolicy>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "approver")
+            {
+                if (alsoExpire)
+                {
+                    _clock.Now = started.AddSeconds(5);
+                }
+                cancellation.Cancel();
+                throw new InvalidOperationException("approver-fault-after-cancel");
+            }
+            return new ApproverPolicyResolutionResult([]);
+        });
+        var dispatcher = Substitute.For<IAgentCommandDispatcher>();
+        var options = new AgentOperationOptions(IdempotencyKey: MessageId, CorrelationId: CorrelationId) { ExpectedConfigurationVersion = 1 };
+
+        OperationCanceledException error = await Should.ThrowAsync<OperationCanceledException>(
+            () => Operations(dispatcher).ActivateAsync(AgentId, new ActivateAgent(), options, cancellation.Token).AsTask());
+
+        error.CancellationToken.ShouldBe(cancellation.Token);
+        dispatcher.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Direct activation revalidation propagates cancellation over non-cancellation catalog or approver faults even with concurrent expiry.</summary>
+    [Theory]
+    [InlineData("catalog", false)]
+    [InlineData("catalog", true)]
+    [InlineData("approver", false)]
+    [InlineData("approver", true)]
+    public async Task DirectActivationRevalidationPropagatesCancellationOverFaults(string boundary, bool alsoExpire)
+    {
+        using var cancellation = new CancellationTokenSource();
+        DateTimeOffset started = _clock.Now;
+        var authority = new AgentAuthorityValidity(_clock, started, started.AddSeconds(5));
+        ApproverPolicySource configured = new(ApproverPolicySourceKind.PredefinedParty, "approver-party", null);
+        _catalog.GetEntryAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "catalog")
+            {
+                if (alsoExpire)
+                {
+                    _clock.Now = started.AddSeconds(5);
+                }
+                cancellation.Cancel();
+                throw new InvalidOperationException("direct-catalog-fault-after-cancel");
+            }
+            return new ProviderCatalogEntryReadResult(Hexalith.Agents.Contracts.ProviderCatalog.ProviderCatalogInspectionStatus.Unavailable, null);
+        });
+        _approvers.ResolveAsync(Arg.Any<string>(), Arg.Any<AgentApproverPolicy>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "approver")
+            {
+                if (alsoExpire)
+                {
+                    _clock.Now = started.AddSeconds(5);
+                }
+                cancellation.Cancel();
+                throw new InvalidOperationException("direct-approver-fault-after-cancel");
+            }
+            return new ApproverPolicyResolutionResult([]);
+        });
+        var dispatcher = Substitute.For<IAgentCommandDispatcher>();
+        var revalidation = new AgentActivationProviderRevalidation(_catalog, _approvers, dispatcher);
+        var request = new AgentActivationRevalidationRequest(
+            MessageId, CorrelationId, TenantId, AgentId, "stable-actor", IsAgentsAdmin: true, 1,
+            "provider", "model", AgentResponseMode.Confirmation,
+            new AgentApproverPolicy([configured], ApproverPolicyBasisDisclosure.OperatorOnly))
+        {
+            Authority = authority,
+        };
+
+        OperationCanceledException error = await Should.ThrowAsync<OperationCanceledException>(
+            () => revalidation.ExecuteAsync(request, cancellation.Token));
+
+        error.CancellationToken.ShouldBe(cancellation.Token);
+        dispatcher.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Dependency faults after authority expiry during activation deny as NotAuthorized rather than Unavailable.</summary>
+    [Theory]
+    [InlineData("store")]
+    [InlineData("catalog")]
+    [InlineData("approver")]
+    public async Task ActivationDependencyFaultAfterAuthorityExpiryDeniesAsNotAuthorized(string boundary)
+    {
+        DateTimeOffset started = _clock.Now;
+        ConfigureAuthority();
+        ApproverPolicySource configured = new(ApproverPolicySourceKind.PredefinedParty, "approver-party", null);
+        _store.GetAsync<AgentSetupReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "store")
+            {
+                _clock.Now = started.AddSeconds(5);
+                throw new InvalidOperationException("store-fault-after-expiry");
+            }
+            AgentSetupReadModel model = Model(configured);
+            model.ProviderId = "provider";
+            model.ModelId = "model";
+            return new ReadModelEntry<AgentSetupReadModel>(model, "etag");
+        });
+        _catalog.GetEntryAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "catalog")
+            {
+                _clock.Now = started.AddSeconds(5);
+                throw new InvalidOperationException("catalog-fault-after-expiry");
+            }
+            return new ProviderCatalogEntryReadResult(Hexalith.Agents.Contracts.ProviderCatalog.ProviderCatalogInspectionStatus.Unavailable, null);
+        });
+        _approvers.ResolveAsync(Arg.Any<string>(), Arg.Any<AgentApproverPolicy>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (boundary == "approver")
+            {
+                _clock.Now = started.AddSeconds(5);
+                throw new InvalidOperationException("approver-fault-after-expiry");
+            }
+            return new ApproverPolicyResolutionResult([]);
+        });
+        var dispatcher = Substitute.For<IAgentCommandDispatcher>();
+
+        AgentOperationResult<AgentCommandAcceptance> result = await WriteAsync(Operations(dispatcher), "activate");
+
+        result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.NotAuthorized);
+        dispatcher.ReceivedCalls().ShouldBeEmpty();
+        if (boundary == "store")
+        {
+            _catalog.ReceivedCalls().ShouldBeEmpty();
+        }
+        if (boundary != "approver")
+        {
+            _approvers.ReceivedCalls().ShouldBeEmpty();
+        }
+    }
+
     /// <summary>Admission may add trust metadata but cannot remove or replace a current authorization bound.</summary>
     [Theory]
     [InlineData(false)]

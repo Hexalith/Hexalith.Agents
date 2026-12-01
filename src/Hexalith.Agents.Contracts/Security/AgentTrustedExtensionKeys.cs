@@ -7,15 +7,18 @@ public static class AgentTrustedExtensionKeys
     public static bool IsReserved(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
-        return key.StartsWith("actor:", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("trust:", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("security:", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("replay:", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("agent:", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("approver:", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("party:", StringComparison.OrdinalIgnoreCase)
-            || key.StartsWith("audit:", StringComparison.OrdinalIgnoreCase)
-            || key.EndsWith("Validation", StringComparison.OrdinalIgnoreCase)
-            || key.EndsWith(":validation", StringComparison.OrdinalIgnoreCase);
+        ReadOnlySpan<char> trimmed = key.AsSpan().Trim();
+        return trimmed.IsEmpty
+            || trimmed.StartsWith("actor:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("trust:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("security:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("replay:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("agent:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("approver:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("party:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("provider:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("audit:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.EndsWith("Validation", StringComparison.OrdinalIgnoreCase)
+            || trimmed.EndsWith(":validation", StringComparison.OrdinalIgnoreCase);
     }
 }

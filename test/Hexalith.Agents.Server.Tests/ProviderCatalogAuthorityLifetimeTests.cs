@@ -423,6 +423,49 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         _gateway.ReceivedCalls().ShouldBeEmpty();
     }
 
+    /// <summary>Platform and tenant catalog writes propagate cancellation even when dispatch throws a non-cancellation fault.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ProviderCatalogWritesPropagateCancellationWhenDispatchFaultsAfterCancel(bool platformWrite)
+    {
+        using var cancellation = new CancellationTokenSource();
+        DateTimeOffset started = _clock.Now;
+        var authority = new AgentAuthorityValidity(_clock, started, started.AddSeconds(30));
+        _context.GetContextAsync(true, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentAdministrationContext>(new AgentAdministrationContext("system", "platform-a", false, true) { Authority = authority }));
+        _context.GetContextAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentAdministrationContext>(new AgentAdministrationContext(TenantId, "admin-a", true, false) { Authority = authority }));
+        _status.SupportsScope("system", ProviderCatalogAggregate.Domain).Returns(true);
+        var dispatcher = Substitute.For<IAgentCommandDispatcher>();
+        dispatcher.DispatchAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>())
+            .Returns<Task<SubmitCommandResponse>>(_ =>
+            {
+                cancellation.Cancel();
+                throw new InvalidOperationException("transport-fault-after-cancel");
+            });
+        var operations = new EventStoreProviderCatalogOperations(
+            _context,
+            new ProviderCatalogAdministrationOrchestrator(dispatcher),
+            _store,
+            Options.Create(new ProviderCatalogReadModelOptions()),
+            new AgentCommandIdentityFactory(),
+            _clock,
+            _gateway,
+            _status);
+        var options = new AgentOperationOptions(CorrelationId, MessageId);
+
+        OperationCanceledException error = await Should.ThrowAsync<OperationCanceledException>(async () =>
+        {
+            _ = platformWrite
+                ? await operations.DisableEntryAsync(new DisableProviderModelEntry(ProviderId, ModelId), options, cancellation.Token)
+                : await operations.SetTenantEnablementAsync(
+                    new SetTenantProviderModelEnablement(TenantId, ProviderId, ModelId, false, 1, null), options, cancellation.Token);
+        });
+
+        error.CancellationToken.ShouldBe(cancellation.Token);
+    }
+
     private EventStoreProviderCatalogOperations Operations(TimeProvider? viewClock = null) => new(_context,
         new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, new FixtureTrustedCommandAdmission())),
         _store, Options.Create(new ProviderCatalogReadModelOptions()), new AgentCommandIdentityFactory(), viewClock ?? _clock, _gateway, _status);

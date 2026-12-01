@@ -1065,3 +1065,11 @@ The original entries above are retained as historical evidence. The following fi
   evidence: The fresh invocation check consumes the current catalog and timeline independently of readiness. It returns a fit verdict without carrying measured terms into durable attempt evidence, including when the current context is oversized.
   status: done 2026-11-23
   resolution: `spec-five-deferred-attempt-context-evidence-items.md` — Both paths record the actual measured budget terms on the durable attempt outcome, including measured zero, measured oversized refusals and failures after the context check. The scoped inspections display the evidence when the audit read is fresh. The pre-invocation checkpoint remains part of the Epic 4 runtime reconciliation.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
+  summary: Enforce authority-expiry precedence when pre-submit command admission faults in EventStoreAgentCommandDispatcher.DispatchAsync.
+  evidence: Pre-existing in untouched EventStoreAgentCommandDispatcher.cs:50 — if _admission.AdmitAsync throws a non-cancellation fault after intent.Authority expires (before any gateway submission), EventStoreAgentAdministrationOperations.WriteAsync and EventStoreProviderCatalogOperations.WriteAsync/WriteTenantAsync return Unavailable rather than NotAuthorized (while post-submit faults must keep preserving accepted write truth).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
+  summary: Validate or sanitize options.CorrelationId with IsCanonicalUlid across all return paths of EventStoreProviderCatalogOperations read methods.
+  evidence: Pre-existing across every return path of GetTenantEnablementAsync, ReadAsync, and ReadTenantAsync in EventStoreProviderCatalogOperations.cs — raw options?.CorrelationId is echoed without IsCanonicalUlid validation, diverging from EventStoreAgentAdministrationOperations.ReadSetupAsync and the catalog write methods.
