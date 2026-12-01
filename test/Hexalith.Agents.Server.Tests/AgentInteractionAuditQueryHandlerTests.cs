@@ -20,7 +20,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
     public async Task Non_global_user_gets_not_authorized_without_state_access()
     {
         var reader = new RecordingAuditStateReader(AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", State()));
-        var handler = new GetAgentInteractionStatusQueryHandler(reader, new DeferredTenantAccessReader());
+        var handler = new GetAgentInteractionStatusQueryHandler(reader, new DeferredTenantAccessReader(), contextProvider: QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(GetAgentInteractionStatusQuery.QueryType, isGlobalAdmin: false), CancellationToken.None);
 
@@ -33,7 +33,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
     public async Task Global_admin_gets_safe_status_from_tenant_scoped_state()
     {
         var reader = new RecordingAuditStateReader(AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", State()));
-        var handler = new GetAgentInteractionStatusQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)));
+        var handler = new GetAgentInteractionStatusQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)), contextProvider: QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(GetAgentInteractionStatusQuery.QueryType), CancellationToken.None);
 
@@ -48,7 +48,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
     public async Task Unavailable_reader_returns_audit_unavailable_not_success_available()
     {
         var reader = new RecordingAuditStateReader(AgentInteractionAuditStateReadResult.Unavailable);
-        var handler = new GetAgentAuditAvailabilityQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)));
+        var handler = new GetAgentAuditAvailabilityQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)), contextProvider: QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(GetAgentAuditAvailabilityQuery.QueryType), CancellationToken.None);
 
@@ -62,7 +62,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
     public async Task Stale_state_returns_audit_delayed()
     {
         var reader = new RecordingAuditStateReader(AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", State(), isFresh: false));
-        var handler = new GetAgentAuditAvailabilityQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)));
+        var handler = new GetAgentAuditAvailabilityQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)), contextProvider: QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(GetAgentAuditAvailabilityQuery.QueryType), CancellationToken.None);
 
@@ -88,7 +88,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
                 20),
         ];
         var reader = new RecordingAuditStateReader(AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", state));
-        var handler = new GetAgentGenerationEvidenceQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)));
+        var handler = new GetAgentGenerationEvidenceQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)), contextProvider: QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(GetAgentGenerationEvidenceQuery.QueryType), CancellationToken.None);
 
@@ -102,7 +102,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
     {
         var reader = new RecordingAuditStateReader(AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", State()));
         var tenant = new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true));
-        var handler = new GetAgentInteractionStatusQueryHandler(reader, tenant);
+        var handler = new GetAgentInteractionStatusQueryHandler(reader, tenant, contextProvider: QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(GetAgentInteractionStatusQuery.QueryType, isGlobalAdmin: false), CancellationToken.None);
 
@@ -118,7 +118,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
         {
             Dependency = new("EXT-SECRETS-1"),
         });
-        var handler = new GetAgentInteractionStatusQueryHandler(reader, tenant);
+        var handler = new GetAgentInteractionStatusQueryHandler(reader, tenant, contextProvider: QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(handler.QueryType, isGlobalAdmin: false), CancellationToken.None);
 
@@ -131,7 +131,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
     {
         var reader = new RecordingAuditStateReader(AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", State()));
         var tenant = new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: false));
-        var handler = new GetAgentInteractionStatusQueryHandler(reader, tenant);
+        var handler = new GetAgentInteractionStatusQueryHandler(reader, tenant, contextProvider: QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(GetAgentInteractionStatusQuery.QueryType, isGlobalAdmin: false), CancellationToken.None);
 
@@ -163,7 +163,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
         authority.AuthorizeAsync(Arg.Any<AgentAuditReadTarget>(), Arg.Any<CancellationToken>())
             .Returns(call => new AgentInteractionAuditGrant(call.Arg<AgentAuditReadTarget>(), AgentAuditAudience.Participant,
                 Validity(), ConversationId: "conversation-1"));
-        var handler = new GetAgentPostingEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority);
+        var handler = new GetAgentPostingEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority, contextProvider: QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(GetAgentPostingEvidenceQuery.QueryType), CancellationToken.None);
 
@@ -177,7 +177,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
     public async Task Gate_handler_unavailable_reader_returns_not_found_not_success()
     {
         var reader = new RecordingAuditStateReader(AgentInteractionAuditStateReadResult.Unavailable);
-        var handler = new GetAgentInteractionGateEvidenceQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)));
+        var handler = new GetAgentInteractionGateEvidenceQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)), contextProvider: QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(GetAgentInteractionGateEvidenceQuery.QueryType), CancellationToken.None);
 
@@ -192,7 +192,7 @@ public sealed class AgentInteractionAuditQueryHandlerTests
         AgentInteractionState state = State();
         state.AgentInteractionId = "interaction-9";
         var reader = new CapturingAuditStateReader(AgentInteractionAuditStateReadResult.Available("tenant-9", "interaction-9", state));
-        var handler = new GetAgentInteractionStatusQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)));
+        var handler = new GetAgentInteractionStatusQueryHandler(reader, new StubTenantAccessReader(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)), contextProvider: QueryIdentity("tenant-9"));
 
         await handler.ExecuteAsync(
             new QueryEnvelope(
@@ -213,15 +213,15 @@ public sealed class AgentInteractionAuditQueryHandlerTests
     private static AgentInteractionAuditQueryHandlerBase[] AllHandlers(IAgentInteractionAuditStateReader reader, ITenantAccessReader tenant)
         =>
         [
-            new GetAgentInteractionStatusQueryHandler(reader, tenant),
-            new GetAgentInteractionGateEvidenceQueryHandler(reader, tenant),
-            new GetAgentInteractionContextEvidenceQueryHandler(reader, tenant),
-            new GetAgentGenerationEvidenceQueryHandler(reader, tenant),
-            new GetAgentPostingEvidenceQueryHandler(reader, tenant),
-            new GetAgentProposalEditEvidenceQueryHandler(reader, tenant),
-            new GetAgentProposalRegenerationEvidenceQueryHandler(reader, tenant),
-            new GetAgentProposalApprovalEvidenceQueryHandler(reader, tenant),
-            new GetAgentAuditAvailabilityQueryHandler(reader, tenant),
+            new GetAgentInteractionStatusQueryHandler(reader, tenant, contextProvider: QueryIdentity()),
+            new GetAgentInteractionGateEvidenceQueryHandler(reader, tenant, contextProvider: QueryIdentity()),
+            new GetAgentInteractionContextEvidenceQueryHandler(reader, tenant, contextProvider: QueryIdentity()),
+            new GetAgentGenerationEvidenceQueryHandler(reader, tenant, contextProvider: QueryIdentity()),
+            new GetAgentPostingEvidenceQueryHandler(reader, tenant, contextProvider: QueryIdentity()),
+            new GetAgentProposalEditEvidenceQueryHandler(reader, tenant, contextProvider: QueryIdentity()),
+            new GetAgentProposalRegenerationEvidenceQueryHandler(reader, tenant, contextProvider: QueryIdentity()),
+            new GetAgentProposalApprovalEvidenceQueryHandler(reader, tenant, contextProvider: QueryIdentity()),
+            new GetAgentAuditAvailabilityQueryHandler(reader, tenant, contextProvider: QueryIdentity()),
         ];
 
     private static QueryEnvelope Envelope(string queryType, bool isGlobalAdmin = true)
@@ -291,6 +291,14 @@ public sealed class AgentInteractionAuditQueryHandlerTests
                 Authority = Validity(),
                 CurrentActor = Actor(tenantId, actorUserId),
             });
+    }
+
+    /// <summary>Supplies an authenticated caller independently of the test query envelope.</summary>
+    internal static IAgentAdministrationContextProvider QueryIdentity(string tenantId = "tenant-1")
+    {
+        IAgentAdministrationContextProvider provider = Substitute.For<IAgentAdministrationContextProvider>();
+        provider.GetQueryContext().Returns(new AgentAdministrationContext(tenantId, "user-1", IsAgentsAdmin: false));
+        return provider;
     }
 
     internal static CurrentHumanActorEvidence Actor(string tenant, string subject)

@@ -7,8 +7,8 @@ namespace Hexalith.Agents.Server.Application.Queries;
 
 /// <summary>Serves safe AgentInteraction status reads.</summary>
 public sealed class GetAgentInteractionStatusQueryHandler(IAgentInteractionAuditStateReader reader, ITenantAccessReader tenantAccessReader,
-    IAgentInteractionAuditAuthority? auditAuthority = null)
-    : AgentInteractionAuditQueryHandlerBase(reader, tenantAccessReader, auditAuthority)
+    IAgentInteractionAuditAuthority? auditAuthority = null, IAgentAdministrationContextProvider? contextProvider = null)
+    : AgentInteractionAuditQueryHandlerBase(reader, tenantAccessReader, auditAuthority, contextProvider)
 {
     /// <inheritdoc />
     public override string QueryType => GetAgentInteractionStatusQuery.QueryType;

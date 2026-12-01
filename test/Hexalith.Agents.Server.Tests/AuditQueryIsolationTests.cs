@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 
 using Hexalith.Agents.AgentInteraction;
@@ -7,6 +8,11 @@ using Hexalith.Agents.Contracts.AgentInteraction.Queries;
 using Hexalith.Agents.Server.Application.Queries;
 using Hexalith.Agents.Server.Ports;
 using Hexalith.EventStore.Contracts.Queries;
+using Hexalith.EventStore.DomainService;
+using Hexalith.EventStore.ServiceDefaults.Authentication;
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 using NSubstitute;
 using Shouldly;
@@ -15,6 +21,107 @@ namespace Hexalith.Agents.Server.Tests;
 
 public sealed class AuditQueryIsolationTests
 {
+    [Theory]
+    [InlineData(false, "verified-gateway")]
+    [InlineData(true, "verified-gateway")]
+    [InlineData(false, "delegated-owner")]
+    [InlineData(true, "delegated-owner")]
+    [InlineData(false, "delegated-without-origin")]
+    [InlineData(true, "delegated-without-origin")]
+    [InlineData(false, "bound-owner")]
+    [InlineData(true, "bound-owner")]
+    [InlineData(false, "human")]
+    [InlineData(true, "human")]
+    [InlineData(false, "unbound-workload")]
+    [InlineData(true, "unbound-workload")]
+    [InlineData(false, "missing-context")]
+    [InlineData(true, "missing-context")]
+    [InlineData(false, "foreign-subject")]
+    [InlineData(true, "foreign-subject")]
+    [InlineData(false, "foreign-tenant")]
+    [InlineData(true, "foreign-tenant")]
+    public async Task DispatcherBindsOriginatingIdentityBeforeAuditAuthority(bool hostAuthority, string origin)
+    {
+        QueryEnvelope query = Envelope(GetAgentInteractionStatusQuery.QueryType);
+        QueryCallerAuthority? callerAuthority = origin switch
+        {
+            "verified-gateway" => new("authenticated-caller", [], []),
+            "delegated-owner" => new("delegated-owner-query", [], [])
+            {
+                OriginatingContext = new(query.UserId, null, false, null, ["read"], ["gateway"]),
+            },
+            "delegated-without-origin" => new("delegated-owner-query", [], []),
+            "bound-owner" => new("bound-owner-query", [], []),
+            _ => null,
+        };
+        string authenticatedSubject = callerAuthority is not null || origin == "foreign-subject" ? "another-user" : query.UserId;
+        string authenticatedTenant = callerAuthority is not null || origin == "foreign-tenant" ? "another-tenant" : query.TenantId;
+        List<Claim> claims = [new("sub", authenticatedSubject), new("tenantId", authenticatedTenant)];
+        if (callerAuthority is not null || origin == "unbound-workload")
+        {
+            claims.Add(new(EventStoreWorkloadAuthenticationDefaults.WorkloadClaimType, "eventstore"));
+            claims.Add(new(EventStoreWorkloadAuthenticationDefaults.OperationClaimType, EventStoreWorkloadOperations.DomainServiceQuery));
+        }
+        if (callerAuthority is not null)
+        {
+            query = query with
+            {
+                OriginalActorId = query.UserId,
+                CallerAuthority = callerAuthority,
+                IsDelegated = origin != "verified-gateway",
+            };
+            claims.AddRange(QueryCallerAuthorityBinding.Bind(query).Select(static pair => new Claim(pair.Key, pair.Value)));
+        }
+
+        var accessor = new HttpContextAccessor
+        {
+            HttpContext = origin == "missing-context" ? null : new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(claims, "authenticated")),
+            },
+        };
+        var clock = new Story54TimeProvider();
+        ITenantAccessReader tenant = Substitute.For<ITenantAccessReader>();
+        tenant.ReadAsync(query.TenantId, query.UserId, string.Empty, Arg.Any<CancellationToken>()).Returns(
+            new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)
+            {
+                CurrentActor = AgentInteractionAuditQueryHandlerTests.Actor(query.TenantId, query.UserId),
+                Authority = new(clock, clock.Now, clock.Now.AddMinutes(1)),
+            });
+        IAgentInteractionAuditAuthority authority = Authorized();
+        IAgentInteractionAuditStateReader reader = Reader(AgentInteractionAuditStateReadResult.Available(query.TenantId, query.AggregateId, State()));
+        var services = new ServiceCollection()
+            .AddSingleton<IHttpContextAccessor>(accessor)
+            .AddSingleton<IAgentAdministrationContextProvider, HttpAgentAdministrationContextProvider>()
+            .AddSingleton(tenant)
+            .AddSingleton(reader)
+            .AddTransient<IDomainQueryHandler, GetAgentInteractionStatusQueryHandler>();
+        if (hostAuthority)
+        {
+            services.AddSingleton(authority);
+        }
+        await using ServiceProvider provider = services.BuildServiceProvider();
+
+        QueryResult result = await DomainQueryDispatcher.ExecuteAsync(provider, query, CancellationToken.None);
+
+        bool allowed = origin is "verified-gateway" or "delegated-owner" or "human";
+        result.GetPayload().GetProperty("status").GetString().ShouldBe(allowed ? "Success" : "NotAuthorized");
+        VerifiedQueryCaller.Get(accessor.HttpContext).ShouldBeNull();
+        if (!allowed)
+        {
+            result.GetPayload().GetRawText().ShouldNotContain("poison");
+            tenant.ReceivedCalls().ShouldBeEmpty();
+            authority.ReceivedCalls().ShouldBeEmpty();
+            reader.ReceivedCalls().ShouldBeEmpty();
+            return;
+        }
+
+        var target = new AgentAuditReadTarget(query.TenantId, query.UserId, query.AggregateId, query.QueryType);
+        await tenant.Received(hostAuthority ? 0 : 1).ReadAsync(query.TenantId, query.UserId, string.Empty, Arg.Any<CancellationToken>());
+        await authority.Received(hostAuthority ? 1 : 0).AuthorizeAsync(target, Arg.Any<CancellationToken>());
+        await reader.Received(1).ReadAsync(query.TenantId, query.AggregateId, Arg.Any<CancellationToken>());
+    }
+
     public static IEnumerable<object[]> ScopeMismatches()
     {
         for (int handler = 0; handler < 9; handler++)
@@ -162,7 +269,7 @@ public sealed class AuditQueryIsolationTests
             clock.Now = clock.Now.AddSeconds(1);
             return AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", State());
         });
-        var handler = new GetAgentInteractionStatusQueryHandler(reader, tenant);
+        var handler = new GetAgentInteractionStatusQueryHandler(reader, tenant, contextProvider: AgentInteractionAuditQueryHandlerTests.QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(handler.QueryType), CancellationToken.None);
 
@@ -193,7 +300,7 @@ public sealed class AuditQueryIsolationTests
         authority.AuthorizeAsync(Arg.Any<AgentAuditReadTarget>(), Arg.Any<CancellationToken>()).Returns(call =>
             new AgentInteractionAuditGrant(call.Arg<AgentAuditReadTarget>(), audience, new(clock, clock.Now, clock.Now.AddMinutes(1)),
                 party, conversation, proposal, inspectionCase));
-        var handler = new GetAgentInteractionContextEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority);
+        var handler = new GetAgentInteractionContextEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority, contextProvider: AgentInteractionAuditQueryHandlerTests.QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(handler.QueryType), CancellationToken.None);
 
@@ -223,9 +330,9 @@ public sealed class AuditQueryIsolationTests
         state.ProposalRegenerationEvidence = state.ProposalRegenerationEvidence.ShouldNotBeNull() with { AttemptContext = context };
         IAgentInteractionAuditStateReader reader = Reader(AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", state, isFresh));
         IAgentInteractionAuditAuthority authority = Authorized();
-        var contextHandler = new GetAgentInteractionContextEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority);
-        var regenerationHandler = new GetAgentProposalRegenerationEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority);
-        var operationsHandler = new GetAgentGenerationEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority);
+        var contextHandler = new GetAgentInteractionContextEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority, contextProvider: AgentInteractionAuditQueryHandlerTests.QueryIdentity());
+        var regenerationHandler = new GetAgentProposalRegenerationEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority, contextProvider: AgentInteractionAuditQueryHandlerTests.QueryIdentity());
+        var operationsHandler = new GetAgentGenerationEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority, contextProvider: AgentInteractionAuditQueryHandlerTests.QueryIdentity());
 
         QueryResult scopedContext = await contextHandler.ExecuteAsync(Envelope(contextHandler.QueryType), CancellationToken.None);
         QueryResult scopedRegeneration = await regenerationHandler.ExecuteAsync(Envelope(regenerationHandler.QueryType), CancellationToken.None);
@@ -250,7 +357,8 @@ public sealed class AuditQueryIsolationTests
             new AgentInteractionAuditGrant(call.Arg<AgentAuditReadTarget>(), AgentAuditAudience.Caller,
                 new(clock, clock.Now, clock.Now.AddMinutes(1)), PartyId: party));
         var handler = new GetAgentInteractionStatusQueryHandler(
-            Reader(AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", State())), new DeferredTenantAccessReader(), authority);
+            Reader(AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", State())), new DeferredTenantAccessReader(), authority,
+            AgentInteractionAuditQueryHandlerTests.QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(handler.QueryType), CancellationToken.None);
 
@@ -283,7 +391,7 @@ public sealed class AuditQueryIsolationTests
         authority.AuthorizeAsync(expected, Arg.Any<CancellationToken>()).Returns(new AgentInteractionAuditGrant(
             returned, AgentAuditAudience.TenantOperations, new(clock, clock.Now, clock.Now.AddMinutes(1))));
         IAgentInteractionAuditStateReader reader = Reader(AgentInteractionAuditStateReadResult.Unavailable);
-        var handler = new GetAgentInteractionStatusQueryHandler(reader, new DeferredTenantAccessReader(), authority);
+        var handler = new GetAgentInteractionStatusQueryHandler(reader, new DeferredTenantAccessReader(), authority, contextProvider: AgentInteractionAuditQueryHandlerTests.QueryIdentity());
 
         QueryResult result = await handler.ExecuteAsync(Envelope(handler.QueryType), CancellationToken.None);
 
@@ -320,18 +428,22 @@ public sealed class AuditQueryIsolationTests
     }
 
     private static AgentInteractionAuditQueryHandlerBase Handler(int index, IAgentInteractionAuditStateReader reader, IAgentInteractionAuditAuthority authority)
-        => index switch
+    {
+        var tenant = new DeferredTenantAccessReader();
+        IAgentAdministrationContextProvider identity = AgentInteractionAuditQueryHandlerTests.QueryIdentity();
+        return index switch
         {
-            0 => new GetAgentInteractionStatusQueryHandler(reader, new DeferredTenantAccessReader(), authority),
-            1 => new GetAgentInteractionGateEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority),
-            2 => new GetAgentInteractionContextEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority),
-            3 => new GetAgentGenerationEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority),
-            4 => new GetAgentPostingEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority),
-            5 => new GetAgentProposalEditEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority),
-            6 => new GetAgentProposalRegenerationEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority),
-            7 => new GetAgentProposalApprovalEvidenceQueryHandler(reader, new DeferredTenantAccessReader(), authority),
-            _ => new GetAgentAuditAvailabilityQueryHandler(reader, new DeferredTenantAccessReader(), authority),
+            0 => new GetAgentInteractionStatusQueryHandler(reader, tenant, authority, identity),
+            1 => new GetAgentInteractionGateEvidenceQueryHandler(reader, tenant, authority, identity),
+            2 => new GetAgentInteractionContextEvidenceQueryHandler(reader, tenant, authority, identity),
+            3 => new GetAgentGenerationEvidenceQueryHandler(reader, tenant, authority, identity),
+            4 => new GetAgentPostingEvidenceQueryHandler(reader, tenant, authority, identity),
+            5 => new GetAgentProposalEditEvidenceQueryHandler(reader, tenant, authority, identity),
+            6 => new GetAgentProposalRegenerationEvidenceQueryHandler(reader, tenant, authority, identity),
+            7 => new GetAgentProposalApprovalEvidenceQueryHandler(reader, tenant, authority, identity),
+            _ => new GetAgentAuditAvailabilityQueryHandler(reader, tenant, authority, identity),
         };
+    }
 
     private static QueryEnvelope Envelope(string queryType)
         => new("tenant-1", "agent-interaction", "interaction-1", queryType, [], "corr-1", "user-1", isGlobalAdmin: true);

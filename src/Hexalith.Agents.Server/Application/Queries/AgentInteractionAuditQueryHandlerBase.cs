@@ -16,7 +16,8 @@ namespace Hexalith.Agents.Server.Application.Queries;
 public abstract class AgentInteractionAuditQueryHandlerBase(
     IAgentInteractionAuditStateReader reader,
     ITenantAccessReader tenantAccessReader,
-    IAgentInteractionAuditAuthority? auditAuthority = null) : IDomainQueryHandler
+    IAgentInteractionAuditAuthority? auditAuthority = null,
+    IAgentAdministrationContextProvider? contextProvider = null) : IDomainQueryHandler
 {
     private static readonly JsonSerializerOptions s_jsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -123,6 +124,13 @@ public abstract class AgentInteractionAuditQueryHandlerBase(
     {
         try
         {
+            AgentAdministrationContext? identity = contextProvider?.GetQueryContext();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (identity is null || identity.TenantId != target.TenantId || identity.ActorUserId != target.Subject)
+            {
+                return null;
+            }
+
             if (auditAuthority is not null)
             {
                 return await auditAuthority.AuthorizeAsync(target, cancellationToken).ConfigureAwait(false);

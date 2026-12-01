@@ -8,8 +8,8 @@ namespace Hexalith.Agents.Server.Application.Queries;
 
 /// <summary>Serves safe AgentInteraction posting evidence reads.</summary>
 public sealed class GetAgentPostingEvidenceQueryHandler(IAgentInteractionAuditStateReader reader, ITenantAccessReader tenantAccessReader,
-    IAgentInteractionAuditAuthority? auditAuthority = null)
-    : AgentInteractionAuditQueryHandlerBase(reader, tenantAccessReader, auditAuthority)
+    IAgentInteractionAuditAuthority? auditAuthority = null, IAgentAdministrationContextProvider? contextProvider = null)
+    : AgentInteractionAuditQueryHandlerBase(reader, tenantAccessReader, auditAuthority, contextProvider)
 {
     /// <inheritdoc />
     public override string QueryType => GetAgentPostingEvidenceQuery.QueryType;

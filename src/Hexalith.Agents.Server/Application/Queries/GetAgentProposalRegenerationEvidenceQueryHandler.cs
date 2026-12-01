@@ -6,8 +6,8 @@ namespace Hexalith.Agents.Server.Application.Queries;
 
 /// <summary>Serves safe proposal regeneration evidence reads.</summary>
 public sealed class GetAgentProposalRegenerationEvidenceQueryHandler(IAgentInteractionAuditStateReader reader, ITenantAccessReader tenantAccessReader,
-    IAgentInteractionAuditAuthority? auditAuthority = null)
-    : AgentInteractionAuditQueryHandlerBase(reader, tenantAccessReader, auditAuthority)
+    IAgentInteractionAuditAuthority? auditAuthority = null, IAgentAdministrationContextProvider? contextProvider = null)
+    : AgentInteractionAuditQueryHandlerBase(reader, tenantAccessReader, auditAuthority, contextProvider)
 {
     /// <inheritdoc />
     public override string QueryType => GetAgentProposalRegenerationEvidenceQuery.QueryType;

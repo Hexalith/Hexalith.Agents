@@ -7,8 +7,8 @@ namespace Hexalith.Agents.Server.Application.Queries;
 
 /// <summary>Serves canonical audit availability reads.</summary>
 public sealed class GetAgentAuditAvailabilityQueryHandler(IAgentInteractionAuditStateReader reader, ITenantAccessReader tenantAccessReader,
-    IAgentInteractionAuditAuthority? auditAuthority = null)
-    : AgentInteractionAuditQueryHandlerBase(reader, tenantAccessReader, auditAuthority)
+    IAgentInteractionAuditAuthority? auditAuthority = null, IAgentAdministrationContextProvider? contextProvider = null)
+    : AgentInteractionAuditQueryHandlerBase(reader, tenantAccessReader, auditAuthority, contextProvider)
 {
     /// <inheritdoc />
     public override string QueryType => GetAgentAuditAvailabilityQuery.QueryType;

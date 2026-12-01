@@ -1,4 +1,8 @@
 using System.Security.Claims;
+
+using Hexalith.EventStore.DomainService;
+using Hexalith.EventStore.ServiceDefaults.Authentication;
+
 using Microsoft.AspNetCore.Http;
 
 namespace Hexalith.Agents.Server.Ports;
@@ -15,12 +19,35 @@ public sealed class HttpAgentAdministrationContextProvider(IHttpContextAccessor 
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
     /// <inheritdoc />
-    public AgentAdministrationContext GetContext()
+    public AgentAdministrationContext GetContext() => ReadContext(allowTransportIdentity: true);
+
+    /// <inheritdoc />
+    public AgentAdministrationContext GetQueryContext() => ReadContext(allowTransportIdentity: false);
+
+    private AgentAdministrationContext ReadContext(bool allowTransportIdentity)
     {
         HttpContext? http = httpContextAccessor.HttpContext;
-        ClaimsPrincipal? principal = http?.User;
         // EventStore verifies the originating query caller separately from the authenticated transport workload.
-        principal = Hexalith.EventStore.DomainService.VerifiedQueryCaller.Get(http)?.Principal ?? principal;
+        VerifiedQueryCaller? verifiedCaller = VerifiedQueryCaller.Get(http);
+        if (!allowTransportIdentity && verifiedCaller is not null
+            && verifiedCaller.OriginalQuery.CallerAuthority is not ({ Origin: "authenticated-caller" }
+                or { Origin: "delegated-owner-query", OriginatingContext: not null }))
+        {
+            // Legacy bound-owner queries authenticate a workload-selected principal, not the originating human.
+            return AgentAdministrationContext.Anonymous;
+        }
+
+        ClaimsPrincipal? principal = verifiedCaller?.Principal;
+        if (principal is null)
+        {
+            principal = http?.User;
+            if (!allowTransportIdentity && principal?.HasClaim(static claim =>
+                claim.Type == EventStoreWorkloadAuthenticationDefaults.WorkloadClaimType) == true)
+            {
+                return AgentAdministrationContext.Anonymous;
+            }
+        }
+
         ClaimsIdentity[] identities = principal?.Identities.Where(item => item.IsAuthenticated).ToArray() ?? [];
         if (identities.Length != 1)
         {

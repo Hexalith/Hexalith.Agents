@@ -7,6 +7,10 @@ public interface IAgentAdministrationContextProvider
     /// <returns>The trusted caller context.</returns>
     AgentAdministrationContext GetContext();
 
+    /// <summary>Resolves the authenticated originating caller of a query. Transport workload identity alone grants no caller context.</summary>
+    /// <returns>The query caller's identity or <see cref="AgentAdministrationContext.Anonymous"/>.</returns>
+    AgentAdministrationContext GetQueryContext() => GetContext();
+
     /// <summary>Resolves current authority for one operation-specific principal. Legacy providers preserve identity
     /// only; their role booleans cannot establish current authority.</summary>
     /// <param name="platform">Whether the operation requires the Platform principal.</param>
