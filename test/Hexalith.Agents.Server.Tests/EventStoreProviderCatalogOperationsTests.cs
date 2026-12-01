@@ -350,6 +350,56 @@ public sealed class EventStoreProviderCatalogOperationsTests
         }
     }
 
+    [Theory]
+    [InlineData("platform-list", "", "01ARZ3NDEKTSV4RRFFQ69G5FAW", "01ARZ3NDEKTSV4RRFFQ69G5FAW")]
+    [InlineData("platform-list", "   ", "not-a-ulid", null)]
+    [InlineData("platform-list", "", "", null)]
+    [InlineData("platform-list", "", " ", null)]
+    [InlineData("platform-list", "", "01arz3ndektsv4rrffq69g5faw", null)]
+    [InlineData("platform-list", null, "01ARZ3NDEKTSV4RRFFQ69G5FAW", "01ARZ3NDEKTSV4RRFFQ69G5FAW")]
+    [InlineData("platform-list", null, "not-a-ulid", null)]
+    [InlineData("platform-list", "", null, null)]
+    [InlineData("platform-entry", "", "01ARZ3NDEKTSV4RRFFQ69G5FAW", "01ARZ3NDEKTSV4RRFFQ69G5FAW")]
+    [InlineData("platform-entry", "   ", "not-a-ulid", null)]
+    [InlineData("platform-entry", "", "", null)]
+    [InlineData("platform-entry", "", " ", null)]
+    [InlineData("platform-entry", "", "01arz3ndektsv4rrffq69g5faw", null)]
+    [InlineData("platform-entry", null, "01ARZ3NDEKTSV4RRFFQ69G5FAW", "01ARZ3NDEKTSV4RRFFQ69G5FAW")]
+    [InlineData("platform-entry", null, "not-a-ulid", null)]
+    [InlineData("platform-entry", " ", null, null)]
+    public async Task BlankActorUserIdDeniesPlatformCatalogReadBeforeCorrelationOrStoreAccess(
+        string readPath, string? actorUserId, string? correlation, string? expectedCorrelation)
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset now = clock.GetUtcNow();
+        _contextProvider.GetContext().Returns(new AgentAdministrationContext(
+            ProviderCatalogIdentity.PlatformTenantId, actorUserId!, IsAgentsAdmin: false, IsPlatformOperator: true)
+        {
+            Authority = new AgentAuthorityValidity(clock, now, now.AddMinutes(5)),
+        });
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        var operations = new EventStoreProviderCatalogOperations(
+            _contextProvider,
+            new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, new FixtureTrustedCommandAdmission())),
+            store,
+            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }),
+            new AgentCommandIdentityFactory(),
+            clock,
+            _gateway);
+        AgentOperationOptions? options = correlation is null ? null : new AgentOperationOptions(correlation);
+
+        AgentOperationResult<ProviderCatalogInspectionResult> result = readPath == "platform-list"
+            ? await operations.ListEntriesAsync(includeDisabled: true, options: options)
+            : await operations.GetEntryAsync("openai", "gpt-4o", options: options);
+
+        result.Status.ShouldBe(AgentOperationStatus.Succeeded);
+        result.Value.ShouldNotBeNull().Status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+        result.Value.Entries.ShouldBeEmpty();
+        result.CorrelationId.ShouldBe(expectedCorrelation);
+        store.ReceivedCalls().ShouldBeEmpty();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task CanonicalCallerIdentitiesSurviveAnExactProviderWriteRetry()
     {

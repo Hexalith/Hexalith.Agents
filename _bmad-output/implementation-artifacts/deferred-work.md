@@ -1081,7 +1081,27 @@ The original entries above are retained as historical evidence. The following fi
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Enforce non-blank context.ActorUserId in EventStoreProviderCatalogOperations.ReadAsync authorization guard.
   evidence: Pre-existing in untouched EventStoreProviderCatalogOperations.cs:582 — ReadAsync checks only !context.HasCurrentAuthority || !context.IsPlatformOperator and omits || string.IsNullOrWhiteSpace(context.ActorUserId), diverging from GetTenantEnablementAsync (line 202), GetCommandOutcomeCoreAsync (line 98), and WriteAsync (line 652).
+  status: done 2026-12-01
+  resolution: `EventStoreProviderCatalogOperations.ReadAsync` now enforces `!string.IsNullOrWhiteSpace(context.ActorUserId)` alongside `context.HasCurrentAuthority` and `context.IsPlatformOperator`, denying blank/whitespace platform-operator actor IDs as `NotAuthorized` before correlation validation, read-model access, or gateway reads across both `ListEntriesAsync` and `GetEntryAsync`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Bind and forward X-Correlation-ID on provider-catalog HTTP GET routes in AgentsOperationEndpoints.
   evidence: Pre-existing in untouched AgentsOperationEndpoints.cs:65-70,82-85 — none of the five provider-catalog GET endpoints bind [FromHeader(Name = "X-Correlation-ID")] or forward AgentOperationOptions, diverging from GetCommandWriteOutcomeAsync and catalog write routes.
+  status: done 2026-12-01
+  resolution: `AgentsOperationEndpoints` now binds `[FromHeader(Name = "X-Correlation-ID")]` and forwards raw present header values (via `HttpContext.Request.Headers`, preserving explicit empty/whitespace headers instead of coercing them to `null`) across all five provider-catalog GET routes, both setup GET routes (`status` and `configuration`), the versioned command-outcome GET route, and provider-catalog/setup command options. Covered with endpoint metadata, forwarding, end-to-end authorized/unauthorized correlation precedence, and blank-header write regressions.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
+  summary: Validate caller-supplied identity headers before status-scope and migration preconditions in EventStoreProviderCatalogOperations.WriteAsync and CreateEntryAsync.
+  evidence: Pre-existing in untouched EventStoreProviderCatalogOperations.cs:512-515 and 659-675 — CreateEntryAsync checks command.MigratedFrom/InitialCapabilityVersion (503 Blocked) and WriteAsync checks _statusReader?.SupportsScope(...) (503 Unavailable) before validating options.CorrelationId and options.IdempotencyKey, diverging from SetTenantEnablementAsync (line 315) and DecideDataHandlingAsync (line 400).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
+  summary: Align correlation-ID echoing on NotAuthorized and invalid-Idempotency-Key responses across EventStoreProviderCatalogOperations write methods.
+  evidence: Pre-existing in untouched EventStoreProviderCatalogOperations.cs:312, 397, 509 (SetTenantEnablementAsync, DecideDataHandlingAsync, CreateEntryAsync drop canonical options.CorrelationId on NotAuthorized, unlike WriteAsync:654-656 and WriteTenantAsync:822-823) and lines 665/674, 826/835 (WriteAsync and WriteTenantAsync mint a synthetic CorrelationId via _identityFactory.NewCorrelationId() on blank/malformed Idempotency-Key instead of returning null like ValidateSuppliedWriteIdentities:930-931).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
+  summary: Bind and forward X-Correlation-ID on the remaining untouched AgentsOperationEndpoints routes (especially the 7 OutOfScope MapAgentAdministration POST routes).
+  evidence: Pre-existing in untouched AgentsOperationEndpoints.cs:87-88, 210-223, 263-341 — the 7 out-of-scope MapAgentAdministration POST routes invoke EventStoreAgentAdministrationOperations.OutOfScope (which already validates and echoes canonical options?.CorrelationId at line 217) without binding/forwarding X-Correlation-ID; /providers/migration and the Unavailable* route groups also omit correlation header binding.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
+  summary: Reject explicit empty-string CorrelationId and IdempotencyKey in EventStoreAgentAdministrationOperations.WriteAsync instead of silently minting ULIDs.
+  evidence: Pre-existing in untouched EventStoreAgentAdministrationOperations.cs:311, 329 — WriteAsync checks options?.CorrelationId is { Length: > 0 } and options?.IdempotencyKey is { Length: > 0 }, silently replacing explicit "" with generated ULIDs for direct IAgentAdministrationOperations callers instead of returning ValidationFailed (diverging from " " in the same method and from EventStoreProviderCatalogOperations.WriteAsync/WriteTenantAsync).

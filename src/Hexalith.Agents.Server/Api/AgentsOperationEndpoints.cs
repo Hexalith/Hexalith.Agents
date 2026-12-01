@@ -10,6 +10,7 @@ using Hexalith.Agents.Server.Application.Agents;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Primitives;
 
 namespace Hexalith.Agents.Server.Api;
 
@@ -35,9 +36,10 @@ public static class AgentsOperationEndpoints
         versioned.MapGet("/providers/commands/{targetTenantId}/{messageId}", (
             string targetTenantId, string messageId,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
+            HttpContext httpContext,
             IAgentsClient client, CancellationToken cancellationToken) =>
             client.ProviderCatalog.GetCommandWriteOutcomeAsync(targetTenantId, messageId,
-                new AgentOperationOptions(correlationId), cancellationToken));
+                GetReadOptions(httpContext, correlationId), cancellationToken));
 
         legacy.MapGet("/providers/commands/{targetTenantId}/{messageId}", (
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId) =>
@@ -62,43 +64,53 @@ public static class AgentsOperationEndpoints
     {
         RouteGroupBuilder providers = group.MapGroup("/providers");
 
-        providers.MapGet("/tenant", (bool includeDisabled, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.ListTenantEntriesAsync(includeDisabled, cancellationToken: cancellationToken));
-        providers.MapGet("/tenant/{providerId}/{modelId}", (string providerId, string modelId, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.GetTenantEntryAsync(providerId, modelId, cancellationToken: cancellationToken));
-        providers.MapGet("/tenant/{tenantId}/enablement/{providerId}/{modelId}", (string tenantId, string providerId, string modelId, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.GetTenantEnablementAsync(tenantId, providerId, modelId, cancellationToken: cancellationToken));
+        providers.MapGet("/tenant", (bool includeDisabled,
+            [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
+            HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.ListTenantEntriesAsync(includeDisabled, GetReadOptions(httpContext, correlationId), cancellationToken));
+        providers.MapGet("/tenant/{providerId}/{modelId}", (string providerId, string modelId,
+            [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
+            HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.GetTenantEntryAsync(providerId, modelId, GetReadOptions(httpContext, correlationId), cancellationToken));
+        providers.MapGet("/tenant/{tenantId}/enablement/{providerId}/{modelId}", (string tenantId, string providerId, string modelId,
+            [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
+            HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.GetTenantEnablementAsync(tenantId, providerId, modelId, GetReadOptions(httpContext, correlationId), cancellationToken));
         providers.MapPost("/tenant/enablement", (SetTenantProviderModelEnablement command,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
-            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.SetTenantEnablementAsync(command, GetCommandOptions(correlationId, idempotencyKey), cancellationToken));
+            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.SetTenantEnablementAsync(command, GetCommandOptions(httpContext, correlationId, idempotencyKey), cancellationToken));
         providers.MapPost("/tenant/data-handling", (DecideProviderDataHandling command,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
-            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.DecideDataHandlingAsync(command, GetCommandOptions(correlationId, idempotencyKey), cancellationToken));
+            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.DecideDataHandlingAsync(command, GetCommandOptions(httpContext, correlationId, idempotencyKey), cancellationToken));
         providers.MapPost("/migration", (ProviderCatalogMigrationRequest request, [FromServices] ProviderCatalogMigrationService migration, CancellationToken cancellationToken) =>
             migration.MigrateAsync(request.LegacyTenantIds ?? [], cancellationToken));
 
-        providers.MapGet("/", (bool includeDisabled, string? expectedProjectionVersion, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.ListEntriesAsync(includeDisabled, expectedProjectionVersion, cancellationToken: cancellationToken));
-        providers.MapGet("/{providerId}/{modelId}", (string providerId, string modelId, int? expectedCapabilityVersion, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.GetEntryAsync(providerId, modelId, expectedCapabilityVersion, cancellationToken: cancellationToken));
+        providers.MapGet("/", (bool includeDisabled, string? expectedProjectionVersion,
+            [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
+            HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.ListEntriesAsync(includeDisabled, expectedProjectionVersion, GetReadOptions(httpContext, correlationId), cancellationToken));
+        providers.MapGet("/{providerId}/{modelId}", (string providerId, string modelId, int? expectedCapabilityVersion,
+            [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
+            HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.GetEntryAsync(providerId, modelId, expectedCapabilityVersion, GetReadOptions(httpContext, correlationId), cancellationToken));
         providers.MapPost("/", (CreateProviderModelEntry command,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
-            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.CreateEntryAsync(command, GetCommandOptions(correlationId, idempotencyKey), cancellationToken));
+            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.CreateEntryAsync(command, GetCommandOptions(httpContext, correlationId, idempotencyKey), cancellationToken));
         providers.MapPut("/", (UpdateProviderModelEntry command,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
-            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.UpdateEntryAsync(command, GetCommandOptions(correlationId, idempotencyKey), cancellationToken));
+            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.UpdateEntryAsync(command, GetCommandOptions(httpContext, correlationId, idempotencyKey), cancellationToken));
         providers.MapPost("/enable", (EnableProviderModelEntry command,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
-            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.EnableEntryAsync(command, GetCommandOptions(correlationId, idempotencyKey), cancellationToken));
+            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.EnableEntryAsync(command, GetCommandOptions(httpContext, correlationId, idempotencyKey), cancellationToken));
         providers.MapPost("/disable", (DisableProviderModelEntry command,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
-            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.ProviderCatalog.DisableEntryAsync(command, GetCommandOptions(correlationId, idempotencyKey), cancellationToken));
+            [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.ProviderCatalog.DisableEntryAsync(command, GetCommandOptions(httpContext, correlationId, idempotencyKey), cancellationToken));
     }
 
     private static void MapAgentAdministration(RouteGroupBuilder group)
@@ -107,21 +119,26 @@ public static class AgentsOperationEndpoints
 
         // The Story 5.2 in-scope routes name their target Agent in the path: the aggregate identity is routing
         // information, never something the command body may assert.
-        agents.MapGet("/{agentId}/status", (string agentId, int? expectedConfigurationVersion, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.AgentAdministration.GetStatusAsync(agentId, expectedConfigurationVersion, cancellationToken: cancellationToken));
-        agents.MapGet("/{agentId}/configuration", (string agentId, int? expectedConfigurationVersion, IAgentsClient client, CancellationToken cancellationToken) =>
-            client.AgentAdministration.GetConfigurationAsync(agentId, expectedConfigurationVersion, cancellationToken: cancellationToken));
+        agents.MapGet("/{agentId}/status", (string agentId, int? expectedConfigurationVersion,
+            [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
+            HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.AgentAdministration.GetStatusAsync(agentId, expectedConfigurationVersion, GetReadOptions(httpContext, correlationId), cancellationToken));
+        agents.MapGet("/{agentId}/configuration", (string agentId, int? expectedConfigurationVersion,
+            [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
+            HttpContext httpContext, IAgentsClient client, CancellationToken cancellationToken) =>
+            client.AgentAdministration.GetConfigurationAsync(agentId, expectedConfigurationVersion, GetReadOptions(httpContext, correlationId), cancellationToken));
         agents.MapPost("/{agentId}", (
             string agentId,
             CreateAgent command,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+            HttpContext httpContext,
             IAgentsClient client,
             CancellationToken cancellationToken) =>
                 client.AgentAdministration.CreateAsync(
                     agentId,
                     command,
-                    GetCommandOptions(correlationId, idempotencyKey),
+                    GetCommandOptions(httpContext, correlationId, idempotencyKey),
                     cancellationToken))
             .AddEndpointFilter<AgentSetupCommandHeadersFilter>()
             .ProducesProblem(StatusCodes.Status400BadRequest, "application/problem+json");
@@ -130,12 +147,13 @@ public static class AgentsOperationEndpoints
             UpdateAgentConfiguration command,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+            HttpContext httpContext,
             IAgentsClient client,
             CancellationToken cancellationToken) =>
                 client.AgentAdministration.UpdateConfigurationAsync(
                     agentId,
                     command,
-                    GetCommandOptions(correlationId, idempotencyKey),
+                    GetCommandOptions(httpContext, correlationId, idempotencyKey),
                     cancellationToken))
             .AddEndpointFilter<AgentSetupCommandHeadersFilter>()
             .ProducesProblem(StatusCodes.Status400BadRequest, "application/problem+json");
@@ -144,12 +162,13 @@ public static class AgentsOperationEndpoints
             ConfigureAgentResponseMode command,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+            HttpContext httpContext,
             IAgentsClient client,
             CancellationToken cancellationToken) =>
                 client.AgentAdministration.ConfigureResponseModeAsync(
                     agentId,
                     command,
-                    GetCommandOptions(correlationId, idempotencyKey),
+                    GetCommandOptions(httpContext, correlationId, idempotencyKey),
                     cancellationToken))
             .AddEndpointFilter<AgentSetupCommandHeadersFilter>()
             .ProducesProblem(StatusCodes.Status400BadRequest, "application/problem+json");
@@ -159,12 +178,14 @@ public static class AgentsOperationEndpoints
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
             [FromHeader(Name = "X-Expected-Configuration-Version")] string? expectedConfigurationVersion,
+            HttpContext httpContext,
             IAgentsClient client,
             CancellationToken cancellationToken) =>
                 client.AgentAdministration.ActivateAsync(
                     agentId,
                     command,
                     GetCommandOptions(
+                        httpContext,
                         correlationId,
                         idempotencyKey,
                         ParseExpectedConfigurationVersion(expectedConfigurationVersion)),
@@ -176,12 +197,13 @@ public static class AgentsOperationEndpoints
             DisableAgent command,
             [FromHeader(Name = "X-Correlation-ID")] string? correlationId,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+            HttpContext httpContext,
             IAgentsClient client,
             CancellationToken cancellationToken) =>
                 client.AgentAdministration.DisableAsync(
                     agentId,
                     command,
-                    GetCommandOptions(correlationId, idempotencyKey),
+                    GetCommandOptions(httpContext, correlationId, idempotencyKey),
                     cancellationToken))
             .AddEndpointFilter<AgentSetupCommandHeadersFilter>()
             .ProducesProblem(StatusCodes.Status400BadRequest, "application/problem+json");
@@ -205,13 +227,26 @@ public static class AgentsOperationEndpoints
         => value is not null && NUlid.Ulid.TryParse(value, out NUlid.Ulid parsed)
             && string.Equals(parsed.ToString(), value, StringComparison.Ordinal) ? value : null;
 
+    private static string? RawHeaderValue(HttpContext httpContext, string headerName, string? boundValue)
+        => httpContext.Request.Headers.TryGetValue(headerName, out StringValues values)
+            ? values.Count == 1
+                ? values[0] ?? string.Empty
+                : string.Join(",", values.ToArray())
+            : boundValue;
+
+    private static AgentOperationOptions? GetReadOptions(HttpContext httpContext, string? correlationId)
+        => RawHeaderValue(httpContext, "X-Correlation-ID", correlationId) is { } value
+            ? new AgentOperationOptions(value)
+            : null;
+
     private static AgentOperationOptions GetCommandOptions(
+        HttpContext httpContext,
         string? correlationId,
         string? idempotencyKey,
         int? expectedConfigurationVersion = null)
         => new AgentOperationOptions(
-            string.IsNullOrWhiteSpace(correlationId) ? null : correlationId,
-            string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey)
+            RawHeaderValue(httpContext, "X-Correlation-ID", correlationId),
+            RawHeaderValue(httpContext, "Idempotency-Key", idempotencyKey))
         {
             ExpectedConfigurationVersion = expectedConfigurationVersion,
         };

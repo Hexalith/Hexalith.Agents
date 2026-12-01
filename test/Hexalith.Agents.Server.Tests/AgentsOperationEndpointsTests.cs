@@ -1,5 +1,6 @@
 namespace Hexalith.Agents.Server.Tests;
 
+using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
@@ -12,16 +13,26 @@ using Hexalith.Agents.Contracts.AgentInteraction.Commands;
 using Hexalith.Agents.Contracts.Operations;
 using Hexalith.Agents.Contracts.ProviderCatalog;
 using Hexalith.Agents.Contracts.ProviderCatalog.Commands;
+using Hexalith.Agents.ProviderCatalog;
 using Hexalith.Agents.Server.Api;
+using Hexalith.Agents.Server.Application.Agents;
+using Hexalith.Agents.Server.Ports;
+using Hexalith.Agents.Server.Projections;
+using Hexalith.EventStore.Client.Gateway;
+using Hexalith.EventStore.Client.Projections;
+using Hexalith.EventStore.Contracts.Streams;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Primitives;
 
 using NSubstitute;
 using Shouldly;
@@ -1158,6 +1169,745 @@ public sealed class AgentsOperationEndpointsTests
         json.ShouldContain(name);
         json.ShouldContain("ProhibitedCostControlPosture");
         json.ShouldContain("\"productionLikeGenerationEnabled\":true");
+    }
+
+    [Fact]
+    public void Catalog_and_setup_read_handlers_declare_optional_correlation_header_for_endpoint_metadata()
+    {
+        WebApplicationBuilder builder = WebApplication.CreateBuilder();
+        builder.Services.AddSingleton<IAgentDependencyAvailability>(Substitute.For<IAgentDependencyAvailability>());
+        builder.Services.AddSingleton(AgentsClient.Unavailable());
+        WebApplication app = builder.Build();
+        app.MapAgentsOperationEndpoints();
+
+        string[] readSuffixes =
+        [
+            "/providers/tenant",
+            "/providers/tenant/{providerId}/{modelId}",
+            "/providers/tenant/{tenantId}/enablement/{providerId}/{modelId}",
+            "/providers/",
+            "/providers/{providerId}/{modelId}",
+            "/agents/{agentId}/status",
+            "/agents/{agentId}/configuration",
+        ];
+        string[] expectedReadPatterns = readSuffixes
+            .SelectMany(suffix => new[] { "/api/agents/operations" + suffix, "/api/v1/agents/operations" + suffix })
+            .Append("/api/v1/agents/operations/providers/commands/{targetTenantId}/{messageId}")
+            .ToArray();
+        RouteEndpoint[] readEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => expectedReadPatterns.Contains(endpoint.RoutePattern.RawText)
+                && endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains(HttpMethods.Get) == true)
+            .ToArray();
+
+        readEndpoints.Length.ShouldBe(15);
+        var nullabilityContext = new NullabilityInfoContext();
+        foreach (RouteEndpoint endpoint in readEndpoints)
+        {
+            AssertOptionalHeaderParameter(endpoint, "X-Correlation-ID", nullabilityContext);
+        }
+
+        (string Suffix, string Method)[] catalogWriteSpecs =
+        [
+            ("/providers/", HttpMethods.Post),
+            ("/providers/", HttpMethods.Put),
+            ("/providers/enable", HttpMethods.Post),
+            ("/providers/disable", HttpMethods.Post),
+            ("/providers/tenant/enablement", HttpMethods.Post),
+            ("/providers/tenant/data-handling", HttpMethods.Post),
+        ];
+        (string Pattern, string Method)[] expectedCatalogWrites = catalogWriteSpecs
+            .SelectMany(spec => new[]
+            {
+                ("/api/agents/operations" + spec.Suffix, spec.Method),
+                ("/api/v1/agents/operations" + spec.Suffix, spec.Method),
+            })
+            .ToArray();
+        RouteEndpoint[] catalogWriteEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => expectedCatalogWrites.Any(expected =>
+                endpoint.RoutePattern.RawText == expected.Pattern
+                && endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains(expected.Method) == true))
+            .ToArray();
+
+        catalogWriteEndpoints.Length.ShouldBe(12);
+        foreach (RouteEndpoint endpoint in catalogWriteEndpoints)
+        {
+            AssertOptionalHeaderParameter(endpoint, "X-Correlation-ID", nullabilityContext);
+            AssertOptionalHeaderParameter(endpoint, "Idempotency-Key", nullabilityContext);
+        }
+    }
+
+    [Theory]
+    [InlineData("/api/v1/agents/operations", "canonical")]
+    [InlineData("/api/v1/agents/operations", "omitted")]
+    [InlineData("/api/v1/agents/operations", "malformed")]
+    [InlineData("/api/v1/agents/operations", "blank")]
+    [InlineData("/api/v1/agents/operations", "duplicate")]
+    [InlineData("/api/agents/operations", "canonical")]
+    [InlineData("/api/agents/operations", "omitted")]
+    [InlineData("/api/agents/operations", "malformed")]
+    [InlineData("/api/agents/operations", "blank")]
+    [InlineData("/api/agents/operations", "duplicate")]
+    public async Task Catalog_and_setup_read_http_routes_forward_correlation_header_values(string prefix, string headerMode)
+    {
+        IProviderCatalogOperations catalog = Substitute.For<IProviderCatalogOperations>();
+        catalog.ListTenantEntriesAsync(Arg.Any<bool>(), Arg.Any<AgentOperationOptions?>(), Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentOperationResult<TenantProviderCatalogInspectionResult>>(
+                AgentOperationResult<TenantProviderCatalogInspectionResult>.Succeeded(
+                    new(ProviderCatalogInspectionStatus.Success, []))));
+        catalog.GetTenantEntryAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<AgentOperationOptions?>(), Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentOperationResult<TenantProviderCatalogInspectionResult>>(
+                AgentOperationResult<TenantProviderCatalogInspectionResult>.Succeeded(
+                    new(ProviderCatalogInspectionStatus.EntryNotFound, []))));
+        catalog.GetTenantEnablementAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<AgentOperationOptions?>(), Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentOperationResult<TenantProviderEnablementInspectionResult>>(
+                AgentOperationResult<TenantProviderEnablementInspectionResult>.Succeeded(
+                    new(ProviderCatalogInspectionStatus.EntryNotFound, null, null))));
+        catalog.ListEntriesAsync(Arg.Any<bool>(), Arg.Any<string?>(), Arg.Any<AgentOperationOptions?>(), Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentOperationResult<ProviderCatalogInspectionResult>>(
+                AgentOperationResult<ProviderCatalogInspectionResult>.Succeeded(ProviderCatalogInspectionResult.NotFound())));
+        catalog.GetEntryAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<AgentOperationOptions?>(), Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentOperationResult<ProviderCatalogInspectionResult>>(
+                AgentOperationResult<ProviderCatalogInspectionResult>.Succeeded(ProviderCatalogInspectionResult.NotFound())));
+        catalog.GetCommandWriteOutcomeAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<AgentOperationOptions?>(), Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<AgentOperationResult<AgentSetupWriteOutcome>>(
+                AgentOperationResult<AgentSetupWriteOutcome>.Succeeded(AgentSetupWriteOutcome.Submitted)));
+        IAgentAdministrationOperations administration = StubbedSetupReads();
+
+        IAgentsClient client = Substitute.For<IAgentsClient>();
+        client.ProviderCatalog.Returns(catalog);
+        client.AgentAdministration.Returns(administration);
+
+        await using WebApplication app = BuildHttpApp(client);
+        await app.StartAsync().ConfigureAwait(true);
+        using HttpClient http = app.GetTestClient();
+
+        List<(string Path, HttpStatusCode ExpectedStatus)> routes =
+        [
+            ("/providers/tenant?includeDisabled=false", HttpStatusCode.OK),
+            ("/providers/tenant/openai/gpt-4o", HttpStatusCode.NotFound),
+            ("/providers/tenant/acme/enablement/openai/gpt-4o", HttpStatusCode.NotFound),
+            ("/providers/?includeDisabled=false", HttpStatusCode.NotFound),
+            ("/providers/openai/gpt-4o", HttpStatusCode.NotFound),
+            ("/agents/agent-1/status", HttpStatusCode.NotFound),
+            ("/agents/agent-1/configuration", HttpStatusCode.NotFound),
+        ];
+        if (prefix == "/api/v1/agents/operations")
+        {
+            routes.Add(($"/providers/commands/system/{MessageId}", HttpStatusCode.Accepted));
+        }
+
+        foreach ((string path, HttpStatusCode expectedStatus) in routes)
+        {
+            catalog.ClearReceivedCalls();
+            administration.ClearReceivedCalls();
+            using var request = new HttpRequestMessage(HttpMethod.Get, prefix + path);
+            ApplyCorrelationHeader(request, headerMode);
+
+            using HttpResponseMessage response = await http.SendAsync(request).ConfigureAwait(true);
+            response.StatusCode.ShouldBe(expectedStatus, prefix + path);
+
+            object?[] arguments = (path.StartsWith("/providers/", StringComparison.Ordinal)
+                ? catalog.ReceivedCalls().ShouldHaveSingleItem()
+                : administration.ReceivedCalls().ShouldHaveSingleItem()).GetArguments();
+            AgentOperationOptions? forwarded = arguments.OfType<AgentOperationOptions>().SingleOrDefault();
+            switch (headerMode)
+            {
+                case "omitted":
+                    forwarded.ShouldBeNull(prefix + path);
+                    break;
+                case "canonical":
+                    forwarded.ShouldNotBeNull(prefix + path).CorrelationId.ShouldBe(CorrelationId, prefix + path);
+                    break;
+                case "malformed":
+                    forwarded.ShouldNotBeNull(prefix + path).CorrelationId.ShouldBe("not-a-ulid", prefix + path);
+                    break;
+                case "blank":
+                    forwarded.ShouldNotBeNull(prefix + path).CorrelationId.ShouldBe(" ", prefix + path);
+                    break;
+                case "duplicate":
+                    forwarded.ShouldNotBeNull(prefix + path).CorrelationId.ShouldNotBeNull(prefix + path).ShouldContain(",");
+                    break;
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("/api/v1/agents/operations", "authorized", "canonical", 200, CorrelationId)]
+    [InlineData("/api/v1/agents/operations", "authorized", "omitted", 200, null)]
+    [InlineData("/api/v1/agents/operations", "authorized", "malformed", 400, null)]
+    [InlineData("/api/v1/agents/operations", "authorized", "lowercase", 400, null)]
+    [InlineData("/api/v1/agents/operations", "authorized", "blank", 400, null)]
+    [InlineData("/api/v1/agents/operations", "authorized", "duplicate", 400, null)]
+    [InlineData("/api/v1/agents/operations", "unauthorized", "canonical", 403, CorrelationId)]
+    [InlineData("/api/v1/agents/operations", "unauthorized", "malformed", 403, null)]
+    [InlineData("/api/v1/agents/operations", "unauthorized", "blank", 403, null)]
+    [InlineData("/api/agents/operations", "authorized", "canonical", 200, CorrelationId)]
+    [InlineData("/api/agents/operations", "authorized", "omitted", 200, null)]
+    [InlineData("/api/agents/operations", "authorized", "malformed", 400, null)]
+    [InlineData("/api/agents/operations", "authorized", "blank", 400, null)]
+    [InlineData("/api/agents/operations", "authorized", "duplicate", 400, null)]
+    [InlineData("/api/agents/operations", "unauthorized", "canonical", 403, CorrelationId)]
+    [InlineData("/api/agents/operations", "unauthorized", "malformed", 403, null)]
+    [InlineData("/api/agents/operations", "unauthorized", "blank", 403, null)]
+    public async Task Catalog_and_setup_read_http_routes_enforce_end_to_end_correlation_and_authorization_precedence(
+        string prefix, string authMode, string headerMode, int expectedStatus, string? expectedCorrelation)
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset now = clock.GetUtcNow();
+        var validity = new AgentAuthorityValidity(clock, now, now.AddMinutes(5));
+        IAgentAdministrationContextProvider contextProvider = Substitute.For<IAgentAdministrationContextProvider>();
+        contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call => authMode == "authorized"
+                ? new AgentAdministrationContext(
+                    call.ArgAt<bool>(0) ? ProviderCatalogIdentity.PlatformTenantId : "acme",
+                    "actor-1",
+                    IsAgentsAdmin: !call.ArgAt<bool>(0),
+                    IsPlatformOperator: call.ArgAt<bool>(0)) { Authority = validity }
+                : new AgentAdministrationContext("acme", "user-1", IsAgentsAdmin: false, IsPlatformOperator: false));
+
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        string entryId = ProviderCatalogIdentity.EntryId("openai", "gpt-4o");
+        var platformModel = new ProviderCatalogReadModel
+        {
+            CatalogId = ProviderCatalogIdentity.PlatformTenantId,
+            TenantId = ProviderCatalogIdentity.PlatformTenantId,
+            Entries =
+            [
+                new ProviderCatalogEntryView(
+                    "openai",
+                    "gpt-4o",
+                    "OpenAI GPT-4o",
+                    ProviderModelStatus.Enabled,
+                    SupportsTextGeneration: true,
+                    128_000,
+                    16_000,
+                    new ProviderModelTimeoutPolicy(30_000, 3),
+                    ProviderModelCapabilityFlags.Streaming,
+                    ProviderConfigurationState.Configured,
+                    "cfg-openai-gpt4o",
+                    IsSelectableForNewActiveUse: true,
+                    CapabilityVersion: 1,
+                    new ProviderModelPricing("USD", 0.002m, 0.008m, 1),
+                    new ProviderDataHandlingRecord(30, false, ["EU"], "terms-v1", 1)),
+            ],
+            LastSequenceNumber = 1,
+            StreamSequences = new Dictionary<string, long>(StringComparer.Ordinal) { [entryId] = 1 },
+            ProjectedAt = now,
+            ProjectionVersion = "1",
+        };
+        var tenantModel = new TenantProviderEnablementReadModel { LastSequenceNumber = 1, ProjectionVersion = "1" };
+        tenantModel.State.Apply(new Hexalith.Agents.Contracts.ProviderCatalog.Events.TenantProviderModelEnablementSet(
+            "acme", "openai", "gpt-4o", true, 1, "operator", null));
+        store.GetAsync<ProviderCatalogReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ReadModelEntry<ProviderCatalogReadModel>(platformModel, null));
+        store.GetAsync<TenantProviderEnablementReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ReadModelEntry<TenantProviderEnablementReadModel>(tenantModel, null));
+        store.GetAsync<AgentSetupReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ReadModelEntry<AgentSetupReadModel>(new AgentSetupReadModel
+            {
+                TenantId = "acme",
+                AgentId = "agent-1",
+                DisplayName = "hexa",
+                IsCreated = true,
+                ConfigurationVersion = 1,
+                ProjectionVersion = "1",
+            }, null));
+
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        gateway.ReadStreamAsync(Arg.Any<StreamReadRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                StreamReadRequest req = call.Arg<StreamReadRequest>();
+                return new StreamReadPage(req.Tenant, req.Domain, req.AggregateId, [],
+                    new StreamReadMetadata(req.FromSequence, null, null, 1, 0, false, null));
+            });
+
+        IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
+        IAgentsClient liveClient = BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader);
+        await using WebApplication app = BuildHttpApp(liveClient);
+        await app.StartAsync().ConfigureAwait(true);
+        using HttpClient http = app.GetTestClient();
+
+        string[] paths =
+        [
+            "/providers/tenant?includeDisabled=false",
+            "/providers/tenant/openai/gpt-4o",
+            "/providers/tenant/acme/enablement/openai/gpt-4o",
+            "/providers/?includeDisabled=false",
+            "/providers/openai/gpt-4o",
+            "/agents/agent-1/status",
+            "/agents/agent-1/configuration",
+        ];
+
+        foreach (string path in paths)
+        {
+            store.ClearReceivedCalls();
+            gateway.ClearReceivedCalls();
+            statusReader.ClearReceivedCalls();
+            using var request = new HttpRequestMessage(HttpMethod.Get, prefix + path);
+            ApplyCorrelationHeader(request, headerMode);
+
+            using HttpResponseMessage response = await http.SendAsync(request).ConfigureAwait(true);
+
+            ((int)response.StatusCode).ShouldBe(expectedStatus, prefix + path);
+
+            string body = await response.Content.ReadAsStringAsync().ConfigureAwait(true);
+            using JsonDocument document = JsonDocument.Parse(body);
+            ReadCorrelationId(document).ShouldBe(expectedCorrelation, prefix + path);
+
+            if (expectedStatus == 400)
+            {
+                AssertErrorCode(document, nameof(AgentOperationErrorCode.ValidationFailed), prefix + path);
+                store.ReceivedCalls().ShouldBeEmpty();
+                gateway.ReceivedCalls().ShouldBeEmpty();
+                statusReader.ReceivedCalls().ShouldBeEmpty();
+                body.ShouldNotContain("not-a-ulid");
+                body.ShouldNotContain(CorrelationId.ToLowerInvariant(), Case.Sensitive);
+                if (headerMode == "duplicate")
+                {
+                    body.ShouldNotContain(CorrelationId, Case.Sensitive);
+                }
+            }
+            else if (expectedStatus == 403)
+            {
+                AssertNotAuthorizedInspectionValue(document, prefix + path);
+                store.ReceivedCalls().ShouldBeEmpty();
+                gateway.ReceivedCalls().ShouldBeEmpty();
+                statusReader.ReceivedCalls().ShouldBeEmpty();
+                body.ShouldNotContain("not-a-ulid");
+                body.ShouldNotContain(CorrelationId.ToLowerInvariant(), Case.Sensitive);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("/api/v1/agents/operations/providers/?includeDisabled=false", "", "canonical", CorrelationId)]
+    [InlineData("/api/v1/agents/operations/providers/openai/gpt-4o", "   ", "malformed", null)]
+    [InlineData("/api/agents/operations/providers/?includeDisabled=false", "", "malformed", null)]
+    [InlineData("/api/agents/operations/providers/openai/gpt-4o", "   ", "canonical", CorrelationId)]
+    public async Task Blank_actor_platform_operator_is_denied_on_catalog_http_reads_before_store_access(
+        string path, string actorUserId, string headerMode, string? expectedCorrelation)
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset now = clock.GetUtcNow();
+        IAgentAdministrationContextProvider contextProvider = Substitute.For<IAgentAdministrationContextProvider>();
+        contextProvider.GetContextAsync(true, Arg.Any<CancellationToken>())
+            .Returns(new AgentAdministrationContext(
+                ProviderCatalogIdentity.PlatformTenantId,
+                actorUserId,
+                IsAgentsAdmin: false,
+                IsPlatformOperator: true)
+            {
+                Authority = new AgentAuthorityValidity(clock, now, now.AddMinutes(5)),
+            });
+
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
+        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
+        await app.StartAsync().ConfigureAwait(true);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        ApplyCorrelationHeader(request, headerMode);
+        using HttpResponseMessage response = await app.GetTestClient().SendAsync(request).ConfigureAwait(true);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(true);
+        using JsonDocument document = JsonDocument.Parse(body);
+        AssertNotAuthorizedInspectionValue(document, path);
+        ReadCorrelationId(document).ShouldBe(expectedCorrelation, path);
+        body.ShouldNotContain("not-a-ulid");
+        store.ReceivedCalls().ShouldBeEmpty();
+        gateway.ReceivedCalls().ShouldBeEmpty();
+        statusReader.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("/api/v1/agents/operations", true, 400)]
+    [InlineData("/api/v1/agents/operations", false, 403)]
+    [InlineData("/api/agents/operations", true, 400)]
+    [InlineData("/api/agents/operations", false, 403)]
+    public async Task Provider_catalog_write_http_routes_reject_blank_identity_headers_without_dispatch(
+        string prefix, bool authorized, int expectedStatus)
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset now = clock.GetUtcNow();
+        var validity = new AgentAuthorityValidity(clock, now, now.AddMinutes(5));
+        IAgentAdministrationContextProvider contextProvider = Substitute.For<IAgentAdministrationContextProvider>();
+        contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call => authorized
+                ? new AgentAdministrationContext(
+                    call.ArgAt<bool>(0) ? ProviderCatalogIdentity.PlatformTenantId : "acme",
+                    "actor-1",
+                    IsAgentsAdmin: !call.ArgAt<bool>(0),
+                    IsPlatformOperator: call.ArgAt<bool>(0)) { Authority = validity }
+                : new AgentAdministrationContext("acme", "user-1", IsAgentsAdmin: false, IsPlatformOperator: false));
+
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
+        statusReader.SupportsScope(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
+        await app.StartAsync().ConfigureAwait(true);
+        using HttpClient http = app.GetTestClient();
+
+        string expectedErrorCode = expectedStatus == 400
+            ? nameof(AgentOperationErrorCode.ValidationFailed)
+            : nameof(AgentOperationErrorCode.NotAuthorized);
+
+        foreach ((HttpMethod method, string path, object command) in ProviderCatalogWriteRequests())
+        {
+            foreach (string blankHeader in new[] { "X-Correlation-ID", "Idempotency-Key" })
+            {
+                store.ClearReceivedCalls();
+                gateway.ClearReceivedCalls();
+                statusReader.ClearReceivedCalls();
+
+                using var request = new HttpRequestMessage(method, prefix + "/providers" + path)
+                {
+                    Content = JsonContent.Create(command, command.GetType()),
+                };
+                request.Headers.TryAddWithoutValidation(blankHeader, " ").ShouldBeTrue();
+                using HttpResponseMessage response = await http.SendAsync(request).ConfigureAwait(true);
+
+                string contextLabel = $"{prefix}/providers{path} ({blankHeader}, auth={authorized})";
+                ((int)response.StatusCode).ShouldBe(expectedStatus, contextLabel);
+                string body = await response.Content.ReadAsStringAsync().ConfigureAwait(true);
+                using JsonDocument document = JsonDocument.Parse(body);
+                AssertErrorCode(document, expectedErrorCode, contextLabel);
+                if (!authorized || blankHeader == "X-Correlation-ID")
+                {
+                    ReadCorrelationId(document).ShouldBeNull(contextLabel);
+                }
+                else if (ReadCorrelationId(document) is { } generatedCorrelation)
+                {
+                    NUlid.Ulid.TryParse(generatedCorrelation, out NUlid.Ulid parsed).ShouldBeTrue(contextLabel);
+                    parsed.ToString().ShouldBe(generatedCorrelation, contextLabel);
+                }
+                store.ReceivedCalls().ShouldBeEmpty();
+                gateway.ReceivedCalls().ShouldBeEmpty();
+                if (!authorized)
+                {
+                    statusReader.ReceivedCalls().ShouldBeEmpty();
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(true, 400)]
+    [InlineData(false, 403)]
+    public async Task Versioned_command_outcome_route_rejects_blank_correlation_header_without_status_read(
+        bool authorized, int expectedStatus)
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset now = clock.GetUtcNow();
+        IAgentAdministrationContextProvider contextProvider = Substitute.For<IAgentAdministrationContextProvider>();
+        contextProvider.GetContextAsync(true, Arg.Any<CancellationToken>())
+            .Returns(authorized
+                ? new AgentAdministrationContext(
+                    ProviderCatalogIdentity.PlatformTenantId,
+                    "actor-1",
+                    IsAgentsAdmin: false,
+                    IsPlatformOperator: true) { Authority = new AgentAuthorityValidity(clock, now, now.AddMinutes(5)) }
+                : new AgentAdministrationContext("acme", "user-1", IsAgentsAdmin: false, IsPlatformOperator: false));
+
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
+        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
+        await app.StartAsync().ConfigureAwait(true);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            "/api/v1/agents/operations/providers/commands/system/" + MessageId);
+        request.Headers.TryAddWithoutValidation("X-Correlation-ID", " ").ShouldBeTrue();
+        using HttpResponseMessage response = await app.GetTestClient().SendAsync(request).ConfigureAwait(true);
+
+        ((int)response.StatusCode).ShouldBe(expectedStatus);
+        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(true);
+        using JsonDocument document = JsonDocument.Parse(body);
+        AssertErrorCode(
+            document,
+            expectedStatus == 400
+                ? nameof(AgentOperationErrorCode.ValidationFailed)
+                : nameof(AgentOperationErrorCode.NotAuthorized),
+            "versioned command outcome");
+        ReadCorrelationId(document).ShouldBeNull();
+        statusReader.ReceivedCalls().ShouldBeEmpty();
+        gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("empty")]
+    [InlineData("empty-then-ulid")]
+    [InlineData("ulid-then-empty")]
+    public async Task Explicit_empty_and_duplicate_empty_ulid_headers_are_rejected_across_all_read_and_write_routes(string valueMode)
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset now = clock.GetUtcNow();
+        var validity = new AgentAuthorityValidity(clock, now, now.AddMinutes(5));
+        IAgentAdministrationContextProvider contextProvider = Substitute.For<IAgentAdministrationContextProvider>();
+        contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call => new AgentAdministrationContext(
+                call.ArgAt<bool>(0) ? ProviderCatalogIdentity.PlatformTenantId : "acme",
+                "actor-1",
+                IsAgentsAdmin: !call.ArgAt<bool>(0),
+                IsPlatformOperator: call.ArgAt<bool>(0)) { Authority = validity });
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
+        statusReader.SupportsScope(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
+        await app.StartAsync().ConfigureAwait(true);
+        TestServer server = app.GetTestServer();
+
+        StringValues correlationValues = BuildRawHeaderValues(valueMode, CorrelationId);
+        StringValues idempotencyValues = BuildRawHeaderValues(valueMode, MessageId);
+
+        (string Path, string? QueryString)[] readRoutes =
+        [
+            ("/api/v1/agents/operations/providers/tenant", "?includeDisabled=false"),
+            ("/api/v1/agents/operations/providers/tenant/openai/gpt-4o", null),
+            ("/api/v1/agents/operations/providers/tenant/acme/enablement/openai/gpt-4o", null),
+            ("/api/v1/agents/operations/providers/", "?includeDisabled=false"),
+            ("/api/v1/agents/operations/providers/openai/gpt-4o", null),
+            ("/api/v1/agents/operations/providers/commands/system/" + MessageId, null),
+            ("/api/v1/agents/operations/agents/agent-1/status", null),
+            ("/api/v1/agents/operations/agents/agent-1/configuration", null),
+        ];
+
+        foreach ((string path, string? queryString) in readRoutes)
+        {
+            store.ClearReceivedCalls();
+            gateway.ClearReceivedCalls();
+            statusReader.ClearReceivedCalls();
+
+            (int statusCode, string responseBody) = await SendRawServerRequestAsync(
+                server,
+                HttpMethods.Get,
+                path,
+                queryString,
+                jsonBody: null,
+                ("X-Correlation-ID", correlationValues)).ConfigureAwait(true);
+
+            string label = $"GET {path} ({valueMode})";
+            statusCode.ShouldBe(StatusCodes.Status400BadRequest, label);
+            using JsonDocument document = JsonDocument.Parse(responseBody);
+            AssertErrorCode(document, nameof(AgentOperationErrorCode.ValidationFailed), label);
+            ReadCorrelationId(document).ShouldBeNull(label);
+            responseBody.ShouldNotContain(CorrelationId, Case.Sensitive);
+            store.ReceivedCalls().ShouldBeEmpty();
+            gateway.ReceivedCalls().ShouldBeEmpty();
+            statusReader.ReceivedCalls().ShouldBeEmpty();
+        }
+
+        foreach ((HttpMethod method, string pathSuffix, object command) in ProviderCatalogWriteRequests())
+        {
+            string path = "/api/v1/agents/operations/providers" + (string.IsNullOrEmpty(pathSuffix) ? "/" : pathSuffix);
+            foreach ((string headerName, StringValues headerValues) in new (string, StringValues)[]
+            {
+                ("X-Correlation-ID", correlationValues),
+                ("Idempotency-Key", idempotencyValues),
+            })
+            {
+                store.ClearReceivedCalls();
+                gateway.ClearReceivedCalls();
+                statusReader.ClearReceivedCalls();
+
+                (int statusCode, string responseBody) = await SendRawServerRequestAsync(
+                    server,
+                    method.Method,
+                    path,
+                    queryString: null,
+                    jsonBody: JsonSerializer.SerializeToUtf8Bytes(command, command.GetType(), new JsonSerializerOptions(JsonSerializerDefaults.Web)),
+                    (headerName, headerValues)).ConfigureAwait(true);
+
+                string label = $"{method.Method} {path} ({headerName}, {valueMode})";
+                statusCode.ShouldBe(StatusCodes.Status400BadRequest, label);
+                using JsonDocument document = JsonDocument.Parse(responseBody);
+                AssertErrorCode(document, nameof(AgentOperationErrorCode.ValidationFailed), label);
+                if (headerName == "X-Correlation-ID")
+                {
+                    ReadCorrelationId(document).ShouldBeNull(label);
+                }
+                else if (ReadCorrelationId(document) is { } generatedCorrelation)
+                {
+                    NUlid.Ulid.TryParse(generatedCorrelation, out NUlid.Ulid parsed).ShouldBeTrue(label);
+                    parsed.ToString().ShouldBe(generatedCorrelation, label);
+                }
+                responseBody.ShouldNotContain(CorrelationId, Case.Sensitive);
+                responseBody.ShouldNotContain(MessageId, Case.Sensitive);
+                store.ReceivedCalls().ShouldBeEmpty();
+                gateway.ReceivedCalls().ShouldBeEmpty();
+            }
+        }
+    }
+
+    private static void AssertOptionalHeaderParameter(
+        RouteEndpoint endpoint,
+        string headerName,
+        NullabilityInfoContext nullabilityContext)
+    {
+        MethodInfo handler = endpoint.Metadata.OfType<MethodInfo>().Single();
+        ParameterInfo parameter = handler
+            .GetParameters()
+            .Single(candidate => string.Equals(
+                candidate.GetCustomAttribute<FromHeaderAttribute>()?.Name,
+                headerName,
+                StringComparison.Ordinal));
+        nullabilityContext.Create(parameter).ReadState.ShouldBe(
+            NullabilityState.Nullable,
+            $"{endpoint.RoutePattern.RawText} ({headerName})");
+    }
+
+    private static string? ReadCorrelationId(JsonDocument document)
+        => document.RootElement.TryGetProperty("correlationId", out JsonElement element)
+            && element.ValueKind == JsonValueKind.String
+                ? element.GetString()
+                : null;
+
+    private static void AssertErrorCode(JsonDocument document, string expectedCode, string context)
+    {
+        document.RootElement.TryGetProperty("error", out JsonElement error).ShouldBeTrue(context);
+        error.ValueKind.ShouldBe(JsonValueKind.Object, context);
+        error.GetProperty("code").GetString().ShouldBe(expectedCode, context);
+    }
+
+    private static void AssertNotAuthorizedInspectionValue(JsonDocument document, string context)
+    {
+        document.RootElement.TryGetProperty("value", out JsonElement value).ShouldBeTrue(context);
+        value.ValueKind.ShouldBe(JsonValueKind.Object, context);
+        value.GetProperty("status").GetInt32().ShouldBe((int)ProviderCatalogInspectionStatus.NotAuthorized, context);
+    }
+
+    private static StringValues BuildRawHeaderValues(string mode, string canonicalUlid) => mode switch
+    {
+        "empty" => new StringValues(string.Empty),
+        "empty-then-ulid" => new StringValues([string.Empty, canonicalUlid]),
+        "ulid-then-empty" => new StringValues([canonicalUlid, string.Empty]),
+        _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
+    };
+
+    private static (HttpMethod Method, string PathSuffix, object Command)[] ProviderCatalogWriteRequests()
+    {
+        var terms = new ProviderDataHandlingRecord(30, false, ["EU"], "terms-v1", 1);
+        var timeout = new ProviderModelTimeoutPolicy(30_000, 3);
+        var pricing = new ProviderModelPricing("USD", 0.002m, 0.008m, 1);
+        return
+        [
+            (HttpMethod.Post, "", new CreateProviderModelEntry("openai", "gpt-4o", "GPT-4o", true,
+                true, 128_000, 16_000, timeout, ProviderModelCapabilityFlags.Streaming, "cfg", pricing, terms)),
+            (HttpMethod.Put, "", new UpdateProviderModelEntry("openai", "gpt-4o", "GPT-4o", true,
+                128_000, 16_000, timeout, ProviderModelCapabilityFlags.Streaming, "cfg", pricing, 1, terms)),
+            (HttpMethod.Post, "/enable", new EnableProviderModelEntry("openai", "gpt-4o", 0)),
+            (HttpMethod.Post, "/disable", new DisableProviderModelEntry("openai", "gpt-4o", 0)),
+            (HttpMethod.Post, "/tenant/enablement", new SetTenantProviderModelEnablement("acme", "openai",
+                "gpt-4o", true, 0, null)),
+            (HttpMethod.Post, "/tenant/data-handling", new DecideProviderDataHandling("openai", "gpt-4o", 1, true, "approved", 1, terms, default)),
+        ];
+    }
+
+    private static async Task<(int StatusCode, string Body)> SendRawServerRequestAsync(
+        TestServer server,
+        string httpMethod,
+        string path,
+        string? queryString,
+        byte[]? jsonBody,
+        params (string Name, StringValues Value)[] headers)
+    {
+        HttpContext context = await server.SendAsync(requestContext =>
+        {
+            requestContext.Request.Method = httpMethod;
+            requestContext.Request.Path = path;
+            if (queryString is { Length: > 0 })
+            {
+                requestContext.Request.QueryString = new QueryString(queryString);
+            }
+
+            if (jsonBody is not null)
+            {
+                requestContext.Request.ContentType = "application/json";
+                requestContext.Request.ContentLength = jsonBody.Length;
+                requestContext.Request.Body = new MemoryStream(jsonBody);
+                requestContext.Features.Set<IHttpRequestBodyDetectionFeature>(new AlwaysHasBodyFeature());
+            }
+
+            foreach ((string name, StringValues value) in headers)
+            {
+                requestContext.Request.Headers[name] = value;
+            }
+        }).ConfigureAwait(true);
+
+        using StreamReader reader = new(context.Response.Body);
+        return (context.Response.StatusCode, await reader.ReadToEndAsync().ConfigureAwait(true));
+    }
+
+    private sealed class AlwaysHasBodyFeature : IHttpRequestBodyDetectionFeature
+    {
+        public bool CanHaveBody => true;
+    }
+
+    private static void ApplyCorrelationHeader(HttpRequestMessage request, string headerMode)
+    {
+        switch (headerMode)
+        {
+            case "omitted":
+                break;
+            case "canonical":
+                request.Headers.Add("X-Correlation-ID", CorrelationId);
+                break;
+            case "lowercase":
+                request.Headers.Add("X-Correlation-ID", CorrelationId.ToLowerInvariant());
+                break;
+            case "malformed":
+                request.Headers.Add("X-Correlation-ID", "not-a-ulid");
+                break;
+            case "blank":
+                request.Headers.TryAddWithoutValidation("X-Correlation-ID", " ").ShouldBeTrue();
+                break;
+            case "duplicate":
+                request.Headers.TryAddWithoutValidation("X-Correlation-ID", [CorrelationId, CorrelationId]).ShouldBeTrue();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(headerMode), headerMode, null);
+        }
+    }
+
+    private static IAgentsClient BuildLiveReadClient(
+        IAgentAdministrationContextProvider contextProvider,
+        IReadModelStore store,
+        IEventStoreGatewayClient gateway,
+        TimeProvider clock,
+        IAgentCommandStatusReader? statusReader = null)
+    {
+        var dispatcher = new EventStoreAgentCommandDispatcher(gateway, new FixtureTrustedCommandAdmission());
+        IAgentCommandStatusReader resolvedStatusReader = statusReader ?? Substitute.For<IAgentCommandStatusReader>();
+        var catalog = new EventStoreProviderCatalogOperations(
+            contextProvider,
+            new ProviderCatalogAdministrationOrchestrator(dispatcher),
+            store,
+            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = "statestore" }),
+            new AgentCommandIdentityFactory(),
+            clock,
+            gateway,
+            resolvedStatusReader);
+        var administration = new EventStoreAgentAdministrationOperations(
+            contextProvider,
+            new AgentAdministrationOrchestrator(dispatcher),
+            new AgentResponseModeOrchestrator(dispatcher),
+            new AgentActivationProviderRevalidation(
+                Substitute.For<IProviderCatalogReader>(),
+                Substitute.For<IApproverPolicyResolver>(),
+                dispatcher),
+            store,
+            Options.Create(new AgentSetupReadModelOptions { StateStoreName = "statestore" }),
+            new AgentCommandIdentityFactory(),
+            resolvedStatusReader);
+        return AgentsClient.WithProviderCatalog(catalog, administration);
     }
 
 }

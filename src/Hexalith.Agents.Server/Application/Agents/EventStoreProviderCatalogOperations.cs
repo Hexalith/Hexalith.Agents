@@ -579,7 +579,7 @@ public sealed class EventStoreProviderCatalogOperations(
         cancellationToken.ThrowIfCancellationRequested();
         string? rawCorrelationId = options?.CorrelationId;
         string? correlationId = IsCanonicalUlid(rawCorrelationId) ? rawCorrelationId : null;
-        if (!context.HasCurrentAuthority || !context.IsPlatformOperator)
+        if (!context.HasCurrentAuthority || !context.IsPlatformOperator || string.IsNullOrWhiteSpace(context.ActorUserId))
         {
             return AgentOperationResult<ProviderCatalogInspectionResult>.Succeeded(
                 ProviderCatalogInspectionResult.NotAuthorized(), correlationId: correlationId);
