@@ -19,6 +19,20 @@ namespace Hexalith.Agents.Server.Application.Agents;
 /// </remarks>
 internal static class ApproverPolicyVerdict
 {
+    /// <summary>Checks whether a configured approver source has a supported kind and exact contract shape.</summary>
+    /// <param name="source">The configured source to validate.</param>
+    /// <returns><see langword="true"/> when the source is structurally valid for live resolution.</returns>
+    internal static bool IsSupportedSource(ApproverPolicySource? source) => source switch
+    {
+        { Kind: ApproverPolicySourceKind.PredefinedParty, PartyId: { } partyId, TenantRole: null }
+            => !string.IsNullOrWhiteSpace(partyId),
+        { Kind: ApproverPolicySourceKind.TenantRole, PartyId: null, TenantRole: { } tenantRole }
+            => !string.IsNullOrWhiteSpace(tenantRole),
+        { Kind: ApproverPolicySourceKind.ConversationOwner, PartyId: null, TenantRole: null }
+            => true,
+        _ => false,
+    };
+
     /// <summary>Computes the fail-closed approver-policy verdict from a resolution result.</summary>
     /// <param name="policy">The configured Approver Policy (its source count decides the empty/Incomplete case).</param>
     /// <param name="result">The safe per-source resolution result.</param>
@@ -48,8 +62,7 @@ internal static class ApproverPolicyVerdict
             ApproverSourceResolution source = result.Sources[index];
             if (source.Kind != policy.Sources[index].Kind
                 || source.Source != policy.Sources[index]
-                || source.Kind is ApproverPolicySourceKind.Caller or ApproverPolicySourceKind.Unknown
-                || !Enum.IsDefined(source.Kind))
+                || !IsSupportedSource(policy.Sources[index]))
             {
                 return ApproverPolicyValidationStatus.Unavailable;
             }
@@ -131,8 +144,7 @@ internal static class ApproverPolicyVerdict
             ApproverSourceResolution source = result.Sources[index];
             if (source.Kind != policy.Sources[index].Kind
                 || source.Source != policy.Sources[index]
-                || source.Kind is ApproverPolicySourceKind.Caller or ApproverPolicySourceKind.Unknown
-                || !Enum.IsDefined(source.Kind))
+                || !IsSupportedSource(policy.Sources[index]))
             {
                 return ApproverPolicyValidationStatus.Unavailable;
             }

@@ -202,24 +202,44 @@ public abstract class ProviderCatalogQueryHandlerBase(
 
     private async Task<(bool Authorized, AgentAuthorityValidity? Authority)> ReadAuthorityAsync(QueryEnvelope query, bool platformQuery, CancellationToken cancellationToken)
     {
-        if (platformQuery)
+        try
         {
-            // EventStore's GlobalAdministrator flag is infrastructure authority, not Agents.PlatformOperator.
-            // The latter must be independently proven by the authenticated host principal. The query user is the
-            // token subject; the elevated context carries the Parties stable actor id, which may differ from it.
-            string subject = _contextProvider.GetContext().ActorUserId;
-            AgentAdministrationContext actor = await _contextProvider.GetContextAsync(true, cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            return (query.IsGlobalAdmin && actor.IsPlatformOperator && actor.HasCurrentAuthority
-                && !string.IsNullOrWhiteSpace(actor.ActorUserId)
-                && !string.IsNullOrWhiteSpace(subject)
-                && string.Equals(subject, query.UserId, StringComparison.Ordinal), actor.Authority);
-        }
+            if (platformQuery)
+            {
+                if (!query.IsGlobalAdmin)
+                {
+                    return (false, null);
+                }
 
-        TenantAccessReadResult access = await _tenantAccessReader
-            .ReadAsync(query.TenantId, query.UserId, callerPartyId: string.Empty, cancellationToken)
-            .ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-        return (access.HasFreshGrant, access.Authority);
+                // EventStore's GlobalAdministrator flag is infrastructure authority, not Agents.PlatformOperator.
+                // The latter must be independently proven by the authenticated host principal. The query user is the
+                // token subject; the elevated context carries the Parties stable actor id, which may differ from it.
+                string subject = _contextProvider.GetContext().ActorUserId;
+                cancellationToken.ThrowIfCancellationRequested();
+                if (string.IsNullOrWhiteSpace(subject) || !string.Equals(subject, query.UserId, StringComparison.Ordinal))
+                {
+                    return (false, null);
+                }
+
+                AgentAdministrationContext actor = await _contextProvider.GetContextAsync(true, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                return (actor.IsPlatformOperator && actor.HasCurrentAuthority
+                    && !string.IsNullOrWhiteSpace(actor.ActorUserId), actor.Authority);
+            }
+
+            TenantAccessReadResult access = await _tenantAccessReader
+                .ReadAsync(query.TenantId, query.UserId, callerPartyId: string.Empty, cancellationToken)
+                .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            bool actorMatches = access.CurrentActor is not { } currentActor
+                || (string.Equals(currentActor.TenantId, query.TenantId, StringComparison.Ordinal)
+                    && string.Equals(currentActor.Subject, query.UserId, StringComparison.Ordinal));
+            return (access.HasFreshGrant && actorMatches, access.Authority);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return (false, null);
+        }
     }
 }

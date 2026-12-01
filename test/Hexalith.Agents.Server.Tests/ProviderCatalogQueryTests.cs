@@ -136,6 +136,112 @@ public sealed class ProviderCatalogQueryTests
         _gateway.ReceivedCalls().ShouldBeEmpty();
     }
 
+    /// <summary>Authority failures fail closed to NotAuthorized without leaking details or touching state.</summary>
+    [Theory]
+    [InlineData(true, "platform-identity")]
+    [InlineData(false, "platform-identity")]
+    [InlineData(true, "platform-current")]
+    [InlineData(false, "platform-current")]
+    [InlineData(true, "tenant-access")]
+    [InlineData(false, "tenant-access")]
+    public async Task AuthorityFailureDeniesBeforeStoreAndGateway(bool detail, string boundary)
+    {
+        ArgumentNullException.ThrowIfNull(boundary);
+        Seed();
+        var error = new InvalidOperationException("private-catalog-authority-details");
+        if (boundary == "platform-identity")
+        {
+            _contextProvider.GetContext().Returns<AgentAdministrationContext>(_ => throw error);
+        }
+        else if (boundary == "platform-current")
+        {
+            _contextProvider.GetContextAsync(true, Arg.Any<CancellationToken>())
+                .Returns<ValueTask<AgentAdministrationContext>>(_ => new ValueTask<AgentAdministrationContext>(Task.FromException<AgentAdministrationContext>(error)));
+        }
+        else
+        {
+            _tenantAccess.ReadAsync(TenantId, UserId, string.Empty, Arg.Any<CancellationToken>())
+                .Returns<Task<TenantAccessReadResult>>(_ => Task.FromException<TenantAccessReadResult>(error));
+        }
+
+        bool platform = boundary.StartsWith("platform-", StringComparison.Ordinal);
+        ProviderCatalogQueryHandlerBase handler = detail ? GetHandler() : ListHandler();
+        QueryEnvelope query = detail
+            ? Query(handler.QueryType, new GetProviderCatalogEntryQuery("openai", "gpt-4o"), platform ? ProviderCatalogIdentity.PlatformTenantId : TenantId, platform)
+            : Query(handler.QueryType, new ListProviderCatalogEntriesQuery(false), platform ? ProviderCatalogIdentity.PlatformTenantId : TenantId, platform);
+
+        QueryResult wire = await handler.ExecuteAsync(query, CancellationToken.None);
+
+        ProviderCatalogInspectionResult result = JsonSerializer.Deserialize<ProviderCatalogInspectionResult>(
+            wire.PayloadBytes.ShouldNotBeNull(), _json).ShouldNotBeNull();
+        result.Status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+        result.Entries.ShouldBeEmpty();
+        _store.GetCount.ShouldBe(0);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+        System.Text.Encoding.UTF8.GetString(wire.PayloadBytes!).ShouldNotContain("private-catalog-authority-details");
+    }
+
+    /// <summary>Non-global or mismatched-subject platform queries stop before current-authority lookup.</summary>
+    [Theory]
+    [InlineData(true, "not-global")]
+    [InlineData(false, "not-global")]
+    [InlineData(true, "wrong-subject")]
+    [InlineData(false, "wrong-subject")]
+    public async Task PlatformQueryStopsBeforeCurrentAuthorityLookupWhenEnvelopeOrSubjectFails(bool detail, string scenario)
+    {
+        Seed();
+        if (scenario == "wrong-subject")
+        {
+            _contextProvider.GetContext().Returns(new AgentAdministrationContext(TenantId, "other-subject", IsAgentsAdmin: false));
+        }
+
+        ProviderCatalogQueryHandlerBase handler = detail ? GetHandler() : ListHandler();
+        QueryEnvelope query = detail
+            ? Query(handler.QueryType, new GetProviderCatalogEntryQuery("openai", "gpt-4o"), global: scenario != "not-global")
+            : Query(handler.QueryType, new ListProviderCatalogEntriesQuery(true), global: scenario != "not-global");
+
+        ProviderCatalogInspectionResult result = await ExecuteAsync(handler, query);
+
+        result.Status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+        await _contextProvider.DidNotReceive().GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>());
+        _store.GetCount.ShouldBe(0);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Mismatched current-actor evidence from the tenant reader denies tenant catalog queries before store lookup.</summary>
+    [Theory]
+    [InlineData(true, "wrong-tenant")]
+    [InlineData(false, "wrong-tenant")]
+    [InlineData(true, "wrong-subject")]
+    [InlineData(false, "wrong-subject")]
+    public async Task MismatchedTenantReaderCurrentActorDeniesTenantCatalogQueries(bool detail, string mismatch)
+    {
+        Seed();
+        var clock = new Story54TimeProvider();
+        var actor = new CurrentHumanActorEvidence(
+            mismatch == "wrong-tenant" ? "other-tenant" : TenantId,
+            mismatch == "wrong-subject" ? "other-subject" : UserId,
+            "stable-actor",
+            "party-a",
+            1,
+            1,
+            clock.Now,
+            clock.Now.AddMinutes(1));
+        _tenantAccess.ReadAsync(TenantId, UserId, string.Empty, Arg.Any<CancellationToken>())
+            .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true) { CurrentActor = actor });
+        ProviderCatalogQueryHandlerBase handler = detail ? GetHandler() : ListHandler();
+        QueryEnvelope query = detail
+            ? Query(handler.QueryType, new GetProviderCatalogEntryQuery("openai", "gpt-4o"), TenantId, false)
+            : Query(handler.QueryType, new ListProviderCatalogEntriesQuery(false), TenantId, false);
+
+        ProviderCatalogInspectionResult result = await ExecuteAsync(handler, query);
+
+        result.Status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+        result.Entries.ShouldBeEmpty();
+        _store.GetCount.ShouldBe(0);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task Authorized_tenant_list_and_get_expose_only_enabled_entries_without_platform_configuration()
     {

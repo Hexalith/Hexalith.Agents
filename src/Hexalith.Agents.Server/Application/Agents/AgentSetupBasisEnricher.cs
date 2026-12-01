@@ -40,8 +40,7 @@ internal static class AgentSetupBasisEnricher
             ApproverSourceResolution? item = outcomes?.Count == sources.Count ? outcomes[index] : null;
             ApproverPolicyValidationStatus status = item is null || item.Kind != sources[index].Kind
                 || item.Source != sources[index]
-                || sources[index].Kind is ApproverPolicySourceKind.Caller or ApproverPolicySourceKind.Unknown
-                || !Enum.IsDefined(sources[index].Kind)
+                || !ApproverPolicyVerdict.IsSupportedSource(sources[index])
                 ? ApproverPolicyValidationStatus.Unavailable : item.Outcome switch
                 {
                     ApproverSourceOutcome.Resolved => ApproverPolicyValidationStatus.Valid,

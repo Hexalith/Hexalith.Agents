@@ -492,6 +492,70 @@ public sealed class AgentSetupQueryHandlerTests
         store.ReceivedCalls().ShouldBeEmpty();
     }
 
+    /// <summary>Tenant-access reader failures fail closed without leaking exception details or addressing state.</summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task TenantAccessReaderFailureDeniesBeforeStoreAndEnrichment(bool statusQuery, bool synchronousFailure)
+    {
+        Seed(configurationVersion: 3, lastSequence: 5);
+        var resolver = Substitute.For<IApproverPolicyResolver>();
+        var error = new InvalidOperationException("private-tenant-reader-details");
+        _tenantAccess.ReadAsync(TenantId, UserId, string.Empty, Arg.Any<CancellationToken>())
+            .Returns<Task<TenantAccessReadResult>>(_ => synchronousFailure
+                ? throw error
+                : Task.FromException<TenantAccessReadResult>(error));
+        var options = Options.Create(new AgentSetupReadModelOptions { StateStoreName = StoreName });
+        AgentSetupQueryHandlerBase handler = statusQuery
+            ? new GetAgentStatusQueryHandler(_store, options, _tenantAccess, resolver, _context)
+            : new GetAgentConfigurationQueryHandler(_store, options, _tenantAccess, resolver, _context);
+
+        QueryResult response = await handler.ExecuteAsync(Query(handler.QueryType), CancellationToken.None);
+
+        ReadSetupResult(response).ShouldBe(AgentSetupResult.NotAuthorized());
+        _store.GetCount.ShouldBe(0);
+        resolver.ReceivedCalls().ShouldBeEmpty();
+        Encoding.UTF8.GetString(response.PayloadBytes.ShouldNotBeNull()).ShouldNotContain("private-tenant-reader-details");
+    }
+
+    /// <summary>Mismatched current-actor evidence from the tenant reader denies setup disclosure before store lookup.</summary>
+    [Theory]
+    [InlineData(true, "wrong-tenant")]
+    [InlineData(false, "wrong-tenant")]
+    [InlineData(true, "wrong-subject")]
+    [InlineData(false, "wrong-subject")]
+    [InlineData(true, "wrong-actor")]
+    [InlineData(false, "wrong-actor")]
+    public async Task MismatchedTenantReaderCurrentActorDeniesBeforeStoreAndEnrichment(bool statusQuery, string mismatch)
+    {
+        Seed(configurationVersion: 3, lastSequence: 5);
+        var resolver = Substitute.For<IApproverPolicyResolver>();
+        var clock = new Story54TimeProvider();
+        var actor = new CurrentHumanActorEvidence(
+            mismatch == "wrong-tenant" ? "other-tenant" : TenantId,
+            mismatch == "wrong-subject" ? "other-subject" : UserId,
+            mismatch == "wrong-actor" ? "other-stable-actor" : "stable-actor",
+            "party-a",
+            1,
+            1,
+            clock.Now,
+            clock.Now.AddMinutes(1));
+        _tenantAccess.ReadAsync(TenantId, UserId, string.Empty, Arg.Any<CancellationToken>())
+            .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true) { CurrentActor = actor });
+        var options = Options.Create(new AgentSetupReadModelOptions { StateStoreName = StoreName });
+        AgentSetupQueryHandlerBase handler = statusQuery
+            ? new GetAgentStatusQueryHandler(_store, options, _tenantAccess, resolver, _context)
+            : new GetAgentConfigurationQueryHandler(_store, options, _tenantAccess, resolver, _context);
+
+        AgentSetupResult result = await ExecuteAsync(handler, Query(handler.QueryType));
+
+        result.ShouldBe(AgentSetupResult.NotAuthorized());
+        _store.GetCount.ShouldBe(0);
+        resolver.ReceivedCalls().ShouldBeEmpty();
+    }
+
     private GetAgentStatusQueryHandler StatusHandler()
         => new(_store, Options.Create(new AgentSetupReadModelOptions { StateStoreName = StoreName }), _tenantAccess, contextProvider: _context);
 

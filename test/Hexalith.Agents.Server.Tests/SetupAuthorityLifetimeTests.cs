@@ -353,6 +353,49 @@ public sealed class SetupAuthorityLifetimeTests
         }
     }
 
+    /// <summary>Authority-provider failures deny direct setup reads and writes without touching store or dispatcher.</summary>
+    [Theory]
+    [InlineData("status")]
+    [InlineData("configuration")]
+    [InlineData("create")]
+    [InlineData("update")]
+    [InlineData("response-mode")]
+    [InlineData("activate")]
+    [InlineData("disable")]
+    public async Task AuthorityProviderFailureDeniesDirectSetupReadsAndWrites(string operation)
+    {
+        var context = Substitute.For<IAgentAdministrationContextProvider>();
+        context.GetContextAsync(false, Arg.Any<CancellationToken>())
+            .Returns<ValueTask<AgentAdministrationContext>>(_ =>
+                new ValueTask<AgentAdministrationContext>(Task.FromException<AgentAdministrationContext>(new InvalidOperationException("private-setup-authority-failure"))));
+        var dispatcher = Substitute.For<IAgentCommandDispatcher>();
+        var operations = new EventStoreAgentAdministrationOperations(context,
+            new AgentAdministrationOrchestrator(dispatcher), new AgentResponseModeOrchestrator(dispatcher),
+            new AgentActivationProviderRevalidation(_catalog, _approvers, dispatcher), _store,
+            Options.Create(new AgentSetupReadModelOptions()), new AgentCommandIdentityFactory(),
+            Substitute.For<IAgentCommandStatusReader>(), _approvers);
+
+        if (operation is "status" or "configuration")
+        {
+            AgentOperationResult<AgentSetupResult> result = operation == "status"
+                ? await operations.GetStatusAsync(AgentId)
+                : await operations.GetConfigurationAsync(AgentId);
+            result.IsSuccess.ShouldBeTrue();
+            result.Value.ShouldBe(AgentSetupResult.NotAuthorized());
+        }
+        else
+        {
+            AgentOperationResult<AgentCommandAcceptance> result = await WriteAsync(operations, operation);
+            result.IsSuccess.ShouldBeFalse();
+            result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.NotAuthorized);
+        }
+
+        _store.ReceivedCalls().ShouldBeEmpty();
+        _approvers.ReceivedCalls().ShouldBeEmpty();
+        _catalog.ReceivedCalls().ShouldBeEmpty();
+        dispatcher.ReceivedCalls().ShouldBeEmpty();
+    }
+
     private void ConfigureAuthority(int actorSeconds = 5, int roleSeconds = 5)
     {
         DateTimeOffset started = _clock.Now;

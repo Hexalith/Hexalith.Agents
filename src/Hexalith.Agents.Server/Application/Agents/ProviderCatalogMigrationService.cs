@@ -44,8 +44,19 @@ public sealed class ProviderCatalogMigrationService(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(legacyTenantIds);
-        AgentAdministrationContext actor = await contextProvider.GetContextAsync(true, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        AgentAdministrationContext actor;
+        try
+        {
+            actor = await contextProvider.GetContextAsync(true, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return new("NotAuthorized", 0, 0);
+        }
+
         if (!actor.IsPlatformOperator || string.IsNullOrWhiteSpace(actor.ActorUserId) || !actor.HasCurrentAuthority)
         {
             return new("NotAuthorized", 0, 0);

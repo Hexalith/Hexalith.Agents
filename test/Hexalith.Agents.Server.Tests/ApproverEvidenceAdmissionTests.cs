@@ -162,6 +162,45 @@ public sealed class ApproverEvidenceAdmissionTests
             .ShouldBe(ApproverPolicyValidationStatus.Unavailable);
     }
 
+    /// <summary>Gets malformed approver source shapes that violate the contract invariants.</summary>
+    public static TheoryData<ApproverPolicySourceKind, string?, string?> MalformedSourceShapeCases => new()
+    {
+        { ApproverPolicySourceKind.PredefinedParty, null, null },
+        { ApproverPolicySourceKind.PredefinedParty, " ", null },
+        { ApproverPolicySourceKind.PredefinedParty, "party-a", "Approver" },
+        { ApproverPolicySourceKind.TenantRole, null, null },
+        { ApproverPolicySourceKind.TenantRole, null, " " },
+        { ApproverPolicySourceKind.TenantRole, "party-a", "Approver" },
+        { ApproverPolicySourceKind.ConversationOwner, "party-a", null },
+        { ApproverPolicySourceKind.ConversationOwner, null, "Approver" },
+    };
+
+    /// <summary>Malformed configured source shapes fail closed before any source lookup and never evaluate as valid.</summary>
+    [Theory]
+    [MemberData(nameof(MalformedSourceShapeCases))]
+    public async Task MalformedSourceShapeFailsClosedBeforeSourceLookupAndInVerdicts(
+        ApproverPolicySourceKind kind, string? partyId, string? tenantRole)
+    {
+        var configured = new ApproverPolicySource(kind, partyId, tenantRole);
+        var policy = new AgentApproverPolicy([configured], ApproverPolicyBasisDisclosure.OperatorOnly);
+        var clock = new Story54TimeProvider();
+        var source = Substitute.For<ICurrentApproverEvidenceSource>();
+        source.ReadAsync("tenant-a", configured, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(new[] { Candidate(clock) with { Source = configured } });
+        source.ConfirmAsync("tenant-a", Arg.Any<IReadOnlyList<CurrentApproverEvidence>>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        ApproverPolicyResolutionResult resolved = await Resolver(source, clock).ResolveAsync("tenant-a", policy, CancellationToken.None);
+
+        resolved.Sources.Single().Outcome.ShouldBe(ApproverSourceOutcome.Unavailable);
+        resolved.Sources.Single().Source.ShouldBe(configured);
+        resolved.Authority.ShouldBeNull();
+        source.ReceivedCalls().ShouldBeEmpty();
+
+        var synthetic = new ApproverPolicyResolutionResult([new(configured.Kind, ApproverSourceOutcome.Resolved) { Source = configured }]);
+        ApproverPolicyVerdict.Evaluate(policy, synthetic).ShouldBe(ApproverPolicyValidationStatus.Unavailable);
+        ApproverPolicyVerdict.EvaluateAction(policy, synthetic).ShouldBe(ApproverPolicyValidationStatus.Unavailable);
+    }
+
     private static ProjectedApproverPolicyResolver Resolver(ICurrentApproverEvidenceSource source, Story54TimeProvider clock)
         => new(source, Substitute.For<IAgentDependencyAvailability>(), clock);
 

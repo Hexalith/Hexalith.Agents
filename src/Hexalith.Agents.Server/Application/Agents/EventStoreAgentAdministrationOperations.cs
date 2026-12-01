@@ -226,7 +226,7 @@ public sealed class EventStoreAgentAdministrationOperations(
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
         cancellationToken.ThrowIfCancellationRequested();
 
-        AgentAdministrationContext context = await _contextProvider.GetContextAsync(false, cancellationToken).ConfigureAwait(false);
+        AgentAdministrationContext context = await ReadContextAsync(cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         string? correlationId = options?.CorrelationId;
         if (!context.IsAuthorized)
@@ -300,7 +300,7 @@ public sealed class EventStoreAgentAdministrationOperations(
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
         cancellationToken.ThrowIfCancellationRequested();
 
-        AgentAdministrationContext context = await _contextProvider.GetContextAsync(false, cancellationToken).ConfigureAwait(false);
+        AgentAdministrationContext context = await ReadContextAsync(cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (!context.IsAuthorized)
         {
@@ -485,6 +485,19 @@ public sealed class EventStoreAgentAdministrationOperations(
             : await _activation.AttemptReplayAsync(activationRequest, cancellationToken).ConfigureAwait(false);
 
         return new AgentAdministrationOutcome(outcome.Authorized, outcome.Dispatched, outcome.Receipt);
+    }
+
+    private async ValueTask<AgentAdministrationContext> ReadContextAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _contextProvider.GetContextAsync(false, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return AgentAdministrationContext.Anonymous;
+        }
     }
 
     private static bool IsCanonicalUlid(string? value)

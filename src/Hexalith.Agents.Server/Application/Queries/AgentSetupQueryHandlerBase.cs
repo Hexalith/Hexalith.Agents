@@ -142,6 +142,7 @@ public abstract class AgentSetupQueryHandlerBase(
         }
 
         AgentAdministrationContext actor;
+        TenantAccessReadResult access;
         try
         {
             // Query UserId is the authenticated token subject; current authority may resolve it to a different
@@ -161,6 +162,11 @@ public abstract class AgentSetupQueryHandlerBase(
             {
                 return (null, null);
             }
+
+            access = await _tenantAccessReader
+                .ReadAsync(query.TenantId, query.UserId, callerPartyId: string.Empty, cancellationToken)
+                .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -168,10 +174,14 @@ public abstract class AgentSetupQueryHandlerBase(
             return (null, null);
         }
 
-        TenantAccessReadResult access = await _tenantAccessReader
-            .ReadAsync(query.TenantId, query.UserId, callerPartyId: string.Empty, cancellationToken)
-            .ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
+        if (access.CurrentActor is { } currentActor
+            && (!string.Equals(currentActor.TenantId, query.TenantId, StringComparison.Ordinal)
+                || !string.Equals(currentActor.Subject, query.UserId, StringComparison.Ordinal)
+                || !string.Equals(currentActor.ActorId, actor.ActorUserId, StringComparison.Ordinal)))
+        {
+            return (null, null);
+        }
+
         return (actor, access);
     }
 }

@@ -49,7 +49,7 @@ public sealed class ProjectedApproverPolicyResolver(ICurrentApproverEvidenceSour
             ApproverSourceOutcome outcome = ApproverSourceOutcome.Unavailable;
             CurrentApproverEvidence? accepted = null;
             IReadOnlyList<CurrentApproverEvidence> captured = [];
-            if (configured.Kind is ApproverPolicySourceKind.Caller or ApproverPolicySourceKind.Unknown || !Enum.IsDefined(configured.Kind))
+            if (!Hexalith.Agents.Server.Application.Agents.ApproverPolicyVerdict.IsSupportedSource(configured))
             {
                 results.Add(new(configured.Kind, outcome) { Source = configured });
                 continue;

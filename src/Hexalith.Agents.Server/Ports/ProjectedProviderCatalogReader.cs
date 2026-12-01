@@ -48,8 +48,20 @@ public sealed class ProjectedProviderCatalogReader(
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(modelId);
+        ct.ThrowIfCancellationRequested();
 
-        AgentAdministrationContext context = await _contextProvider.GetContextAsync(false, ct).ConfigureAwait(false);
+        AgentAdministrationContext context;
+        try
+        {
+            context = await _contextProvider.GetContextAsync(false, ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            ct.ThrowIfCancellationRequested();
+            return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.NotAuthorized, null);
+        }
+
         if (!context.IsAuthorized)
         {
             return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.NotAuthorized, null);

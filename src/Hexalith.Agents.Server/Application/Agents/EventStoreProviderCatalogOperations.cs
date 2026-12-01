@@ -87,7 +87,7 @@ public sealed class EventStoreProviderCatalogOperations(
         AgentOperationOptions? options = null,
         AgentAdministrationContext? originatingContext = null)
     {
-        AgentAdministrationContext context = originatingContext ?? await _contextProvider.GetContextAsync(targetTenantId == ProviderCatalogIdentity.PlatformTenantId, cancellationToken).ConfigureAwait(false);
+        AgentAdministrationContext context = originatingContext ?? await ReadContextAsync(targetTenantId == ProviderCatalogIdentity.PlatformTenantId, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (string.Equals(targetTenantId, "current", StringComparison.Ordinal))
         {
@@ -195,7 +195,7 @@ public sealed class EventStoreProviderCatalogOperations(
         AgentOperationOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        AgentAdministrationContext context = await _contextProvider.GetContextAsync(true, cancellationToken).ConfigureAwait(false);
+        AgentAdministrationContext context = await ReadContextAsync(true, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (!context.HasCurrentAuthority || !context.IsPlatformOperator || string.IsNullOrWhiteSpace(context.ActorUserId))
         {
@@ -298,7 +298,7 @@ public sealed class EventStoreProviderCatalogOperations(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        AgentAdministrationContext context = await _contextProvider.GetContextAsync(true, cancellationToken).ConfigureAwait(false);
+        AgentAdministrationContext context = await ReadContextAsync(true, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (!context.HasCurrentAuthority || !context.IsPlatformOperator || string.IsNullOrWhiteSpace(context.ActorUserId))
         {
@@ -382,7 +382,7 @@ public sealed class EventStoreProviderCatalogOperations(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        AgentAdministrationContext context = await _contextProvider.GetContextAsync(false, cancellationToken).ConfigureAwait(false);
+        AgentAdministrationContext context = await ReadContextAsync(false, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (!context.IsAuthorized)
         {
@@ -488,7 +488,7 @@ public sealed class EventStoreProviderCatalogOperations(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        AgentAdministrationContext context = await _contextProvider.GetContextAsync(true, cancellationToken).ConfigureAwait(false);
+        AgentAdministrationContext context = await ReadContextAsync(true, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (!context.HasCurrentAuthority || !context.IsPlatformOperator || string.IsNullOrWhiteSpace(context.ActorUserId))
         {
@@ -561,7 +561,7 @@ public sealed class EventStoreProviderCatalogOperations(
         CancellationToken cancellationToken,
         int? expectedCapabilityVersion = null)
     {
-        AgentAdministrationContext context = await _contextProvider.GetContextAsync(true, cancellationToken).ConfigureAwait(false);
+        AgentAdministrationContext context = await ReadContextAsync(true, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         string? correlationId = options?.CorrelationId;
         if (!context.HasCurrentAuthority || !context.IsPlatformOperator)
@@ -626,7 +626,7 @@ public sealed class EventStoreProviderCatalogOperations(
         CancellationToken cancellationToken,
         AgentAdministrationContext? originatingContext = null)
     {
-        AgentAdministrationContext context = originatingContext ?? await _contextProvider.GetContextAsync(true, cancellationToken).ConfigureAwait(false);
+        AgentAdministrationContext context = originatingContext ?? await ReadContextAsync(true, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (!context.HasCurrentAuthority || !context.IsPlatformOperator || string.IsNullOrWhiteSpace(context.ActorUserId))
         {
@@ -696,7 +696,7 @@ public sealed class EventStoreProviderCatalogOperations(
         CancellationToken ct,
         AgentAdministrationContext? originatingContext = null)
     {
-        AgentAdministrationContext context = originatingContext ?? await _contextProvider.GetContextAsync(false, ct).ConfigureAwait(false);
+        AgentAdministrationContext context = originatingContext ?? await ReadContextAsync(false, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         if (!context.IsAuthorized || string.Equals(context.TenantId, ProviderCatalogIdentity.PlatformTenantId, StringComparison.Ordinal))
         {
@@ -879,6 +879,20 @@ public sealed class EventStoreProviderCatalogOperations(
                             : AgentSetupTruthState.Submitted),
                 correlationId: correlationId),
         };
+    }
+
+    private async ValueTask<AgentAdministrationContext> ReadContextAsync(bool platform, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            return await _contextProvider.GetContextAsync(platform, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return AgentAdministrationContext.Anonymous;
+        }
     }
 
     private static AgentOperationResult<ProviderCatalogCommandAcceptance>? ValidateSuppliedWriteIdentities(AgentOperationOptions? options)

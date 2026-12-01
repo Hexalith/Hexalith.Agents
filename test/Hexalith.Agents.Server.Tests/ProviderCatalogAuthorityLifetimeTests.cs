@@ -353,6 +353,76 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         }
     }
 
+    /// <summary>Authority-provider failures fail closed to NotAuthorized across catalog operations, reader, and migration.</summary>
+    [Theory]
+    [InlineData("platform-list-api")]
+    [InlineData("platform-detail-api")]
+    [InlineData("tenant-list-api")]
+    [InlineData("tenant-detail-api")]
+    [InlineData("enablement-api")]
+    [InlineData("status-platform-api")]
+    [InlineData("status-tenant-api")]
+    [InlineData("enablement-write")]
+    [InlineData("decision-write")]
+    [InlineData("entry-reader")]
+    [InlineData("create-write")]
+    [InlineData("migration")]
+    public async Task AuthorityProviderFailureFailsClosedBeforeProtectedCalls(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var error = new InvalidOperationException("private-context-provider-failure");
+        _context.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns<ValueTask<AgentAdministrationContext>>(_ =>
+                new ValueTask<AgentAdministrationContext>(Task.FromException<AgentAdministrationContext>(error)));
+
+        if (path == "create-write")
+        {
+            AgentOperationResult<ProviderCatalogCommandAcceptance> result = await Operations().CreateEntryAsync(
+                new CreateProviderModelEntry(ProviderId, ModelId, "label", true, true, 128000, 16000,
+                    new ProviderModelTimeoutPolicy(30000, 3), ProviderModelCapabilityFlags.Streaming, "cfg",
+                    new ProviderModelPricing("USD", 1, 2, 1), Terms()));
+            result.IsSuccess.ShouldBeFalse();
+            result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.NotAuthorized);
+        }
+        else if (path == "migration")
+        {
+            var service = new ProviderCatalogMigrationService(
+                new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, new FixtureTrustedCommandAdmission())),
+                _context, new AgentCommandIdentityFactory(), _store, Options.Create(new ProviderCatalogReadModelOptions()), _clock, _gateway);
+            ProviderCatalogMigrationResult result = await service.MigrateAsync([TenantId]);
+            result.Status.ShouldBe("NotAuthorized");
+            result.PlatformEntries.ShouldBe(0);
+            result.TenantEntries.ShouldBe(0);
+        }
+        else
+        {
+            (ProviderCatalogInspectionStatus status, string output) = await ReadAsync(path);
+            status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+            output.ShouldNotContain("private-context-provider-failure");
+        }
+
+        _store.ReceivedCalls().ShouldBeEmpty();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+        _status.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Pre-cancelled projected provider catalog reads stop before authority lookup.</summary>
+    [Fact]
+    public async Task PreCancelledProjectedProviderCatalogReaderStopsBeforeAuthorityLookup()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var reader = new ProjectedProviderCatalogReader(_store, Options.Create(new ProviderCatalogReadModelOptions()), _context, _gateway, _clock);
+
+        OperationCanceledException error = await Should.ThrowAsync<OperationCanceledException>(
+            () => reader.GetEntryAsync(TenantId, ProviderId, ModelId, cancellation.Token));
+
+        error.CancellationToken.ShouldBe(cancellation.Token);
+        await _context.DidNotReceive().GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>());
+        _store.ReceivedCalls().ShouldBeEmpty();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
     private EventStoreProviderCatalogOperations Operations(TimeProvider? viewClock = null) => new(_context,
         new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, new FixtureTrustedCommandAdmission())),
         _store, Options.Create(new ProviderCatalogReadModelOptions()), new AgentCommandIdentityFactory(), viewClock ?? _clock, _gateway, _status);

@@ -50,6 +50,30 @@ public sealed class AgentSetupApproverBasisTests
         => await AssertUnavailableBasisAsync(path, new(ApproverPolicySourceKind.PredefinedParty, "selected-party", null),
             new("EXT-PARTIES-1"));
 
+    /// <summary>Gets each setup read paired with a malformed approver source shape from a typed adapter.</summary>
+    public static TheoryData<string, ApproverPolicySourceKind, string?, string?> MalformedSourceShapeCases
+    {
+        get
+        {
+            var cases = new TheoryData<string, ApproverPolicySourceKind, string?, string?>();
+            foreach (string path in new[] { "status-api", "configuration-api", "status-query", "configuration-query" })
+            {
+                cases.Add(path, ApproverPolicySourceKind.TenantRole, null, " ");
+                cases.Add(path, ApproverPolicySourceKind.PredefinedParty, "selected-party", "extra-role");
+                cases.Add(path, ApproverPolicySourceKind.ConversationOwner, "extra-party", null);
+            }
+
+            return cases;
+        }
+    }
+
+    /// <summary>A malformed approver source shape never renders as valid across setup APIs or queries.</summary>
+    [Theory]
+    [MemberData(nameof(MalformedSourceShapeCases))]
+    public async Task MalformedApproverSourceShapeRemainsUnavailableAcrossSetupReads(
+        string path, ApproverPolicySourceKind kind, string? partyId, string? tenantRole)
+        => await AssertUnavailableBasisAsync(path, new(kind, partyId, tenantRole), null);
+
     private static async Task AssertUnavailableBasisAsync(string path, ApproverPolicySource configured,
         Hexalith.Agents.Contracts.Security.DependencyNotAvailable? dependency)
     {
