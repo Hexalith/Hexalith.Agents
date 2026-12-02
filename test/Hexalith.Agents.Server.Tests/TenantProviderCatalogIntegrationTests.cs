@@ -82,6 +82,7 @@ public sealed class TenantProviderCatalogIntegrationTests
         access.ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true));
         IAgentAdministrationContextProvider context = Substitute.For<IAgentAdministrationContextProvider>();
+        context.GetQueryContext().Returns(new AgentAdministrationContext("tenant-a", "admin", false));
         var queryHandler = new ListProviderCatalogEntriesQueryHandler(_store, Options(), access, context, gateway);
         QueryEnvelope query = new("tenant-a", ProviderCatalogReadModelAddresses.Domain, entryId,
             ListProviderCatalogEntriesQuery.QueryType,

@@ -48,7 +48,7 @@ public sealed class AgentSetupQueryHandlerTests
     {
         _tenantAccess.ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true));
-        _context.GetContext().Returns(new AgentAdministrationContext(TenantId, UserId, false));
+        _context.GetQueryContext().Returns(new AgentAdministrationContext(TenantId, UserId, false));
         _context.GetContextAsync(false, Arg.Any<CancellationToken>())
             .Returns(new AgentAdministrationContext(TenantId, "stable-actor", true));
     }
@@ -102,7 +102,7 @@ public sealed class AgentSetupQueryHandlerTests
             case "missing-actor": actor = actor with { ActorUserId = " " }; break;
         }
 
-        _context.GetContext().Returns(identity);
+        _context.GetQueryContext().Returns(identity);
         _context.GetContextAsync(false, Arg.Any<CancellationToken>()).Returns(actor);
         IAgentAdministrationContextProvider? provider = evidence switch
         {
@@ -195,7 +195,7 @@ public sealed class AgentSetupQueryHandlerTests
         var error = new InvalidOperationException("private-authority-details");
         if (boundary == "identity")
         {
-            _context.GetContext().Returns<AgentAdministrationContext>(_ => throw error);
+            _context.GetQueryContext().Returns<AgentAdministrationContext>(_ => throw error);
         }
         else
         {

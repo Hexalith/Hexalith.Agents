@@ -243,6 +243,7 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         DateTimeOffset deadline = _clock.Now.AddSeconds(30);
         var bound = new AgentAuthorityValidity(_clock, _clock.Now, deadline);
         _context.GetContext().Returns(new AgentAdministrationContext(TenantId, "subject", false));
+        _context.GetQueryContext().Returns(new AgentAdministrationContext(TenantId, "subject", false));
         _context.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(call => new AgentAdministrationContext(
             call.Arg<bool>() ? "system" : TenantId, "stable-actor", !call.Arg<bool>(), call.Arg<bool>()) { Authority = bound });
         _access.ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())

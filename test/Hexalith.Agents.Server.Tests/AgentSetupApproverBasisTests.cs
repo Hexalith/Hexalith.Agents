@@ -101,7 +101,7 @@ public sealed class AgentSetupApproverBasisTests
                 ApproverPolicyDisclosure = policy.DisclosureCategory,
             }, "etag"));
         var context = Substitute.For<IAgentAdministrationContextProvider>();
-        context.GetContext().Returns(new AgentAdministrationContext(tenant, "subject", false));
+        context.GetQueryContext().Returns(new AgentAdministrationContext(tenant, "subject", false));
         context.GetContextAsync(false, Arg.Any<CancellationToken>())
             .Returns(new AgentAdministrationContext(tenant, "stable-actor", true));
         var options = Options.Create(new AgentSetupReadModelOptions());

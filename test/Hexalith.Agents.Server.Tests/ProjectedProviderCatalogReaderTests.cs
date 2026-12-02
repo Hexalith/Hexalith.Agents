@@ -118,6 +118,53 @@ public sealed class ProjectedProviderCatalogReaderTests
         gateway.ReceivedCalls().ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("tenant-b", "tenant-b")]
+    [InlineData("system", "tenant-b")]
+    [InlineData("tenant-b", "system")]
+    [InlineData("", "")]
+    public async Task A_misrouted_platform_projection_cannot_supply_a_selection_verdict(string modelTenant, string modelCatalog)
+    {
+        const string tenantId = "tenant-a";
+        const string providerId = "openai";
+        const string modelId = "gpt-x";
+        const string storeName = "statestore";
+        string entryId = ProviderCatalogIdentity.EntryId(providerId, modelId);
+        var store = new FakeReadModelStore();
+        store.Seed(storeName, ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId), new ProviderCatalogReadModel
+        {
+            TenantId = modelTenant,
+            CatalogId = modelCatalog,
+            Entries = [new ProviderCatalogEntryView(providerId, modelId, "Foreign label", ProviderModelStatus.Enabled,
+                true, 128_000, 16_000, new ProviderModelTimeoutPolicy(30_000, 1),
+                ProviderModelCapabilityFlags.Streaming, ProviderConfigurationState.Configured, "foreign-ref",
+                true, 1, new ProviderModelPricing("USD", 0.001m, 0.002m, 1), null)],
+            StreamSequences = new Dictionary<string, long>(StringComparer.Ordinal) { [entryId] = 1 },
+        });
+        var tenant = new TenantProviderEnablementReadModel { LastSequenceNumber = 1 };
+        tenant.State.Apply(new TenantProviderModelEnablementSet(tenantId, providerId, modelId, true, 1, "operator", null));
+        store.Seed(storeName, TenantProviderEnablementReadModelAddresses.Detail(tenantId), tenant);
+        IAgentAdministrationContextProvider context = Substitute.For<IAgentAdministrationContextProvider>();
+        context.GetContextAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new AgentAdministrationContext(tenantId, "admin", IsAgentsAdmin: true));
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        gateway.ReadStreamAsync(Arg.Any<StreamReadRequest>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            StreamReadRequest request = call.Arg<StreamReadRequest>();
+            return new StreamReadPage(request.Tenant, request.Domain, request.AggregateId, [],
+                new StreamReadMetadata(0, null, null, 1, 0, false, null));
+        });
+        var reader = new ProjectedProviderCatalogReader(store,
+            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = storeName }), context, gateway);
+
+        ProviderCatalogEntryReadResult result = await reader.GetEntryAsync(tenantId, providerId, modelId, CancellationToken.None);
+
+        result.Status.ShouldBe(ProviderCatalogInspectionStatus.Unavailable);
+        result.Entry.ShouldBeNull();
+        store.GetCount.ShouldBe(1);
+        gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task Unprojected_tenant_enablement_remains_unavailable_before_hidden_key_check()
     {

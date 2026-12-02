@@ -928,6 +928,64 @@ public sealed class EventStoreProviderCatalogOperationsTests
         _store.GetCount.ShouldBe(priorGets);
     }
 
+    [Theory]
+    [InlineData("platform-list", "other-tenant", "other-tenant")]
+    [InlineData("platform-detail", "system", "other-catalog")]
+    [InlineData("tenant-list", "other-tenant", "system")]
+    [InlineData("tenant-detail", "", "")]
+    [InlineData("enablement-read", "other-tenant", "other-tenant")]
+    [InlineData("enablement-write", "other-tenant", "other-tenant")]
+    public async Task Misrouted_platform_projection_cannot_render_or_supply_tenant_enablement_terms(
+        string operation, string modelTenant, string modelCatalog)
+    {
+        SeedProjectedEntry(1);
+        string key = ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId);
+        ProviderCatalogReadModel platform = _store.Snapshot<ProviderCatalogReadModel>(StoreName, key).ShouldNotBeNull();
+        platform.TenantId = modelTenant;
+        platform.CatalogId = modelCatalog;
+        platform.ProjectionVersion = "foreign-projection";
+        platform.StreamCommandMessageIds[ProviderCatalogIdentity.EntryId("openai", "gpt-4o")] = ["foreign-command"];
+        _store.Seed(StoreName, key, platform);
+        var tenant = new TenantProviderEnablementReadModel { ProjectionVersion = "2", LastSequenceNumber = 2 };
+        tenant.State.Apply(new TenantProviderModelEnablementSet(TenantId, "openai", "gpt-4o", true, 2, "operator", null));
+        _store.Seed(StoreName, TenantProviderEnablementReadModelAddresses.Detail(TenantId), tenant);
+        IProviderCatalogOperations operations = Operations();
+
+        if (operation is "platform-list" or "platform-detail")
+        {
+            AgentOperationResult<ProviderCatalogInspectionResult> result = operation == "platform-list"
+                ? await operations.ListEntriesAsync(includeDisabled: false)
+                : await operations.GetEntryAsync("openai", "gpt-4o");
+            JsonSerializer.Serialize(result.Value.ShouldNotBeNull()).ShouldBe(
+                JsonSerializer.Serialize(ProviderCatalogInspectionResult.Unavailable()));
+        }
+        else if (operation is "tenant-list" or "tenant-detail")
+        {
+            AgentOperationResult<TenantProviderCatalogInspectionResult> result = operation == "tenant-list"
+                ? await operations.ListTenantEntriesAsync()
+                : await operations.GetTenantEntryAsync("openai", "gpt-4o");
+            JsonSerializer.Serialize(result.Value.ShouldNotBeNull()).ShouldBe(JsonSerializer.Serialize(
+                new TenantProviderCatalogInspectionResult(ProviderCatalogInspectionStatus.Unavailable, [])));
+        }
+        else if (operation == "enablement-read")
+        {
+            TenantProviderEnablementInspectionResult enablement = (await operations
+                .GetTenantEnablementAsync(TenantId, "openai", "gpt-4o")).Value.ShouldNotBeNull();
+            enablement.ShouldBe(new TenantProviderEnablementInspectionResult(ProviderCatalogInspectionStatus.Unavailable, null, null));
+        }
+        else
+        {
+            AgentOperationResult<ProviderCatalogCommandAcceptance> write = await operations.SetTenantEnablementAsync(
+                new SetTenantProviderModelEnablement(TenantId, "openai", "gpt-4o", true, 2, null));
+            write.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.Unavailable);
+            write.Value.ShouldBeNull();
+        }
+
+        _store.GetCount.ShouldBe(operation == "enablement-read" ? 2 : 1);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+        _submitted.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task Tenant_disable_dispatches_even_when_platform_terms_are_absent()
     {

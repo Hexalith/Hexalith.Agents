@@ -145,9 +145,9 @@ public abstract class AgentSetupQueryHandlerBase(
         TenantAccessReadResult access;
         try
         {
-            // Query UserId is the authenticated token subject; current authority may resolve it to a different
-            // stable Parties actor. Bind the subject and both tenant scopes before disclosing setup details.
-            AgentAdministrationContext identity = contextProvider.GetContext();
+            // Bind the originating subject and tenant before reading current authority. The transport workload
+            // is not the caller, and the subject may differ from the stable actor ID resolved by Parties.
+            AgentAdministrationContext identity = contextProvider.GetQueryContext();
             cancellationToken.ThrowIfCancellationRequested();
             if (!string.Equals(identity.ActorUserId, query.UserId, StringComparison.Ordinal)
                 || !string.Equals(identity.TenantId, query.TenantId, StringComparison.Ordinal))

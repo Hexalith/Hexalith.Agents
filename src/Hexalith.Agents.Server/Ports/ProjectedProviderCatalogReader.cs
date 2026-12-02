@@ -84,6 +84,11 @@ public sealed class ProjectedProviderCatalogReader(
                 .ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
             context.Authority?.ThrowIfNotCurrent();
+            if (entry.Value?.IsPlatformScoped() == false)
+            {
+                return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Unavailable, null);
+            }
+
             tenant = await _readModelStore.GetAsync<TenantProviderEnablementReadModel>(
                 _options.Value.StateStoreName,
                 TenantProviderEnablementReadModelAddresses.Detail(tenantId), ct).ConfigureAwait(false);

@@ -234,6 +234,12 @@ public sealed class EventStoreProviderCatalogOperations(
             }
 
             ProviderCatalogReadModel? platform = await ReadPlatformModelAsync(cancellationToken, context.Authority).ConfigureAwait(false);
+            if (platform?.IsPlatformScoped() == false)
+            {
+                return AgentOperationResult<TenantProviderEnablementInspectionResult>.Succeeded(
+                    new(ProviderCatalogInspectionStatus.Unavailable, null, null), correlationId: correlationId);
+            }
+
             TenantProviderEntryState? entry = null;
             bool found = read.Value?.State.Entries.TryGetValue(
                 ProviderCatalogState.EntryKey(providerId, modelId), out entry) == true;
@@ -340,6 +346,11 @@ public sealed class EventStoreProviderCatalogOperations(
         try
         {
             ProviderCatalogReadModel? platform = await ReadPlatformModelAsync(cancellationToken, context.Authority).ConfigureAwait(false);
+            if (platform?.IsPlatformScoped() == false)
+            {
+                return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.Unavailable);
+            }
+
             ProviderCatalogEntryView? entry = platform?.Entries.FirstOrDefault(item =>
                 item.ProviderId == command.ProviderId && item.ModelId == command.ModelId);
             if (entry is null)
@@ -593,14 +604,16 @@ public sealed class EventStoreProviderCatalogOperations(
 
         try
         {
-            ReadModelEntry<ProviderCatalogReadModel> entry = await _readModelStore.GetAsync<ProviderCatalogReadModel>(
-                _options.Value.StateStoreName, ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId),
-                cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            context.Authority?.ThrowIfNotCurrent();
-            bool knownHeadsCurrent = await ProviderCatalogReadFreshness.IsPlatformCurrentAsync(_gateway, entry.Value,
+            ProviderCatalogReadModel? platform = await ReadPlatformModelAsync(cancellationToken, context.Authority).ConfigureAwait(false);
+            if (platform?.IsPlatformScoped() == false)
+            {
+                return AgentOperationResult<ProviderCatalogInspectionResult>.Succeeded(
+                    ProviderCatalogInspectionResult.Unavailable(), correlationId: correlationId);
+            }
+
+            bool knownHeadsCurrent = await ProviderCatalogReadFreshness.IsPlatformCurrentAsync(_gateway, platform,
                 providerId, modelId, cancellationToken, context.Authority).ConfigureAwait(false);
-            ProviderCatalogInspectionResult result = create(entry.Value, ProviderCatalogIdentity.PlatformTenantId);
+            ProviderCatalogInspectionResult result = create(platform, ProviderCatalogIdentity.PlatformTenantId);
             if (!knownHeadsCurrent || providerId is null)
             {
                 // A list cannot claim a complete inventory from checks of its projected stream names alone.
@@ -734,11 +747,13 @@ public sealed class EventStoreProviderCatalogOperations(
 
         try
         {
-            ReadModelEntry<ProviderCatalogReadModel> platform = await _readModelStore.GetAsync<ProviderCatalogReadModel>(
-                _options.Value.StateStoreName,
-                ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId), ct).ConfigureAwait(false);
-            ct.ThrowIfCancellationRequested();
-            context.Authority?.ThrowIfNotCurrent();
+            ProviderCatalogReadModel? platform = await ReadPlatformModelAsync(ct, context.Authority).ConfigureAwait(false);
+            if (platform?.IsPlatformScoped() == false)
+            {
+                return AgentOperationResult<TenantProviderCatalogInspectionResult>.Succeeded(
+                    new(ProviderCatalogInspectionStatus.Unavailable, []), correlationId: correlationId);
+            }
+
             ReadModelEntry<TenantProviderEnablementReadModel> tenant = await _readModelStore.GetAsync<TenantProviderEnablementReadModel>(
                 _options.Value.StateStoreName,
                 TenantProviderEnablementReadModelAddresses.Detail(context.TenantId), ct).ConfigureAwait(false);
@@ -751,12 +766,12 @@ public sealed class EventStoreProviderCatalogOperations(
             }
 
             if (!await ProviderCatalogReadFreshness.IsTenantCurrentAsync(_gateway,
-                context.TenantId, platform.Value, tenant.Value,
+                context.TenantId, platform, tenant.Value,
                 providerId, modelId, ct, context.Authority).ConfigureAwait(false))
             {
                 DateTimeOffset evaluatedAt = _clock.GetUtcNow();
                 context.Authority?.ThrowIfNotCurrent(evaluatedAt);
-                TenantProviderCatalogInspectionResult pending = create(platform.Value, tenant.Value, evaluatedAt) with
+                TenantProviderCatalogInspectionResult pending = create(platform, tenant.Value, evaluatedAt) with
                 {
                     Status = ProviderCatalogInspectionStatus.Success,
                     Entries = [],
@@ -771,7 +786,7 @@ public sealed class EventStoreProviderCatalogOperations(
             // Freshness confirmed that a missing tenant read model has no enablement stream.
             DateTimeOffset completedAt = _clock.GetUtcNow();
             context.Authority?.ThrowIfNotCurrent(completedAt);
-            TenantProviderCatalogInspectionResult result = create(platform.Value, tenant.Value ?? new TenantProviderEnablementReadModel(), completedAt);
+            TenantProviderCatalogInspectionResult result = create(platform, tenant.Value ?? new TenantProviderEnablementReadModel(), completedAt);
             context.Authority?.ThrowIfNotCurrent();
             return AgentOperationResult<TenantProviderCatalogInspectionResult>.Succeeded(result, correlationId: correlationId);
         }

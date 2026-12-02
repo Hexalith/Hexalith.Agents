@@ -48,9 +48,9 @@ public sealed class ProviderCatalogQueryTests
 
     public ProviderCatalogQueryTests()
     {
-        _contextProvider.GetContext().Returns(new AgentAdministrationContext(
+        _contextProvider.GetQueryContext().Returns(new AgentAdministrationContext(
             TenantId, UserId, IsAgentsAdmin: false, IsPlatformOperator: true));
-        _contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _contextProvider.GetContext());
+        _contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _contextProvider.GetQueryContext());
         _tenantAccess
             .ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true));
@@ -117,6 +117,44 @@ public sealed class ProviderCatalogQueryTests
     }
 
     [Theory]
+    [InlineData(true, true, "other-tenant", "other-tenant")]
+    [InlineData(true, false, "system", "other-catalog")]
+    [InlineData(false, true, "other-tenant", "system")]
+    [InlineData(false, false, "", "")]
+    public async Task Platform_projection_must_match_its_scope_before_query_inspection(
+        bool platform, bool detail, string modelTenant, string modelCatalog)
+    {
+        Seed();
+        string key = ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId);
+        ProviderCatalogReadModel foreign = _store.Snapshot<ProviderCatalogReadModel>(StoreName, key).ShouldNotBeNull();
+        foreign.TenantId = modelTenant;
+        foreign.CatalogId = modelCatalog;
+        foreign.ProjectionVersion = "foreign-projection";
+        foreign.StreamCommandMessageIds[ProviderCatalogIdentity.EntryId("openai", "gpt-4o")] = ["foreign-command"];
+        _store.Seed(StoreName, key, foreign);
+        var tenant = new TenantProviderEnablementReadModel { LastSequenceNumber = 1 };
+        tenant.State.Apply(new TenantProviderModelEnablementSet(TenantId, "openai", "gpt-4o", true, 1, UserId, null));
+        _store.Seed(StoreName, TenantProviderEnablementReadModelAddresses.Detail(TenantId), tenant);
+        string target = platform ? ProviderCatalogIdentity.PlatformTenantId : TenantId;
+        ProviderCatalogQueryHandlerBase handler = detail ? GetHandler() : ListHandler();
+        QueryEnvelope query = detail
+            ? Query(handler.QueryType, new GetProviderCatalogEntryQuery("openai", "gpt-4o"), target, platform)
+            : Query(handler.QueryType, new ListProviderCatalogEntriesQuery(false), target, platform);
+
+        ProviderCatalogInspectionResult result = await ExecuteAsync(handler, query);
+
+        result.Status.ShouldBe(ProviderCatalogInspectionStatus.Unavailable);
+        result.Entries.ShouldBeEmpty();
+        result.ProjectionVersion.ShouldBeNull();
+        result.ProjectedAt.ShouldBeNull();
+        result.ProjectedCommandMessageIds.ShouldBeNull();
+        result.Freshness.ShouldBe(AgentSetupFreshness.Unknown);
+        result.TruthState.ShouldBe(AgentSetupTruthState.Unknown);
+        _store.GetCount.ShouldBe(1);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task UnavailableDependencyOverridesTenantGrant(bool detail)
@@ -151,7 +189,7 @@ public sealed class ProviderCatalogQueryTests
         var error = new InvalidOperationException("private-catalog-authority-details");
         if (boundary == "platform-identity")
         {
-            _contextProvider.GetContext().Returns<AgentAdministrationContext>(_ => throw error);
+            _contextProvider.GetQueryContext().Returns<AgentAdministrationContext>(_ => throw error);
         }
         else if (boundary == "platform-current")
         {
@@ -192,7 +230,7 @@ public sealed class ProviderCatalogQueryTests
         Seed();
         if (scenario == "wrong-subject")
         {
-            _contextProvider.GetContext().Returns(new AgentAdministrationContext(TenantId, "other-subject", IsAgentsAdmin: false));
+            _contextProvider.GetQueryContext().Returns(new AgentAdministrationContext(TenantId, "other-subject", IsAgentsAdmin: false));
         }
 
         ProviderCatalogQueryHandlerBase handler = detail ? GetHandler() : ListHandler();
@@ -598,9 +636,9 @@ public sealed class ProviderCatalogQueryTests
     public async Task Infrastructure_global_administrator_without_platform_role_cannot_read_platform_configuration()
     {
         Seed();
-        _contextProvider.GetContext().Returns(new AgentAdministrationContext(
+        _contextProvider.GetQueryContext().Returns(new AgentAdministrationContext(
             TenantId, UserId, IsAgentsAdmin: false, IsPlatformOperator: false));
-        _contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _contextProvider.GetContext());
+        _contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _contextProvider.GetQueryContext());
 
         ProviderCatalogInspectionResult denied = await ExecuteAsync(
             GetHandler(), Query(GetProviderCatalogEntryQuery.QueryType,
@@ -619,9 +657,9 @@ public sealed class ProviderCatalogQueryTests
         Seed();
         if (scenario == "other-user")
         {
-            _contextProvider.GetContext().Returns(new AgentAdministrationContext(
+            _contextProvider.GetQueryContext().Returns(new AgentAdministrationContext(
                 TenantId, "another-operator", IsAgentsAdmin: false, IsPlatformOperator: true));
-            _contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _contextProvider.GetContext());
+            _contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _contextProvider.GetQueryContext());
         }
 
         QueryResult wire = await GetHandler().ExecuteAsync(Query(GetProviderCatalogEntryQuery.QueryType,
@@ -642,7 +680,7 @@ public sealed class ProviderCatalogQueryTests
     {
         // The elevated context carries the Parties stable actor id; the query user is the token subject.
         Seed();
-        _contextProvider.GetContext().Returns(new AgentAdministrationContext(TenantId, subject, IsAgentsAdmin: false));
+        _contextProvider.GetQueryContext().Returns(new AgentAdministrationContext(TenantId, subject, IsAgentsAdmin: false));
         _contextProvider.GetContextAsync(true, Arg.Any<CancellationToken>()).Returns(
             new AgentAdministrationContext("system", elevatedActor, IsAgentsAdmin: false, IsPlatformOperator: true));
 

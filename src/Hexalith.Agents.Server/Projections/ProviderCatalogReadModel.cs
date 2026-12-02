@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 
 using Hexalith.Agents.Contracts.ProviderCatalog;
+using Hexalith.Agents.ProviderCatalog;
 
 using Hexalith.EventStore.Client.Projections;
 
@@ -42,4 +43,9 @@ public sealed class ProviderCatalogReadModel : IReadModelFreshness
 
     /// <inheritdoc />
     public string? ProjectionVersion { get; set; }
+
+    /// <summary>Checks the persisted platform scope independently of the read-model key that returned it.</summary>
+    internal bool IsPlatformScoped()
+        => string.Equals(TenantId, ProviderCatalogIdentity.PlatformTenantId, StringComparison.Ordinal)
+            && string.Equals(CatalogId, ProviderCatalogIdentity.PlatformTenantId, StringComparison.Ordinal);
 }

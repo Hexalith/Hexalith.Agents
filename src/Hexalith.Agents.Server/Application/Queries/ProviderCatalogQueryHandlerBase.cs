@@ -82,6 +82,11 @@ public abstract class ProviderCatalogQueryHandlerBase(
                 .ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             authority?.ThrowIfNotCurrent();
+            if (entry.Value?.IsPlatformScoped() == false)
+            {
+                return QueryResult.FromPayload(ToElement(ProviderCatalogInspectionResult.Unavailable()));
+            }
+
             TenantProviderEnablementReadModel? tenant = null;
             if (!platformQuery)
             {
@@ -204,23 +209,25 @@ public abstract class ProviderCatalogQueryHandlerBase(
     {
         try
         {
+            if (platformQuery && !query.IsGlobalAdmin)
+            {
+                return (false, null);
+            }
+
+            // Bind the query to the originating caller before looking up current tenant or platform authority.
+            // The token subject may differ from the stable actor ID resolved by Parties.
+            AgentAdministrationContext identity = _contextProvider.GetQueryContext();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!string.Equals(identity.ActorUserId, query.UserId, StringComparison.Ordinal)
+                || (!platformQuery && !string.Equals(identity.TenantId, query.TenantId, StringComparison.Ordinal)))
+            {
+                return (false, null);
+            }
+
             if (platformQuery)
             {
-                if (!query.IsGlobalAdmin)
-                {
-                    return (false, null);
-                }
-
                 // EventStore's GlobalAdministrator flag is infrastructure authority, not Agents.PlatformOperator.
-                // The latter must be independently proven by the authenticated host principal. The query user is the
-                // token subject; the elevated context carries the Parties stable actor id, which may differ from it.
-                string subject = _contextProvider.GetContext().ActorUserId;
-                cancellationToken.ThrowIfCancellationRequested();
-                if (string.IsNullOrWhiteSpace(subject) || !string.Equals(subject, query.UserId, StringComparison.Ordinal))
-                {
-                    return (false, null);
-                }
-
+                // The latter must be independently proven from current global-administrator evidence.
                 AgentAdministrationContext actor = await _contextProvider.GetContextAsync(true, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 return (actor.IsPlatformOperator && actor.HasCurrentAuthority

@@ -74,7 +74,7 @@ public sealed class SetupReadCancellationAdmissionTests
     {
         using var cancellation = new CancellationTokenSource();
         Configure("none", cancellation);
-        _context.GetContext().Returns(_ =>
+        _context.GetQueryContext().Returns(_ =>
         {
             cancellation.Cancel();
             return new AgentAdministrationContext(TenantId, "subject", false);
@@ -320,7 +320,7 @@ public sealed class SetupReadCancellationAdmissionTests
                 return new TenantAccessReadResult(boundary == "denied-authority"
                     ? AgentInteractionGateOutcome.Unauthorized : AgentInteractionGateOutcome.Satisfied, true);
             });
-        _context.GetContext().Returns(new AgentAdministrationContext(TenantId, "subject", false));
+        _context.GetQueryContext().Returns(new AgentAdministrationContext(TenantId, "subject", false));
         _context.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ =>
         {
             if (boundary is "authority" or "denied-authority")
