@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 
 using Hexalith.Agents.Client;
@@ -20,9 +19,12 @@ using Hexalith.EventStore.Contracts.Projections;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Primitives;
 
 using NSubstitute;
 
@@ -34,6 +36,9 @@ namespace Hexalith.Agents.Server.Tests;
 public sealed class ProviderCatalogMigrationTests
 {
     private const string StoreName = "statestore";
+    private const string MigrationCorrelationId = "01ARZ3NDEKTSV4RRFFQ69G5FAW";
+    private const string SubsequentMigrationCorrelationId = "01ARZ3NDEKTSV4RRFFQ69G5FAZ";
+    private const string UnusedIdempotencyKey = "01ARZ3NDEKTSV4RRFFQ69G5FAY";
     private readonly FakeReadModelStore _store = new();
     private readonly List<AgentCommandIntent> _sent = [];
     private readonly Dictionary<string, long> _legacyHeads = new(StringComparer.Ordinal);
@@ -530,48 +535,125 @@ public sealed class ProviderCatalogMigrationTests
         _sent.ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task Platform_operator_can_invoke_migration_through_the_operations_route()
+    [Theory]
+    [InlineData("/api/agents/operations", null)]
+    [InlineData("/api/agents/operations", MigrationCorrelationId)]
+    [InlineData("/api/v1/agents/operations", MigrationCorrelationId)]
+    public async Task MigrationRouteCorrelatesAllDispatchedCommandsWithoutChangingTheirIdentities(string prefix, string? correlation)
     {
-        SeedLegacy("tenant-a", Entry());
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
-        builder.Services.AddSingleton<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>(Substitute.For<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>());
-        builder.WebHost.UseTestServer();
-        builder.Services.AddSingleton(Service());
-        builder.Services.AddSingleton(AgentsClient.Unavailable());
-        await using WebApplication app = builder.Build();
-        app.MapAgentsOperationEndpoints();
+        SeedLegacy("tenant-a", Entry() with { Status = ProviderModelStatus.Disabled, IsSelectableForNewActiveUse = false });
+        SeedLegacy("tenant-b", Entry());
+        SeedLegacy("tenant-c", Entry());
+        await using WebApplication app = BuildMigrationApp(Service());
         await app.StartAsync();
 
-        using var response = await app.GetTestClient().PostAsJsonAsync(
-            "/api/agents/operations/providers/migration",
-            new ProviderCatalogMigrationRequest(["tenant-a"]));
-        response.StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
-        ProviderCatalogMigrationResult result = (await response.Content.ReadFromJsonAsync<ProviderCatalogMigrationResult>()).ShouldNotBeNull();
-        result.Status.ShouldBe("ProjectionConfirmed");
-        _sent.Count.ShouldBe(2);
+        TestServer server = app.GetTestServer();
+        string? subsequentCorrelation = correlation is null ? null : SubsequentMigrationCorrelationId;
+        (int firstStatus, ProviderCatalogMigrationResult first) = await SendMigrationRequestAsync(
+            server, prefix, ["tenant-a"], correlation);
+        (int secondStatus, ProviderCatalogMigrationResult second) = await SendMigrationRequestAsync(
+            server, prefix, ["tenant-b", "tenant-c"], subsequentCorrelation);
+        firstStatus.ShouldBe(StatusCodes.Status200OK);
+        secondStatus.ShouldBe(StatusCodes.Status200OK);
+        first.ShouldBe(new ProviderCatalogMigrationResult("ProjectionConfirmed", 1, 1));
+        second.ShouldBe(new ProviderCatalogMigrationResult("ProjectionConfirmed", 1, 2));
+
+        _sent.Select(command => command.CommandType).ShouldBe(
+            [nameof(CreateProviderModelEntry), nameof(SetTenantProviderModelEnablement),
+            nameof(EnableProviderModelEntry), nameof(SetTenantProviderModelEnablement), nameof(SetTenantProviderModelEnablement)]);
+        _sent.Select(command => command.MessageId).Distinct(StringComparer.Ordinal).Count().ShouldBe(5);
+        Assert.All(_sent, command =>
+        {
+            command.MessageId.ShouldNotBe(MigrationCorrelationId);
+            command.MessageId.ShouldNotBe(SubsequentMigrationCorrelationId);
+            command.MessageId.ShouldNotBe(UnusedIdempotencyKey);
+            NUlid.Ulid.TryParse(command.MessageId, out _).ShouldBeTrue();
+        });
+        if (correlation is null)
+        {
+            _sent.Select(command => command.CorrelationId).Distinct(StringComparer.Ordinal).Count().ShouldBe(5);
+            Assert.All(_sent, command => NUlid.Ulid.TryParse(command.CorrelationId, out _).ShouldBeTrue());
+        }
+        else
+        {
+            _sent.Take(2).ShouldAllBe(command => command.CorrelationId == correlation);
+            _sent.Skip(2).ShouldAllBe(command => command.CorrelationId == subsequentCorrelation);
+        }
+
+        ProviderCatalogReadModel platform = _store.Snapshot<ProviderCatalogReadModel>(StoreName,
+            ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId)).ShouldNotBeNull();
+        platform.Entries.ShouldHaveSingleItem().Status.ShouldBe(ProviderModelStatus.Enabled);
+        foreach (string tenantId in new[] { "tenant-a", "tenant-b", "tenant-c" })
+        {
+            _store.Snapshot<TenantProviderEnablementReadModel>(StoreName,
+                TenantProviderEnablementReadModelAddresses.Detail(tenantId)).ShouldNotBeNull()
+                .State.Entries.ShouldHaveSingleItem().Value.Enabled.ShouldBe(tenantId != "tenant-a");
+        }
     }
 
-    [Fact]
-    public async Task Migration_route_rejects_a_caller_without_platform_operator_authority()
+    [Theory]
+    [InlineData("/api/agents/operations", "", true, StatusCodes.Status400BadRequest, "ValidationFailed")]
+    [InlineData("/api/agents/operations", "," + MigrationCorrelationId, true, StatusCodes.Status400BadRequest, "ValidationFailed")]
+    [InlineData("/api/v1/agents/operations", MigrationCorrelationId + ",", true, StatusCodes.Status400BadRequest, "ValidationFailed")]
+    [InlineData("/api/v1/agents/operations", "01arz3ndektsv4rrffq69g5faw", true, StatusCodes.Status400BadRequest, "ValidationFailed")]
+    [InlineData("/api/agents/operations", null, false, StatusCodes.Status403Forbidden, "NotAuthorized")]
+    [InlineData("/api/v1/agents/operations", "malformed", false, StatusCodes.Status403Forbidden, "NotAuthorized")]
+    public async Task MigrationRouteRefusalsCheckAuthorityBeforeCorrelationAndDoNotReadOrDispatch(
+        string prefix, string? correlation, bool isPlatformOperator, int expectedHttpStatus, string expectedStatus)
     {
-        SeedLegacy("tenant-a", Entry());
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
-        builder.Services.AddSingleton<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>(Substitute.For<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>());
-        builder.WebHost.UseTestServer();
-        builder.Services.AddSingleton(Service(isPlatformOperator: false));
-        builder.Services.AddSingleton(AgentsClient.Unavailable());
-        await using WebApplication app = builder.Build();
-        app.MapAgentsOperationEndpoints();
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        IAgentCommandDispatcher dispatcher = Substitute.For<IAgentCommandDispatcher>();
+        await using WebApplication app = BuildMigrationApp(Service(isPlatformOperator,
+            readModels: store, gatewayOverride: gateway, dispatcherOverride: dispatcher));
         await app.StartAsync();
 
-        using var response = await app.GetTestClient().PostAsJsonAsync(
-            "/api/agents/operations/providers/migration",
-            new ProviderCatalogMigrationRequest(["tenant-a"]));
-        response.StatusCode.ShouldBe(System.Net.HttpStatusCode.Forbidden);
-        ProviderCatalogMigrationResult result = (await response.Content.ReadFromJsonAsync<ProviderCatalogMigrationResult>()).ShouldNotBeNull();
-        result.Status.ShouldBe("NotAuthorized");
-        _sent.ShouldBeEmpty();
+        (int statusCode, ProviderCatalogMigrationResult result) = await SendMigrationRequestAsync(
+            app.GetTestServer(), prefix, ["tenant-a"], correlation);
+        statusCode.ShouldBe(expectedHttpStatus);
+        result.ShouldBe(new ProviderCatalogMigrationResult(expectedStatus, 0, 0));
+        store.ReceivedCalls().ShouldBeEmpty();
+        gateway.ReceivedCalls().ShouldBeEmpty();
+        dispatcher.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    private static WebApplication BuildMigrationApp(ProviderCatalogMigrationService migration)
+    {
+        WebApplicationBuilder builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton(Substitute.For<IAgentDependencyAvailability>());
+        builder.Services.AddSingleton(migration);
+        builder.Services.AddSingleton(AgentsClient.Unavailable());
+        WebApplication app = builder.Build();
+        app.MapAgentsOperationEndpoints();
+        return app;
+    }
+
+    private static async Task<(int StatusCode, ProviderCatalogMigrationResult Result)> SendMigrationRequestAsync(
+        TestServer server, string prefix, IReadOnlyCollection<string> legacyTenantIds, string? correlation)
+    {
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        byte[] body = JsonSerializer.SerializeToUtf8Bytes(new ProviderCatalogMigrationRequest(legacyTenantIds), json);
+        IHttpRequestBodyDetectionFeature bodyDetection = Substitute.For<IHttpRequestBodyDetectionFeature>();
+        bodyDetection.CanHaveBody.Returns(true);
+        using var requestBody = new MemoryStream(body);
+        HttpContext response = await server.SendAsync(context =>
+        {
+            context.Request.Method = HttpMethods.Post;
+            context.Request.Path = prefix + "/providers/migration";
+            context.Request.ContentType = "application/json";
+            context.Request.ContentLength = body.Length;
+            context.Request.Body = requestBody;
+            context.Features.Set(bodyDetection);
+            context.Request.Headers["Idempotency-Key"] = UnusedIdempotencyKey;
+            if (correlation is not null)
+            {
+                context.Request.Headers["X-Correlation-ID"] = new StringValues(correlation.Split(','));
+            }
+        }).ConfigureAwait(true);
+        using Stream responseBody = response.Response.Body;
+        var result = await JsonSerializer.DeserializeAsync<ProviderCatalogMigrationResult>(responseBody, json).ConfigureAwait(true);
+        return (response.Response.StatusCode, result.ShouldNotBeNull());
     }
 
     [Fact]

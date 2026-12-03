@@ -10,6 +10,7 @@ using Hexalith.Agents.Contracts.Agent;
 using Hexalith.Agents.Contracts.Agent.Commands;
 using Hexalith.Agents.Contracts.AgentInteraction;
 using Hexalith.Agents.Contracts.AgentInteraction.Commands;
+using Hexalith.Agents.Contracts.AgentInteraction.Queries;
 using Hexalith.Agents.Contracts.Operations;
 using Hexalith.Agents.Contracts.ProviderCatalog;
 using Hexalith.Agents.Contracts.ProviderCatalog.Commands;
@@ -72,13 +73,15 @@ public sealed class AgentsOperationEndpointsTests
             .Order(StringComparer.Ordinal)
             .ToArray();
         string[] legacy = Inventory(routes, "/api/agents/operations/");
-        legacy.ShouldNotBeEmpty();
+        legacy.Length.ShouldBe(55);
         Inventory(routes, "/api/v1/agents/operations/").ShouldBe(legacy);
 
+        var nullabilityContext = new NullabilityInfoContext();
         foreach (RouteEndpoint endpoint in routes)
         {
             endpoint.Metadata.GetMetadata<IAuthorizeData>()!.Policy.ShouldBe("operators");
             endpoint.Metadata.GetMetadata<string>().ShouldBe("shared-operation-convention");
+            AssertOptionalHeaderParameter(endpoint, "X-Correlation-ID", nullabilityContext);
         }
     }
 
@@ -1797,6 +1800,121 @@ public sealed class AgentsOperationEndpointsTests
             }
         }
     }
+
+    [Theory]
+    [InlineData("/api/agents/operations", null)]
+    [InlineData("/api/agents/operations", CorrelationId)]
+    [InlineData("/api/agents/operations", "")]
+    [InlineData("/api/agents/operations", "," + CorrelationId)]
+    [InlineData("/api/v1/agents/operations", null)]
+    [InlineData("/api/v1/agents/operations", CorrelationId)]
+    [InlineData("/api/v1/agents/operations", " ")]
+    [InlineData("/api/v1/agents/operations", CorrelationId + ",")]
+    public async Task OutOfScopeAdministrationEchoesOnlyCanonicalCorrelationWithoutEffects(string prefix, string? correlation)
+    {
+        IAgentAdministrationContextProvider context = Substitute.For<IAgentAdministrationContextProvider>();
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        IAgentCommandStatusReader status = Substitute.For<IAgentCommandStatusReader>();
+        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(context, store, gateway, TimeProvider.System, status));
+        await app.StartAsync().ConfigureAwait(true);
+        foreach (string route in new[]
+        {
+            "/party-link", "/party-link/replace", "/provider-selection", "/approver-policy",
+            "/content-safety-policy", "/launch-readiness", "/enable-production-like-generation",
+        })
+        {
+            string path = prefix + "/agents" + route;
+            (int statusCode, string body) = await SendRawServerRequestAsync(app.GetTestServer(),
+                HttpMethods.Post, path, queryString: null, "{}"u8.ToArray(), CorrelationOnlyTestHeaders(correlation)).ConfigureAwait(true);
+
+            statusCode.ShouldBe(StatusCodes.Status503ServiceUnavailable, path);
+            using JsonDocument document = JsonDocument.Parse(body);
+            AssertErrorCode(document, nameof(AgentOperationErrorCode.Unavailable), path);
+            ReadCorrelationId(document).ShouldBe(correlation == CorrelationId ? CorrelationId : null, path);
+        }
+
+        context.ReceivedCalls().ShouldBeEmpty();
+        store.ReceivedCalls().ShouldBeEmpty();
+        gateway.ReceivedCalls().ShouldBeEmpty();
+        status.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("/api/agents/operations", null)]
+    [InlineData("/api/agents/operations", CorrelationId)]
+    [InlineData("/api/agents/operations", "")]
+    [InlineData("/api/agents/operations", "," + CorrelationId)]
+    [InlineData("/api/v1/agents/operations", null)]
+    [InlineData("/api/v1/agents/operations", CorrelationId)]
+    [InlineData("/api/v1/agents/operations", " ")]
+    [InlineData("/api/v1/agents/operations", CorrelationId + ",")]
+    public async Task InteractionProposalStatusAndAuditRoutesForwardRawCorrelationOnly(string prefix, string? correlation)
+    {
+        IAgentsClient client = Substitute.For<IAgentsClient>();
+        IAgentInteractionOperations interactions = Substitute.For<IAgentInteractionOperations>();
+        IProposalWorkflowOperations proposals = Substitute.For<IProposalWorkflowOperations>();
+        IAgentStatusOperations status = Substitute.For<IAgentStatusOperations>();
+        IAgentAuditOperations audit = Substitute.For<IAgentAuditOperations>();
+        client.AgentInteractions.Returns(interactions);
+        client.ProposalWorkflow.Returns(proposals);
+        client.Status.Returns(status);
+        client.Audit.Returns(audit);
+        interactions.RequestAsync(default!, default, default).ReturnsForAnyArgs(
+            new ValueTask<AgentOperationResult<AgentCallRequestResult>>(AgentOperationResult<AgentCallRequestResult>.Unavailable()));
+        proposals.GetDetailAsync(default!, default, default).ReturnsForAnyArgs(
+            new ValueTask<AgentOperationResult<ProposalDetailResult>>(AgentOperationResult<ProposalDetailResult>.Unavailable()));
+        proposals.RejectAsync(default!, default, default).ReturnsForAnyArgs(
+            new ValueTask<AgentOperationResult<AgentProposalRejectionResult>>(
+                AgentOperationResult<AgentProposalRejectionResult>.Unavailable()));
+        status.GetAgentReadinessAsync(default!, default, default).ReturnsForAnyArgs(
+            new ValueTask<AgentOperationResult<AgentReadinessStatus>>(AgentOperationResult<AgentReadinessStatus>.Unavailable()));
+        audit.GetGateEvidenceAsync(default!, default, default).ReturnsForAnyArgs(
+            new ValueTask<AgentOperationResult<AgentInteractionGateEvidenceResult>>(
+                AgentOperationResult<AgentInteractionGateEvidenceResult>.Unavailable()));
+
+        await using WebApplication app = BuildHttpApp(client);
+        await app.StartAsync().ConfigureAwait(true);
+        byte[] requestBody = JsonSerializer.SerializeToUtf8Bytes(
+            new RequestAgentInteraction("hexa", "conversation-1", "party-1", "prompt", "retry", null));
+        byte[] rejectionBody = JsonSerializer.SerializeToUtf8Bytes(new RejectProposedAgentReply("interaction-1",
+            new AgentProposalRejectionResult(AgentProposalRejectionOutcome.Rejected, "proposal-1", "conversation-1",
+                "party-1", 1, ApproverPolicyValidationStatus.Valid, ApproverPolicyBasisDisclosure.OperatorOnly, null)));
+        (string Method, string Route, byte[]? Body, object Operations, string Operation)[] cases =
+        [
+            (HttpMethods.Post, "/interactions/", requestBody, interactions, nameof(IAgentInteractionOperations.RequestAsync)),
+            (HttpMethods.Get, "/proposals/interaction-1", null, proposals, nameof(IProposalWorkflowOperations.GetDetailAsync)),
+            (HttpMethods.Post, "/proposals/reject", rejectionBody, proposals, nameof(IProposalWorkflowOperations.RejectAsync)),
+            (HttpMethods.Get, "/status/agents/agent-1/readiness", null, status, nameof(IAgentStatusOperations.GetAgentReadinessAsync)),
+            (HttpMethods.Get, "/audit/interactions/interaction-1/gate", null, audit, nameof(IAgentAuditOperations.GetGateEvidenceAsync)),
+        ];
+        foreach (var (method, route, body, operations, operation) in cases)
+        {
+            operations.ClearReceivedCalls();
+            string path = prefix + route;
+            (int statusCode, _) = await SendRawServerRequestAsync(app.GetTestServer(), method, path,
+                queryString: null, body, CorrelationOnlyTestHeaders(correlation)).ConfigureAwait(true);
+
+            statusCode.ShouldBe(StatusCodes.Status503ServiceUnavailable, path);
+            var call = operations.ReceivedCalls().ShouldHaveSingleItem();
+            call.GetMethodInfo().Name.ShouldBe(operation, path);
+            AgentOperationOptions? forwarded = call.GetArguments().OfType<AgentOperationOptions>().SingleOrDefault();
+            if (correlation is null)
+            {
+                forwarded.ShouldBeNull(path);
+            }
+            else
+            {
+                forwarded.ShouldNotBeNull(path).CorrelationId.ShouldBe(correlation, path);
+                forwarded.IdempotencyKey.ShouldBeNull(path);
+            }
+        }
+    }
+
+    private static (string Name, StringValues Value)[] CorrelationOnlyTestHeaders(string? correlation)
+        => correlation is null
+            ? [("Idempotency-Key", new StringValues(MessageId))]
+            : [("Idempotency-Key", new StringValues(MessageId)), ("X-Correlation-ID", new StringValues(correlation.Split(',')))];
 
     private static void AssertOptionalHeaderParameter(
         RouteEndpoint endpoint,

@@ -1105,6 +1105,8 @@ The original entries above are retained as historical evidence. The following fi
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Bind and forward X-Correlation-ID on the remaining untouched AgentsOperationEndpoints routes (especially the 7 OutOfScope MapAgentAdministration POST routes).
   evidence: Pre-existing in untouched AgentsOperationEndpoints.cs:87-88, 210-223, 263-341 — the 7 out-of-scope MapAgentAdministration POST routes invoke EventStoreAgentAdministrationOperations.OutOfScope (which already validates and echoes canonical options?.CorrelationId at line 217) without binding/forwarding X-Correlation-ID; /providers/migration and the Unavailable* route groups also omit correlation header binding.
+  status: done 2026-12-03
+  resolution: `spec-deferred-operation-route-correlation-headers.md` — Both operation route families forward the raw optional correlation header on the remaining client routes. Deferred administration writes remain unavailable and echo only canonical caller correlation. Authorized migration validates and propagates the trace without changing message IDs, idempotency, or persisted target behavior.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Reject explicit empty-string CorrelationId and IdempotencyKey in EventStoreAgentAdministrationOperations.WriteAsync instead of silently minting ULIDs.
