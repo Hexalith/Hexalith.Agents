@@ -1598,6 +1598,64 @@ public sealed class AgentsOperationEndpointsTests
         }
     }
 
+    [Fact]
+    public async Task Platform_catalog_http_write_validates_identities_before_unsupported_status_scope()
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset now = clock.GetUtcNow();
+        IAgentAdministrationContextProvider contextProvider = Substitute.For<IAgentAdministrationContextProvider>();
+        contextProvider.GetContextAsync(true, Arg.Any<CancellationToken>())
+            .Returns(new AgentAdministrationContext(ProviderCatalogIdentity.PlatformTenantId, "operator",
+                IsAgentsAdmin: false, IsPlatformOperator: true)
+            {
+                Authority = new AgentAuthorityValidity(clock, now, now.AddMinutes(5)),
+            });
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
+        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
+        await app.StartAsync().ConfigureAwait(true);
+        using HttpClient http = app.GetTestClient();
+
+        foreach ((string correlation, string key, bool valid, string? echoed) in
+            new (string, string, bool, string?)[]
+            {
+                ("malformed", MessageId, false, null),
+                (CorrelationId, "malformed", false, CorrelationId),
+                (CorrelationId, MessageId, true, CorrelationId),
+            })
+        {
+            statusReader.ClearReceivedCalls();
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/agents/operations/providers/enable")
+            {
+                Content = JsonContent.Create(new EnableProviderModelEntry("openai", "gpt-4o", 0)),
+            };
+            request.Headers.Add("X-Correlation-ID", correlation);
+            request.Headers.Add("Idempotency-Key", key);
+
+            using HttpResponseMessage response = await http.SendAsync(request).ConfigureAwait(true);
+
+            response.StatusCode.ShouldBe(valid ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.BadRequest);
+            string body = await response.Content.ReadAsStringAsync().ConfigureAwait(true);
+            using JsonDocument document = JsonDocument.Parse(body);
+            AssertErrorCode(document, valid ? nameof(AgentOperationErrorCode.Unavailable) : nameof(AgentOperationErrorCode.ValidationFailed),
+                correlation + "/" + key);
+            ReadCorrelationId(document).ShouldBe(echoed);
+            if (valid)
+            {
+                statusReader.Received(1).SupportsScope("system", "provider-catalog");
+                statusReader.ReceivedCalls().ShouldHaveSingleItem();
+            }
+            else
+            {
+                statusReader.ReceivedCalls().ShouldBeEmpty();
+            }
+        }
+
+        store.ReceivedCalls().ShouldBeEmpty();
+        gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData(true, 400)]
     [InlineData(false, 403)]

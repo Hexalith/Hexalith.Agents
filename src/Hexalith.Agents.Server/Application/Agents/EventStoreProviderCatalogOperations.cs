@@ -520,6 +520,11 @@ public sealed class EventStoreProviderCatalogOperations(
             return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized);
         }
 
+        if (ValidateSuppliedWriteIdentities(options) is { } invalidIdentity)
+        {
+            return invalidIdentity;
+        }
+
         if (command.MigratedFrom is not null || command.InitialCapabilityVersion != 1)
         {
             return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.Blocked);
@@ -667,6 +672,11 @@ public sealed class EventStoreProviderCatalogOperations(
             return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(
                 AgentOperationErrorCode.NotAuthorized,
                 IsCanonicalUlid(options?.CorrelationId) ? options!.CorrelationId : null);
+        }
+
+        if (ValidateSuppliedWriteIdentities(options) is { } invalidIdentity)
+        {
+            return invalidIdentity;
         }
 
         if (_statusReader?.SupportsScope(ProviderCatalogIdentity.PlatformTenantId, ProviderCatalogAggregate.Domain) != true)

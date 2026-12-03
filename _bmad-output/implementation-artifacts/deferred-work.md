@@ -1093,6 +1093,8 @@ The original entries above are retained as historical evidence. The following fi
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Validate caller-supplied identity headers before status-scope and migration preconditions in EventStoreProviderCatalogOperations.WriteAsync and CreateEntryAsync.
   evidence: Pre-existing in untouched EventStoreProviderCatalogOperations.cs:512-515 and 659-675 — CreateEntryAsync checks command.MigratedFrom/InitialCapabilityVersion (503 Blocked) and WriteAsync checks _statusReader?.SupportsScope(...) (503 Unavailable) before validating options.CorrelationId and options.IdempotencyKey, diverging from SetTenantEnablementAsync (line 315) and DecideDataHandlingAsync (line 400).
+  status: done 2026-12-03
+  resolution: `EventStoreProviderCatalogOperations` checks authorization, then validates caller-supplied identities before migration-only fields or probing the exact platform status scope. Invalid inputs neither generate identities nor reach the status reader or gateway. Focused operation and HTTP regressions pass. See `spec-deferred-provider-write-identity-precedence.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Align correlation-ID echoing on NotAuthorized and invalid-Idempotency-Key responses across EventStoreProviderCatalogOperations write methods.
