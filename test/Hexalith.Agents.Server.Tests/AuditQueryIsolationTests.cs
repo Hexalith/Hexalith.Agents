@@ -126,7 +126,7 @@ public sealed class AuditQueryIsolationTests
     {
         for (int handler = 0; handler < 9; handler++)
         {
-            foreach (string fault in new[] { "tenant", "aggregate", "both", "missing-tenant", "missing-aggregate", "legacy", "state", "empty-state" })
+            foreach (string fault in new[] { "tenant", "aggregate", "both", "missing-tenant", "missing-aggregate", "legacy", "state", "empty-state", "null-result" })
             {
                 yield return [handler, fault];
             }
@@ -147,6 +147,7 @@ public sealed class AuditQueryIsolationTests
             "missing-tenant" => read with { SourceTenantId = null },
             "missing-aggregate" => read with { SourceAggregateId = null },
             "legacy" => AgentInteractionAuditStateReadResult.Available(state),
+            "null-result" => null!,
             _ => read,
         };
         if (fault is "state" or "empty-state")
@@ -275,6 +276,100 @@ public sealed class AuditQueryIsolationTests
 
         result.GetPayload().GetProperty("status").GetString().ShouldBe("NotAuthorized");
         await reader.Received(expireDuringRead ? 1 : 0).ReadAsync("tenant-1", "interaction-1", Arg.Any<CancellationToken>());
+    }
+
+    public static IEnumerable<object[]> TenantGrantMismatches()
+    {
+        foreach (int handler in new[] { 0, 1, 3, 8 })
+        {
+            foreach (string fault in new[] { "null-grant", "missing-actor", "wrong-tenant", "wrong-subject",
+                "blank-actor", "blank-party", "binding-version", "source-position", "default-observed", "future-observed",
+                "non-utc-observed", "non-utc-deadline", "expired-actor", "dependency" })
+            {
+                yield return [handler, fault];
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(TenantGrantMismatches))]
+    public async Task TenantFallbackRefusesIncompleteCurrentHumanEvidenceBeforeAuditStateAccess(int index, string fault)
+    {
+        var clock = new Story54TimeProvider();
+        TenantAccessReadResult access = clock.CreateTenantGrant("tenant-1", "user-1");
+        CurrentHumanActorEvidence actor = access.CurrentActor!;
+        access = access with
+        {
+            CurrentActor = fault switch
+            {
+                "missing-actor" => null,
+                "wrong-tenant" => actor with { TenantId = "foreign-tenant" },
+                "wrong-subject" => actor with { Subject = "foreign-subject" },
+                "blank-actor" => actor with { ActorId = " " },
+                "blank-party" => actor with { PartyId = string.Empty },
+                "binding-version" => actor with { BindingVersion = 0 },
+                "source-position" => actor with { SourcePosition = 0 },
+                "default-observed" => actor with { ObservedAt = default },
+                "future-observed" => actor with { ObservedAt = clock.Now.AddSeconds(1) },
+                "non-utc-observed" => actor with { ObservedAt = clock.Now.ToOffset(TimeSpan.FromHours(1)) },
+                "non-utc-deadline" => actor with { ValidUntil = actor.ValidUntil.ToOffset(TimeSpan.FromHours(1)) },
+                "expired-actor" => actor with { ObservedAt = clock.Now.AddSeconds(-1), ValidUntil = clock.Now },
+                _ => actor,
+            },
+            Dependency = fault == "dependency" ? new("EXT-PARTIES-1") : null,
+        };
+        ITenantAccessReader tenant = Substitute.For<ITenantAccessReader>();
+        tenant.ReadAsync("tenant-1", "user-1", string.Empty, Arg.Any<CancellationToken>())
+            .Returns(fault == "null-grant" ? null! : access);
+        IAgentInteractionAuditStateReader reader = Reader(AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", State()));
+        AgentInteractionAuditQueryHandlerBase handler = Handler(index, reader, authority: null, tenant);
+        AgentInteractionAuditQueryHandlerBase denied = Handler(index, reader, authority: null);
+
+        QueryResult result = await handler.ExecuteAsync(Envelope(handler.QueryType), CancellationToken.None);
+        QueryResult expected = await denied.ExecuteAsync(Envelope(denied.QueryType), CancellationToken.None);
+
+        result.GetPayload().GetRawText().ShouldBe(expected.GetPayload().GetRawText());
+        result.GetPayload().GetRawText().ShouldNotContain("poison");
+        result.GetPayload().GetRawText().ShouldNotContain("EXT-PARTIES-1");
+        reader.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(3, true)]
+    [InlineData(8, true)]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(3, false)]
+    [InlineData(8, false)]
+    public async Task TenantFallbackRetainsTheEarlierActorDeadlineAcrossAuditStateRead(int index, bool expires)
+    {
+        var clock = new Story54TimeProvider();
+        TenantAccessReadResult access = clock.CreateTenantGrant("tenant-1", "user-1");
+        DateTimeOffset expiresAt = clock.Now.AddSeconds(5);
+        ITenantAccessReader tenant = Substitute.For<ITenantAccessReader>();
+        tenant.ReadAsync("tenant-1", "user-1", string.Empty, Arg.Any<CancellationToken>())
+            .Returns(access with { CurrentActor = access.CurrentActor! with { ValidUntil = expiresAt } });
+        IAgentInteractionAuditStateReader reader = Substitute.For<IAgentInteractionAuditStateReader>();
+        AgentInteractionAuditStateReadResult read = AgentInteractionAuditStateReadResult.Available("tenant-1", "interaction-1", State());
+        reader.ReadAsync("tenant-1", "interaction-1", Arg.Any<CancellationToken>())
+            .Returns(async _ =>
+            {
+                await Task.Yield();
+                clock.Now = expires ? expiresAt : expiresAt.AddTicks(-1);
+                return read;
+            });
+        AgentInteractionAuditQueryHandlerBase handler = Handler(index, reader, authority: null, tenant);
+        AgentInteractionAuditQueryHandlerBase comparison = expires
+            ? Handler(index, reader, authority: null)
+            : Handler(index, Reader(read), Authorized());
+
+        QueryResult result = await handler.ExecuteAsync(Envelope(handler.QueryType), CancellationToken.None);
+        QueryResult expected = await comparison.ExecuteAsync(Envelope(comparison.QueryType), CancellationToken.None);
+
+        result.GetPayload().GetRawText().ShouldBe(expected.GetPayload().GetRawText());
+        await reader.Received(1).ReadAsync("tenant-1", "interaction-1", Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -427,9 +522,10 @@ public sealed class AuditQueryIsolationTests
         return authority;
     }
 
-    private static AgentInteractionAuditQueryHandlerBase Handler(int index, IAgentInteractionAuditStateReader reader, IAgentInteractionAuditAuthority authority)
+    private static AgentInteractionAuditQueryHandlerBase Handler(int index, IAgentInteractionAuditStateReader reader,
+        IAgentInteractionAuditAuthority? authority, ITenantAccessReader? tenant = null)
     {
-        var tenant = new DeferredTenantAccessReader();
+        tenant ??= new DeferredTenantAccessReader();
         IAgentAdministrationContextProvider identity = AgentInteractionAuditQueryHandlerTests.QueryIdentity();
         return index switch
         {

@@ -56,7 +56,7 @@ public abstract class AgentInteractionAuditQueryHandlerBase(
             return QueryResult.FromPayload(ToElement(CreateNotAuthorizedPayload(query.CorrelationId)));
         }
 
-        AgentInteractionAuditStateReadResult read;
+        AgentInteractionAuditStateReadResult? read;
         try
         {
             read = await _reader.ReadAsync(query.TenantId, query.AggregateId, cancellationToken).ConfigureAwait(false);
@@ -74,7 +74,7 @@ public abstract class AgentInteractionAuditQueryHandlerBase(
 
         // A scoped request does not prove the returned stream's scope. Verify authoritative provenance before
         // inspecting state or rendering any ids, evidence, counts, or availability from a misrouted read.
-        if (!read.CanLoad || !string.Equals(read.SourceTenantId, query.TenantId, StringComparison.Ordinal)
+        if (read is not { CanLoad: true } || !string.Equals(read.SourceTenantId, query.TenantId, StringComparison.Ordinal)
             || !string.Equals(read.SourceAggregateId, query.AggregateId, StringComparison.Ordinal)
             || (read.State is { } state && !string.Equals(state.AgentInteractionId, query.AggregateId, StringComparison.Ordinal)))
         {
@@ -143,11 +143,11 @@ public abstract class AgentInteractionAuditQueryHandlerBase(
                 return null;
             }
 
-            TenantAccessReadResult access = await _tenantAccessReader
+            TenantAccessReadResult? access = await _tenantAccessReader
                 .ReadAsync(target.TenantId, target.Subject, callerPartyId: string.Empty, cancellationToken)
                 .ConfigureAwait(false);
-            return access is { HasFreshGrant: true, Authority: { } validity, CurrentActor: { } actor }
-                && actor.Subject == target.Subject && actor.TenantId == target.TenantId
+            cancellationToken.ThrowIfCancellationRequested();
+            return access?.BindCurrentActor(target.TenantId, target.Subject) is { } validity
                 ? new(target, AgentAuditAudience.TenantOperations, validity)
                 : null;
         }
