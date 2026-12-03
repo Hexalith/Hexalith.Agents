@@ -1111,3 +1111,5 @@ The original entries above are retained as historical evidence. The following fi
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Reject explicit empty-string CorrelationId and IdempotencyKey in EventStoreAgentAdministrationOperations.WriteAsync instead of silently minting ULIDs.
   evidence: Pre-existing in untouched EventStoreAgentAdministrationOperations.cs:311, 329 — WriteAsync checks options?.CorrelationId is { Length: > 0 } and options?.IdempotencyKey is { Length: > 0 }, silently replacing explicit "" with generated ULIDs for direct IAgentAdministrationOperations callers instead of returning ValidationFailed (diverging from " " in the same method and from EventStoreProviderCatalogOperations.WriteAsync/WriteTenantAsync).
+  status: done 2026-12-03
+  resolution: `spec-deferred-setup-empty-write-identity.md` — Setup writes reject explicit empty identities through their canonical ULID checks. Null fields still generate only the omitted identities, and authorization and expected-version order are unchanged.

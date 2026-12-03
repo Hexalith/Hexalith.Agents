@@ -308,9 +308,7 @@ public sealed class EventStoreAgentAdministrationOperations(
                 IsCanonicalUlid(deniedCorrelation) ? deniedCorrelation : null);
         }
 
-        string correlationId = options?.CorrelationId is { Length: > 0 } suppliedCorrelation
-            ? suppliedCorrelation
-            : _identityFactory.NewCorrelationId();
+        string correlationId = options?.CorrelationId ?? _identityFactory.NewCorrelationId();
 
         if (!IsCanonicalUlid(correlationId))
         {
@@ -326,7 +324,7 @@ public sealed class EventStoreAgentAdministrationOperations(
 
         // The idempotency key doubles as the command message id, so re-submitting the same caller key is an exact
         // duplicate at the gateway rather than a second appended event.
-        string messageId = options?.IdempotencyKey is { Length: > 0 } key ? key : _identityFactory.NewMessageId();
+        string messageId = options?.IdempotencyKey ?? _identityFactory.NewMessageId();
         if (!IsCanonicalUlid(messageId))
         {
             return AgentOperationResult<AgentCommandAcceptance>.Failed(

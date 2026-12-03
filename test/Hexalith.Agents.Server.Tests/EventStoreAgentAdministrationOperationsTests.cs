@@ -463,20 +463,28 @@ public sealed class EventStoreAgentAdministrationOperationsTests
         await _gateway.DidNotReceiveWithAnyArgs().SubmitCommandAsync(default!, default);
     }
 
-    [Fact]
-    public async Task Authorization_precedes_even_invalid_caller_metadata()
+    [Theory]
+    [InlineData("not-a-ulid", "not-a-ulid", null)]
+    [InlineData("", "", null)]
+    [InlineData(CorrelationId, "", CorrelationId)]
+    public async Task AuthorizationPrecedesInvalidCallerMetadata(
+        string suppliedCorrelation,
+        string suppliedIdempotencyKey,
+        string? expectedCorrelation)
     {
         _contextProvider.GetContext().Returns(new AgentAdministrationContext(TenantId, "intruder", IsAgentsAdmin: false));
         _contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _contextProvider.GetContext());
+        IAgentCommandIdentityFactory identityFactory = Substitute.For<IAgentCommandIdentityFactory>();
 
-        AgentOperationResult<AgentCommandAcceptance> result = await Operations().DisableAsync(
+        AgentOperationResult<AgentCommandAcceptance> result = await Operations(identityFactory).DisableAsync(
             AgentId,
             new DisableAgent(),
-            new AgentOperationOptions(CorrelationId: "not-a-ulid", IdempotencyKey: "not-a-ulid"));
+            new AgentOperationOptions(CorrelationId: suppliedCorrelation, IdempotencyKey: suppliedIdempotencyKey));
 
         result.Status.ShouldBe(AgentOperationStatus.NotAuthorized);
-        result.CorrelationId.ShouldBeNull();
-        await _gateway.DidNotReceiveWithAnyArgs().SubmitCommandAsync(default!, default);
+        result.CorrelationId.ShouldBe(expectedCorrelation);
+        identityFactory.ReceivedCalls().ShouldBeEmpty();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
     }
 
     [Fact]
@@ -887,6 +895,126 @@ public sealed class EventStoreAgentAdministrationOperationsTests
         await _gateway.DidNotReceiveWithAnyArgs().SubmitCommandAsync(default!, default);
     }
 
+    [Theory]
+    [InlineData(nameof(IAgentAdministrationOperations.CreateAsync))]
+    [InlineData(nameof(IAgentAdministrationOperations.UpdateConfigurationAsync))]
+    [InlineData(nameof(IAgentAdministrationOperations.ConfigureResponseModeAsync))]
+    [InlineData(nameof(IAgentAdministrationOperations.ActivateAsync))]
+    [InlineData(nameof(IAgentAdministrationOperations.DisableAsync))]
+    public async Task SetupWritesRejectEmptyAndWhitespaceIdentitiesBeforeGeneratingOrDispatching(string operation)
+    {
+        IAgentCommandIdentityFactory identityFactory = Substitute.For<IAgentCommandIdentityFactory>();
+        IAgentAdministrationOperations operations = Operations(identityFactory);
+
+        foreach (string blank in new[] { string.Empty, " " })
+        {
+            AgentOperationResult<AgentCommandAcceptance> invalidCorrelation = await ExecuteSetupWriteAsync(
+                operations,
+                operation,
+                new AgentOperationOptions(CorrelationId: blank, IdempotencyKey: MessageId) { ExpectedConfigurationVersion = 3 });
+            invalidCorrelation.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.ValidationFailed);
+            invalidCorrelation.CorrelationId.ShouldBeNull();
+
+            AgentOperationResult<AgentCommandAcceptance> invalidKey = await ExecuteSetupWriteAsync(
+                operations,
+                operation,
+                new AgentOperationOptions(CorrelationId: CorrelationId, IdempotencyKey: blank) { ExpectedConfigurationVersion = 3 });
+            invalidKey.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.ValidationFailed);
+            invalidKey.CorrelationId.ShouldBe(CorrelationId);
+        }
+
+        identityFactory.ReceivedCalls().ShouldBeEmpty();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+        _statusReader.ReceivedCalls().ShouldBeEmpty();
+        _catalogReader.ReceivedCalls().ShouldBeEmpty();
+        _approverPolicyResolver.ReceivedCalls().ShouldBeEmpty();
+        _store.GetCount.ShouldBe(0);
+        _store.BatchCount.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("", null, null)]
+    [InlineData(" ", null, null)]
+    [InlineData(null, "", CorrelationId)]
+    [InlineData(null, " ", CorrelationId)]
+    public async Task SetupWriteRejectsBlankIdentitiesWhenTheOtherFieldIsOmitted(
+        string? suppliedCorrelation,
+        string? suppliedIdempotencyKey,
+        string? expectedCorrelation)
+    {
+        IAgentCommandIdentityFactory identityFactory = Substitute.For<IAgentCommandIdentityFactory>();
+        identityFactory.NewCorrelationId().Returns(CorrelationId);
+        identityFactory.NewMessageId().Returns(MessageId);
+
+        AgentOperationResult<AgentCommandAcceptance> result = await Operations(identityFactory).DisableAsync(
+            AgentId,
+            new DisableAgent(),
+            new AgentOperationOptions(CorrelationId: suppliedCorrelation, IdempotencyKey: suppliedIdempotencyKey));
+
+        result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.ValidationFailed);
+        result.CorrelationId.ShouldBe(expectedCorrelation);
+        identityFactory.Received(suppliedCorrelation is null ? 1 : 0).NewCorrelationId();
+        identityFactory.DidNotReceive().NewMessageId();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("", null, null)]
+    [InlineData(CorrelationId, null, CorrelationId)]
+    [InlineData(CorrelationId, 0, CorrelationId)]
+    [InlineData(CorrelationId, -1, CorrelationId)]
+    public async Task ActivationValidatesCorrelationAndExpectedVersionBeforeGeneratingMessageIdentity(
+        string suppliedCorrelation,
+        int? expectedVersion,
+        string? expectedCorrelation)
+    {
+        IAgentCommandIdentityFactory identityFactory = Substitute.For<IAgentCommandIdentityFactory>();
+        identityFactory.NewCorrelationId().Returns(CorrelationId);
+        identityFactory.NewMessageId().Returns(MessageId);
+
+        AgentOperationResult<AgentCommandAcceptance> result = await Operations(identityFactory).ActivateAsync(
+            AgentId,
+            new ActivateAgent(),
+            new AgentOperationOptions(CorrelationId: suppliedCorrelation) { ExpectedConfigurationVersion = expectedVersion });
+
+        result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.ValidationFailed);
+        result.CorrelationId.ShouldBe(expectedCorrelation);
+        identityFactory.ReceivedCalls().ShouldBeEmpty();
+        _store.GetCount.ShouldBe(0);
+        _catalogReader.ReceivedCalls().ShouldBeEmpty();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(CorrelationId, null)]
+    [InlineData(null, MessageId)]
+    [InlineData(CorrelationId, MessageId)]
+    public async Task SetupWriteGeneratesOnlyOmittedIdentities(string? suppliedCorrelation, string? suppliedIdempotencyKey)
+    {
+        const string generatedCorrelation = "01ARZ3NDEKTSV4RRFFQ69G5FAX";
+        const string generatedMessageId = "01ARZ3NDEKTSV4RRFFQ69G5FAY";
+        IAgentCommandIdentityFactory identityFactory = Substitute.For<IAgentCommandIdentityFactory>();
+        identityFactory.NewCorrelationId().Returns(generatedCorrelation);
+        identityFactory.NewMessageId().Returns(generatedMessageId);
+        CaptureSubmit();
+
+        AgentOperationResult<AgentCommandAcceptance> result = await Operations(identityFactory).DisableAsync(
+            AgentId,
+            new DisableAgent(),
+            new AgentOperationOptions(CorrelationId: suppliedCorrelation, IdempotencyKey: suppliedIdempotencyKey));
+
+        result.IsSuccess.ShouldBeTrue();
+        AgentCommandAcceptance acceptance = result.Value.ShouldNotBeNull();
+        acceptance.CorrelationId.ShouldBe(suppliedCorrelation ?? generatedCorrelation);
+        acceptance.MessageId.ShouldBe(suppliedIdempotencyKey ?? generatedMessageId);
+        SubmitCommandRequest submit = _lastSubmit.ShouldNotBeNull();
+        submit.CorrelationId.ShouldBe(acceptance.CorrelationId);
+        submit.IdempotencyKey.ShouldBe(acceptance.MessageId);
+        identityFactory.Received(suppliedCorrelation is null ? 1 : 0).NewCorrelationId();
+        identityFactory.Received(suppliedIdempotencyKey is null ? 1 : 0).NewMessageId();
+    }
+
     [Fact]
     public async Task Out_of_scope_administration_commands_stay_fail_closed()
     {
@@ -984,7 +1112,24 @@ public sealed class EventStoreAgentAdministrationOperationsTests
             [AgentSetupResultPayload.ConfigurationVersionProperty] = configurationVersion,
         });
 
-    private IAgentAdministrationOperations Operations()
+    private static ValueTask<AgentOperationResult<AgentCommandAcceptance>> ExecuteSetupWriteAsync(
+        IAgentAdministrationOperations operations,
+        string operation,
+        AgentOperationOptions options)
+        => operation switch
+        {
+            nameof(IAgentAdministrationOperations.CreateAsync) => operations.CreateAsync(
+                AgentId, new CreateAgent(TenantId, "hexa", "Tenant governed assistant", RealInstructions), options),
+            nameof(IAgentAdministrationOperations.UpdateConfigurationAsync) => operations.UpdateConfigurationAsync(
+                AgentId, new UpdateAgentConfiguration("hexa", null, RealInstructions), options),
+            nameof(IAgentAdministrationOperations.ConfigureResponseModeAsync) => operations.ConfigureResponseModeAsync(
+                AgentId, new ConfigureAgentResponseMode(AgentResponseMode.Confirmation), options),
+            nameof(IAgentAdministrationOperations.ActivateAsync) => operations.ActivateAsync(AgentId, new ActivateAgent(), options),
+            nameof(IAgentAdministrationOperations.DisableAsync) => operations.DisableAsync(AgentId, new DisableAgent(), options),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Unknown setup write."),
+        };
+
+    private IAgentAdministrationOperations Operations(IAgentCommandIdentityFactory? identityFactory = null)
     {
         var dispatcher = new EventStoreAgentCommandDispatcher(_gateway, new FixtureTrustedCommandAdmission());
         return new EventStoreAgentAdministrationOperations(
@@ -997,7 +1142,7 @@ public sealed class EventStoreAgentAdministrationOperationsTests
                 dispatcher),
             _store,
             Options.Create(new AgentSetupReadModelOptions { StateStoreName = StoreName }),
-            new AgentCommandIdentityFactory(),
+            identityFactory ?? new AgentCommandIdentityFactory(),
             _statusReader);
     }
 
