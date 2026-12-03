@@ -2,7 +2,7 @@
 title: Hexalith Agents External Dependency Register
 status: active
 created: 2026-08-02
-updated: 2026-10-28
+updated: 2026-12-03
 project: agents
 authority: sprint-change-proposal-2026-09-09-2.md
 ---
@@ -183,14 +183,18 @@ A runtime, test, or qualification path that would execute a seam whose record is
 | Commitment field | Value |
 | --- | --- |
 | `Owner` | Agents Runtime Maintainer |
-| `Repository` | `TBD` |
-| `RequiredArtifact` | Selected Provider adapter and any selected Provider or Agent Framework SDK, with safe availability, error, timeout, usage, pricing, capability-version, deterministic idempotent invocation, and outcome lookup by `AttemptId`. Provider SDK types and raw errors do not cross the Agents public boundary. |
+| `Repository` | `Hexalith/Hexalith.Agents` |
+| `RequiredArtifact` | Agents-owned .NET HTTP adapter for one explicit Inference Bureau model and upstream route, with fallback disabled and at most one upstream attempt. No Agent Framework SDK is required for this candidate. The adapter supplies safe availability, error, timeout, usage, pricing, capability-version, deterministic idempotent invocation, and outcome lookup by `AttemptId`. Credentials, SDK types, and raw errors do not cross the Agents public boundary. |
 | `TargetVersionOrCommit` | `TBD` |
-| `TargetIntegrationDate` | `TBD` |
+| `TargetIntegrationDate` | `2026-12-17` (accepted target, not a delivery or availability claim) |
 | `CompatibilityContractAndVerificationCommand` | Contract: the adapter implements the public Provider readiness and prepared-attempt contracts without owning orchestration or domain state, and crash recovery can resolve/reuse an `AttemptId` without duplicate Provider work. Command: `TBD`. |
 | `RequiredEvidenceLevel` | Levels 4 and 5 |
 | `AcceptedStatus` | `Uncommitted` |
 | `ConsumingStories` | 5.5, 6.4, 7.3; `RQ-1` (narrowed 2026-09-09 by the architecture update: Story 5.3 published catalog truth adapter-free and is not a consumer) |
+
+**Candidate and target date accepted 2026-12-03.** This accepts Inference Bureau for qualification and the owning repository and target date above. It does not accept a complete commitment or show the candidate conforms. The Agents Runtime Maintainer still needs to publish and accept an exact adapter and verifier commit (or exact adapter package version with a pinned verifier), the pinned Agents public contract baseline, and the executable command with its live manifest. The manifest must identify the exact model and upstream route, routing policy, data-handling terms, and tenant-isolated fixture. Vendor `/v1` is not an immutable target.
+
+**Delivered owner verification entry point** (Live command not yet accepted or run): `run-with-temp pwsh -NoProfile -File ./eng/verify-ext-provider-1.ps1 -Mode Live -LiveManifest "$EXT_PROVIDER_LIVE_MANIFEST" -AcceptedManifestSha256 "$EXT_PROVIDER_OWNER_ACCEPTED_SHA256" -ArtifactsPath "$EXT_PROVIDER_ARTIFACTS"`. See the [verifier instructions](../../eng/ext-provider-1/README.md) for Local mode and the independent owner inputs required for Live. The verifier must reject missing, skipped, or mismatched evidence and verify the exact clean adapter commit, contract baseline, and route configuration. Prove the public readiness triples and fail-closed cases, tenant isolation, and unchanged prepared-attempt replay versus changed-input refusal. Use `AttemptId` verbatim as the Provider idempotency key and session ID. After the Provider completes a request, drop its entire response and restart the adapter. Recover using only the original `AttemptId` through read-only usage lookup and receipt retrieval. Prove one upstream execution and one usage record, with no second submission during recovery. Missing or inconclusive evidence returns `Indeterminate` without redispatch, even after the vendor's idempotency window expires. A passing exact-target owner run is required for Level 4 and `Available`. [Request IDs](https://www.inferencebureau.com/docs/api/request-ids), [usage lookup](https://www.inferencebureau.com/docs/api/usage), [request receipts](https://www.inferencebureau.com/docs/api/requests), [routing controls](https://www.inferencebureau.com/docs/routing).
 
 **Pending Provider and allocator evidence.** A terminal public `Indeterminate` leaves the active invocation counted until authenticated owner evidence establishes that the invocation has stopped. The capacity owner must qualify this evidence across allocator restart. OQ-37 separately requires an exclusive allocator decision at dispatch for a bounded retry with confirmed no-use and the original reservation. Until qualified, suppress that retry. Outcome lookup by `AttemptId` provides no guarantee of exact output-byte retrieval. After known success and loss of transient bytes, Agents resolves the protected-version or content-free `OutputUnavailable` result under AD-13 and AD-27. Preserve known usage and cost.
 
