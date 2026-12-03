@@ -1093,15 +1093,23 @@ The original entries above are retained as historical evidence. The following fi
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Validate caller-supplied identity headers before status-scope and migration preconditions in EventStoreProviderCatalogOperations.WriteAsync and CreateEntryAsync.
   evidence: Pre-existing in untouched EventStoreProviderCatalogOperations.cs:512-515 and 659-675 — CreateEntryAsync checks command.MigratedFrom/InitialCapabilityVersion (503 Blocked) and WriteAsync checks _statusReader?.SupportsScope(...) (503 Unavailable) before validating options.CorrelationId and options.IdempotencyKey, diverging from SetTenantEnablementAsync (line 315) and DecideDataHandlingAsync (line 400).
+  status: done 2026-12-03
+  resolution: `EventStoreProviderCatalogOperations` checks authorization, then validates caller-supplied identities before migration-only fields or probing the exact platform status scope. Invalid inputs neither generate identities nor reach the status reader or gateway. Focused operation and HTTP regressions pass. See `spec-deferred-provider-write-identity-precedence.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Align correlation-ID echoing on NotAuthorized and invalid-Idempotency-Key responses across EventStoreProviderCatalogOperations write methods.
   evidence: Pre-existing in untouched EventStoreProviderCatalogOperations.cs:312, 397, 509 (SetTenantEnablementAsync, DecideDataHandlingAsync, CreateEntryAsync drop canonical options.CorrelationId on NotAuthorized, unlike WriteAsync:654-656 and WriteTenantAsync:822-823) and lines 665/674, 826/835 (WriteAsync and WriteTenantAsync mint a synthetic CorrelationId via _identityFactory.NewCorrelationId() on blank/malformed Idempotency-Key instead of returning null like ValidateSuppliedWriteIdentities:930-931).
+  status: done 2026-12-03
+  resolution: `spec-deferred-provider-write-correlation-echo.md` — Canonical caller correlation survives pre-dispatch write denials, including lost authority and mapped authorization failure during tenant preflight. Malformed caller idempotency keys fail before identity generation, echoing only canonical supplied correlation. Dispatch and receipt identity remain unchanged.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Bind and forward X-Correlation-ID on the remaining untouched AgentsOperationEndpoints routes (especially the 7 OutOfScope MapAgentAdministration POST routes).
   evidence: Pre-existing in untouched AgentsOperationEndpoints.cs:87-88, 210-223, 263-341 — the 7 out-of-scope MapAgentAdministration POST routes invoke EventStoreAgentAdministrationOperations.OutOfScope (which already validates and echoes canonical options?.CorrelationId at line 217) without binding/forwarding X-Correlation-ID; /providers/migration and the Unavailable* route groups also omit correlation header binding.
+  status: done 2026-12-03
+  resolution: `spec-deferred-operation-route-correlation-headers.md` — Both operation route families forward the raw optional correlation header on the remaining client routes. Deferred administration writes remain unavailable and echo only canonical caller correlation. Authorized migration validates and propagates the trace without changing message IDs, idempotency, or persisted target behavior.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Reject explicit empty-string CorrelationId and IdempotencyKey in EventStoreAgentAdministrationOperations.WriteAsync instead of silently minting ULIDs.
   evidence: Pre-existing in untouched EventStoreAgentAdministrationOperations.cs:311, 329 — WriteAsync checks options?.CorrelationId is { Length: > 0 } and options?.IdempotencyKey is { Length: > 0 }, silently replacing explicit "" with generated ULIDs for direct IAgentAdministrationOperations callers instead of returning ValidationFailed (diverging from " " in the same method and from EventStoreProviderCatalogOperations.WriteAsync/WriteTenantAsync).
+  status: done 2026-12-03
+  resolution: `spec-deferred-setup-empty-write-identity.md` — Setup writes reject explicit empty identities through their canonical ULID checks. Null fields still generate only the omitted identities, and authorization and expected-version order are unchanged.

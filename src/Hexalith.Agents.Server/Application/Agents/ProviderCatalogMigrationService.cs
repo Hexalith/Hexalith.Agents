@@ -39,9 +39,20 @@ public sealed class ProviderCatalogMigrationService(
     private readonly IEventStoreGatewayClient? _gateway = gateway;
 
     /// <summary>Reads persisted legacy catalogs, preflights targets, and dispatches only missing targets.</summary>
-    public async Task<ProviderCatalogMigrationResult> MigrateAsync(
+    public Task<ProviderCatalogMigrationResult> MigrateAsync(
         IReadOnlyCollection<string> legacyTenantIds,
         CancellationToken cancellationToken = default)
+        => MigrateAsync(legacyTenantIds, correlationId: null, cancellationToken);
+
+    /// <summary>Migrates the inventory with an optional correlation ID supplied by the caller.</summary>
+    /// <param name="legacyTenantIds">The complete legacy tenant inventory.</param>
+    /// <param name="correlationId">Optional canonical request correlation shared by the batch's commands.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The migration outcome and target counts.</returns>
+    internal async Task<ProviderCatalogMigrationResult> MigrateAsync(
+        IReadOnlyCollection<string> legacyTenantIds,
+        string? correlationId,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(legacyTenantIds);
         cancellationToken.ThrowIfCancellationRequested();
@@ -62,12 +73,20 @@ public sealed class ProviderCatalogMigrationService(
             return new("NotAuthorized", 0, 0);
         }
 
-        return await MigrateCoreAsync(actor, legacyTenantIds, cancellationToken).ConfigureAwait(false);
+        if (correlationId is not null
+            && (!NUlid.Ulid.TryParse(correlationId, out NUlid.Ulid parsed)
+                || !string.Equals(parsed.ToString(), correlationId, StringComparison.Ordinal)))
+        {
+            return new("ValidationFailed", 0, 0);
+        }
+
+        return await MigrateCoreAsync(actor, legacyTenantIds, correlationId, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<ProviderCatalogMigrationResult> MigrateCoreAsync(
         AgentAdministrationContext actor,
         IReadOnlyCollection<string> legacyTenantIds,
+        string? correlationId,
         CancellationToken cancellationToken)
     {
         int platformCount = 0;
@@ -224,7 +243,7 @@ public sealed class ProviderCatalogMigrationService(
                 entry.CapabilityVersion);
             if (Find(platform, entry) is null)
             {
-                ProviderCatalogAdministrationRequest request = Request(actor, ProviderCatalogIdentity.PlatformTenantId);
+                ProviderCatalogAdministrationRequest request = Request(actor, ProviderCatalogIdentity.PlatformTenantId, correlationId);
                 AgentAdministrationOutcome outcome = await catalog.CreateAsync(request, create, cancellationToken).ConfigureAwait(false);
                 if (!outcome.Authorized)
                 {
@@ -254,7 +273,7 @@ public sealed class ProviderCatalogMigrationService(
             }
             else if (platformEnabled && Find(platform, entry)?.Status == ProviderModelStatus.Disabled)
             {
-                ProviderCatalogAdministrationRequest request = Request(actor, ProviderCatalogIdentity.PlatformTenantId);
+                ProviderCatalogAdministrationRequest request = Request(actor, ProviderCatalogIdentity.PlatformTenantId, correlationId);
                 AgentAdministrationOutcome outcome = await catalog.EnableAsync(
                     request,
                     new EnableProviderModelEntry(entry.ProviderId, entry.ModelId,
@@ -298,7 +317,7 @@ public sealed class ProviderCatalogMigrationService(
                     ExpectedRevision: tenantTargets[model.TenantId]?.State.Revision ?? 0,
                     tenantEntry.DataHandling,
                     TenantProvenance(model));
-                ProviderCatalogAdministrationRequest request = Request(actor, model.TenantId);
+                ProviderCatalogAdministrationRequest request = Request(actor, model.TenantId, correlationId);
                 AgentAdministrationOutcome outcome = await catalog.SetTenantEnablementAsync(request, enablement, cancellationToken).ConfigureAwait(false);
                 if (!outcome.Authorized)
                 {
@@ -410,8 +429,8 @@ public sealed class ProviderCatalogMigrationService(
         actor.Authority?.ThrowIfNotCurrent();
     }
 
-    private ProviderCatalogAdministrationRequest Request(AgentAdministrationContext actor, string tenantId)
-        => new(identities.NewMessageId(), identities.NewCorrelationId(), tenantId, actor.ActorUserId,
+    private ProviderCatalogAdministrationRequest Request(AgentAdministrationContext actor, string tenantId, string? correlationId)
+        => new(identities.NewMessageId(), correlationId ?? identities.NewCorrelationId(), tenantId, actor.ActorUserId,
             IsProviderAdmin: false, IsPlatformOperator: true)
         {
             Authority = actor.Authority,

@@ -436,21 +436,85 @@ public sealed class EventStoreProviderCatalogOperationsTests
         _submitted.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("create")]
+    [InlineData("update")]
+    [InlineData("enable")]
+    [InlineData("disable")]
+    public async Task InvalidProviderWriteIdentityPrecedesStatusScope(string write)
+    {
+        IAgentCommandStatusReader reader = Substitute.For<IAgentCommandStatusReader>();
+        IAgentCommandIdentityFactory identities = Substitute.For<IAgentCommandIdentityFactory>();
+        IProviderCatalogOperations operations = Operations(identityFactory: identities, statusReader: reader);
+
+        AgentOperationResult<ProviderCatalogCommandAcceptance> invalidCorrelation =
+            await WriteProviderAsync(write, new AgentOperationOptions("", MessageId), operations);
+        AgentOperationResult<ProviderCatalogCommandAcceptance> invalidKey =
+            await WriteProviderAsync(write, new AgentOperationOptions(CorrelationId, "malformed"), operations);
+
+        invalidCorrelation.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.ValidationFailed);
+        invalidCorrelation.CorrelationId.ShouldBeNull();
+        invalidKey.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.ValidationFailed);
+        invalidKey.CorrelationId.ShouldBe(CorrelationId);
+        reader.ReceivedCalls().ShouldBeEmpty();
+
+        (await WriteProviderAsync(write, null, operations)).Status.ShouldBe(AgentOperationStatus.Unavailable);
+        AgentOperationResult<ProviderCatalogCommandAcceptance> canonical =
+            await WriteProviderAsync(write, new AgentOperationOptions(CorrelationId, MessageId), operations);
+        canonical.Status.ShouldBe(AgentOperationStatus.Unavailable);
+        canonical.CorrelationId.ShouldBe(CorrelationId);
+        reader.Received(2).SupportsScope("system", "provider-catalog");
+        reader.ReceivedCalls().Count().ShouldBe(2);
+        identities.ReceivedCalls().ShouldBeEmpty();
+        _submitted.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PlatformWriteGeneratesOnlyTheOmittedIdentity(bool omitCorrelation)
+    {
+        const string generated = "01ARZ3NDEKTSV4RRFFQ69G5FAX";
+        IAgentCommandIdentityFactory identities = Substitute.For<IAgentCommandIdentityFactory>();
+        identities.NewCorrelationId().Returns(generated);
+        identities.NewMessageId().Returns(generated);
+        identities.ClearReceivedCalls();
+        IProviderCatalogOperations operations = Operations(identityFactory: identities);
+        var options = new AgentOperationOptions(
+            CorrelationId: omitCorrelation ? null : CorrelationId,
+            IdempotencyKey: omitCorrelation ? MessageId : null);
+
+        AgentOperationResult<ProviderCatalogCommandAcceptance> result = await operations.CreateEntryAsync(CreateCommand(), options);
+
+        ProviderCatalogCommandAcceptance acceptance = result.Value.ShouldNotBeNull();
+        acceptance.MessageId.ShouldBe(omitCorrelation ? MessageId : generated);
+        acceptance.CorrelationId.ShouldBe(omitCorrelation ? generated : CorrelationId);
+        SubmitCommandRequest request = _submitted.ShouldHaveSingleItem();
+        request.MessageId.ShouldBe(acceptance.MessageId);
+        request.CorrelationId.ShouldBe(acceptance.CorrelationId);
+        identities.ReceivedCalls().ShouldHaveSingleItem().GetMethodInfo().Name.ShouldBe(
+            omitCorrelation ? nameof(IAgentCommandIdentityFactory.NewCorrelationId) : nameof(IAgentCommandIdentityFactory.NewMessageId));
+    }
+
     [Fact]
     public async Task AuthorizationPrecedesCapabilityDisclosure()
     {
         IAgentCommandStatusReader reader = Substitute.For<IAgentCommandStatusReader>();
         _contextProvider.GetContext().Returns(new AgentAdministrationContext(TenantId, "user", IsAgentsAdmin: false));
-        (await Operations(statusReader: reader).CreateEntryAsync(CreateCommand())).Status.ShouldBe(AgentOperationStatus.NotAuthorized);
-        (await Operations(statusReader: reader).UpdateEntryAsync(new UpdateProviderModelEntry("openai", "gpt", "model", true,
-            1000, 100, new ProviderModelTimeoutPolicy(30_000, 3), ProviderModelCapabilityFlags.None, "config", new ProviderModelPricing("USD", 1m, 1m, 1), 1))).Status.ShouldBe(AgentOperationStatus.NotAuthorized);
-        reader.DidNotReceiveWithAnyArgs().SupportsScope(default!, default!);
+        IProviderCatalogOperations operations = Operations(statusReader: reader);
+        (await WriteProviderAsync("create", null, operations)).Status.ShouldBe(AgentOperationStatus.NotAuthorized);
+        (await WriteProviderAsync("update", null, operations)).Status.ShouldBe(AgentOperationStatus.NotAuthorized);
+        (await WriteProviderAsync("create", new AgentOperationOptions("", MessageId), operations))
+            .Status.ShouldBe(AgentOperationStatus.NotAuthorized);
+        (await WriteProviderAsync("update", new AgentOperationOptions(CorrelationId, "malformed"), operations))
+            .Status.ShouldBe(AgentOperationStatus.NotAuthorized);
+        reader.ReceivedCalls().ShouldBeEmpty();
         _submitted.ShouldBeEmpty();
     }
 
-    public static TheoryData<string, bool, string> InvalidProviderWriteIdentities()
+    public static TheoryData<string, bool, string, bool> InvalidProviderWriteIdentities()
     {
-        TheoryData<string, bool, string> data = [];
+        TheoryData<string, bool, string, bool> data = [];
         foreach (string write in new[] { "create", "update", "enable", "disable", "enablement", "decision" })
         {
             foreach (bool correlation in new[] { false, true })
@@ -458,7 +522,11 @@ public sealed class EventStoreProviderCatalogOperationsTests
                 foreach (string invalid in new[] { "", "malformed", " ", "01arz3ndektsv4rrffq69g5fav",
                     "81ARZ3NDEKTSV4RRFFQ69G5FAV", "e1192d81-7cc3-4006-af00-f264f58e9961" })
                 {
-                    data.Add(write, correlation, invalid);
+                    data.Add(write, correlation, invalid, true);
+                    if (!correlation)
+                    {
+                        data.Add(write, false, invalid, false);
+                    }
                 }
             }
         }
@@ -467,18 +535,23 @@ public sealed class EventStoreProviderCatalogOperationsTests
 
     [Theory]
     [MemberData(nameof(InvalidProviderWriteIdentities))]
-    public async Task InvalidProviderWriteIdentityCannotDispatchOrReadStatus(string write, bool correlation, string invalid)
+    public async Task InvalidProviderWriteIdentityCannotDispatchOrReadStatus(
+        string write, bool correlation, string invalid, bool hasCorrelation)
     {
-        SeedTenantDecisionView();
-        var options = new AgentOperationOptions(correlation ? invalid : CorrelationId, correlation ? MessageId : invalid);
+        IAgentCommandIdentityFactory identities = Substitute.For<IAgentCommandIdentityFactory>();
+        IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
+        IProviderCatalogOperations operations = Operations(identityFactory: identities, statusReader: statusReader);
+        var options = new AgentOperationOptions(correlation ? invalid : hasCorrelation ? CorrelationId : null,
+            correlation ? MessageId : invalid);
 
-        AgentOperationResult<ProviderCatalogCommandAcceptance> result = await WriteProviderAsync(write, options);
+        AgentOperationResult<ProviderCatalogCommandAcceptance> result = await WriteProviderAsync(write, options, operations);
 
         result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.ValidationFailed);
-        result.CorrelationId.ShouldBe(correlation ? null : CorrelationId);
-        _submitted.ShouldBeEmpty();
-        await _gateway.DidNotReceiveWithAnyArgs().SubmitCommandAsync(default!, default);
-        await _gateway.DidNotReceiveWithAnyArgs().GetWorkloadCommandStatusAsync(default!, default!, default);
+        result.CorrelationId.ShouldBe(!correlation && hasCorrelation ? CorrelationId : null);
+        identities.ReceivedCalls().ShouldBeEmpty();
+        statusReader.ReceivedCalls().ShouldBeEmpty();
+        _store.GetCount.ShouldBe(0);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
     }
 
     [Theory]
@@ -500,21 +573,37 @@ public sealed class EventStoreProviderCatalogOperationsTests
         await _gateway.DidNotReceiveWithAnyArgs().SubmitCommandAsync(default!, default);
     }
 
+    public static TheoryData<string, string?> UnauthorizedProviderWriteCorrelations()
+    {
+        TheoryData<string, string?> data = [];
+        foreach (string write in new[] { "create", "update", "enable", "disable", "enablement", "decision" })
+        {
+            foreach (string? correlation in new[] { CorrelationId, null, "", " ", "malformed", CorrelationId.ToLowerInvariant() })
+            {
+                data.Add(write, correlation);
+            }
+        }
+        return data;
+    }
+
     [Theory]
-    [InlineData("create")]
-    [InlineData("enablement")]
-    [InlineData("decision")]
-    public async Task UnauthorizedProviderWriteDoesNotEchoInvalidIdentity(string write)
+    [MemberData(nameof(UnauthorizedProviderWriteCorrelations))]
+    public async Task UnauthorizedProviderWriteEchoesOnlyCanonicalCorrelation(string write, string? correlation)
     {
         _contextProvider.GetContext().Returns(new AgentAdministrationContext(TenantId, "user", IsAgentsAdmin: false));
+        IAgentCommandIdentityFactory identities = Substitute.For<IAgentCommandIdentityFactory>();
+        IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
+        IProviderCatalogOperations operations = Operations(identityFactory: identities, statusReader: statusReader);
 
         AgentOperationResult<ProviderCatalogCommandAcceptance> result = await WriteProviderAsync(write,
-            new AgentOperationOptions("unsafe-correlation", "unsafe-message"));
+            new AgentOperationOptions(correlation, "unsafe-message"), operations);
 
         result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.NotAuthorized);
-        result.CorrelationId.ShouldBeNull();
-        await _gateway.DidNotReceiveWithAnyArgs().SubmitCommandAsync(default!, default);
-        await _gateway.DidNotReceiveWithAnyArgs().GetWorkloadCommandStatusAsync(default!, default!, default);
+        result.CorrelationId.ShouldBe(correlation == CorrelationId ? CorrelationId : null);
+        identities.ReceivedCalls().ShouldBeEmpty();
+        statusReader.ReceivedCalls().ShouldBeEmpty();
+        _store.GetCount.ShouldBe(0);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
     }
 
     [Theory]
@@ -558,9 +647,10 @@ public sealed class EventStoreProviderCatalogOperationsTests
         await _gateway.DidNotReceiveWithAnyArgs().GetWorkloadCommandStatusAsync(default!, default!, default);
     }
 
-    private ValueTask<AgentOperationResult<ProviderCatalogCommandAcceptance>> WriteProviderAsync(string write, AgentOperationOptions options)
+    private ValueTask<AgentOperationResult<ProviderCatalogCommandAcceptance>> WriteProviderAsync(
+        string write, AgentOperationOptions? options, IProviderCatalogOperations? operations = null)
     {
-        IProviderCatalogOperations operations = Operations();
+        operations ??= Operations();
         return write switch
         {
             "create" => operations.CreateEntryAsync(CreateCommand(), options),
@@ -1243,10 +1333,26 @@ public sealed class EventStoreProviderCatalogOperationsTests
             ? CreateCommand() with { MigratedFrom = string.Empty }
             : CreateCommand() with { InitialCapabilityVersion = 2 };
 
-        AgentOperationResult<ProviderCatalogCommandAcceptance> result = await Operations().CreateEntryAsync(command);
+        IAgentCommandStatusReader reader = Substitute.For<IAgentCommandStatusReader>();
+        IAgentCommandIdentityFactory identities = Substitute.For<IAgentCommandIdentityFactory>();
+        IProviderCatalogOperations operations = Operations(identityFactory: identities, statusReader: reader);
 
-        result.IsSuccess.ShouldBeFalse();
-        result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.Blocked);
+        AgentOperationResult<ProviderCatalogCommandAcceptance> invalidCorrelation =
+            await operations.CreateEntryAsync(command, new AgentOperationOptions("malformed", MessageId));
+        AgentOperationResult<ProviderCatalogCommandAcceptance> invalidKey =
+            await operations.CreateEntryAsync(command, new AgentOperationOptions(CorrelationId, ""));
+        AgentOperationResult<ProviderCatalogCommandAcceptance> omitted = await operations.CreateEntryAsync(command);
+        AgentOperationResult<ProviderCatalogCommandAcceptance> canonical =
+            await operations.CreateEntryAsync(command, new AgentOperationOptions(CorrelationId, MessageId));
+
+        invalidCorrelation.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.ValidationFailed);
+        invalidCorrelation.CorrelationId.ShouldBeNull();
+        invalidKey.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.ValidationFailed);
+        invalidKey.CorrelationId.ShouldBe(CorrelationId);
+        omitted.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.Blocked);
+        canonical.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.Blocked);
+        reader.ReceivedCalls().ShouldBeEmpty();
+        identities.ReceivedCalls().ShouldBeEmpty();
         _submitted.ShouldBeEmpty();
     }
 
@@ -1256,10 +1362,15 @@ public sealed class EventStoreProviderCatalogOperationsTests
         _contextProvider.GetContext().Returns(AgentAdministrationContext.Anonymous);
         _contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _contextProvider.GetContext());
         CreateProviderModelEntry command = CreateCommand() with { MigratedFrom = "legacy:forged" };
+        IAgentCommandStatusReader reader = Substitute.For<IAgentCommandStatusReader>();
+        IProviderCatalogOperations operations = Operations(statusReader: reader);
 
-        AgentOperationResult<ProviderCatalogCommandAcceptance> result = await Operations().CreateEntryAsync(command);
+        AgentOperationResult<ProviderCatalogCommandAcceptance> result =
+            await operations.CreateEntryAsync(command, new AgentOperationOptions("malformed", ""));
 
         result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.NotAuthorized);
+        result.CorrelationId.ShouldBeNull();
+        reader.ReceivedCalls().ShouldBeEmpty();
         _submitted.ShouldBeEmpty();
     }
 
