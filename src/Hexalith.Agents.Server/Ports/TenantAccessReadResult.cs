@@ -30,6 +30,19 @@ public sealed record TenantAccessReadResult(AgentInteractionGateOutcome Outcome,
     /// <summary>Gets whether the tenant reader reports fresh, satisfied access with no unavailable dependency.</summary>
     internal bool HasFreshGrant => Dependency is null && IsFresh && Outcome == AgentInteractionGateOutcome.Satisfied;
 
+    /// <summary>Binds a grant to complete evidence for the authenticated subject and, when provided, the expected stable actor.</summary>
+    internal AgentAuthorityValidity? BindCurrentActor(string tenantId, string subject, string? expectedActorId = null)
+    {
+        if (!HasFreshGrant || Authority is not { } authority || CurrentActor is not { } actor
+            || (expectedActorId is not null && actor.ActorId != expectedActorId)
+            || !actor.IsCurrentFor(tenantId, subject, partyId: null, actor.ObservedAt, actor.ObservedAt))
+        {
+            return null;
+        }
+
+        return authority.RestrictToObservedEvidence(actor.ObservedAt, actor.ValidUntil);
+    }
+
     /// <summary>Gets the fail-closed not-available result (the deferred default) — unavailable and not fresh.</summary>
     public static TenantAccessReadResult Unavailable { get; } = new(AgentInteractionGateOutcome.Unavailable, false);
 }

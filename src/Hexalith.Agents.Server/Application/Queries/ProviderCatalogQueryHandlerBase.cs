@@ -234,14 +234,12 @@ public abstract class ProviderCatalogQueryHandlerBase(
                     && !string.IsNullOrWhiteSpace(actor.ActorUserId), actor.Authority);
             }
 
-            TenantAccessReadResult access = await _tenantAccessReader
+            TenantAccessReadResult? access = await _tenantAccessReader
                 .ReadAsync(query.TenantId, query.UserId, callerPartyId: string.Empty, cancellationToken)
                 .ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            bool actorMatches = access.CurrentActor is not { } currentActor
-                || (string.Equals(currentActor.TenantId, query.TenantId, StringComparison.Ordinal)
-                    && string.Equals(currentActor.Subject, query.UserId, StringComparison.Ordinal));
-            return (access.HasFreshGrant && actorMatches, access.Authority);
+            AgentAuthorityValidity? tenantAuthority = access?.BindCurrentActor(query.TenantId, query.UserId);
+            return (tenantAuthority is not null, tenantAuthority);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

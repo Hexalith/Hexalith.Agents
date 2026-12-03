@@ -41,6 +41,17 @@ public sealed class AgentAuthorityValidity
     internal AgentAuthorityValidity Restrict(DateTimeOffset checkedAt, DateTimeOffset validUntil)
         => new(_clock, checkedAt, validUntil, this);
 
+    /// <summary>Retains an evidence interval only if it was current at the checked authorization instant.</summary>
+    internal AgentAuthorityValidity? RestrictToObservedEvidence(DateTimeOffset observedAt, DateTimeOffset validUntil)
+    {
+        lock (_gate)
+        {
+            return !_invalid && observedAt <= _checkedAt && validUntil > _checkedAt
+                ? new(_clock, _checkedAt, validUntil, this)
+                : null;
+        }
+    }
+
     /// <summary>Retains both independently checked intervals through subsequent protected work.</summary>
     /// <param name="additional">The additional current evidence bound, including its checked clock history.</param>
     /// <returns>A transient bound that can never outlive or reopen either original interval.</returns>

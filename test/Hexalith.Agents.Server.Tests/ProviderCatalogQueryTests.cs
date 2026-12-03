@@ -45,6 +45,7 @@ public sealed class ProviderCatalogQueryTests
     private readonly ITenantAccessReader _tenantAccess = Substitute.For<ITenantAccessReader>();
     private readonly IAgentAdministrationContextProvider _contextProvider = Substitute.For<IAgentAdministrationContextProvider>();
     private readonly IEventStoreGatewayClient _gateway = Substitute.For<IEventStoreGatewayClient>();
+    private readonly Story54TimeProvider _clock = new();
 
     public ProviderCatalogQueryTests()
     {
@@ -53,7 +54,7 @@ public sealed class ProviderCatalogQueryTests
         _contextProvider.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => _contextProvider.GetQueryContext());
         _tenantAccess
             .ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true));
+            .Returns(_ => _clock.CreateTenantGrant(TenantId, UserId));
         _gateway.ReadStreamAsync(Arg.Any<StreamReadRequest>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
@@ -266,7 +267,47 @@ public sealed class ProviderCatalogQueryTests
             clock.Now,
             clock.Now.AddMinutes(1));
         _tenantAccess.ReadAsync(TenantId, UserId, string.Empty, Arg.Any<CancellationToken>())
-            .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true) { CurrentActor = actor });
+            .Returns(clock.CreateTenantGrant(TenantId, UserId) with { CurrentActor = actor });
+        ProviderCatalogQueryHandlerBase handler = detail ? GetHandler() : ListHandler();
+        QueryEnvelope query = detail
+            ? Query(handler.QueryType, new GetProviderCatalogEntryQuery("openai", "gpt-4o"), TenantId, false)
+            : Query(handler.QueryType, new ListProviderCatalogEntriesQuery(false), TenantId, false);
+
+        ProviderCatalogInspectionResult result = await ExecuteAsync(handler, query);
+
+        result.Status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+        result.Entries.ShouldBeEmpty();
+        _store.GetCount.ShouldBe(0);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>A catalog query must stop before touching either projection or stream head if its grant is incomplete.</summary>
+    [Theory]
+    [InlineData(true, "missing-actor")]
+    [InlineData(false, "missing-actor")]
+    [InlineData(true, "missing-lifetime")]
+    [InlineData(false, "missing-lifetime")]
+    [InlineData(true, "expired-actor")]
+    [InlineData(false, "expired-actor")]
+    [InlineData(true, "future-observation")]
+    [InlineData(false, "future-observation")]
+    [InlineData(true, "missing-binding")]
+    [InlineData(false, "missing-binding")]
+    public async Task IncompleteTenantGrantCannotReadCatalog(bool detail, string scenario)
+    {
+        Seed();
+        var clock = new Story54TimeProvider();
+        TenantAccessReadResult complete = clock.CreateTenantGrant(TenantId, UserId);
+        CurrentHumanActorEvidence actor = complete.CurrentActor.ShouldNotBeNull();
+        _tenantAccess.ReadAsync(TenantId, UserId, string.Empty, Arg.Any<CancellationToken>()).Returns(scenario switch
+        {
+            "missing-actor" => complete with { CurrentActor = null },
+            "missing-lifetime" => complete with { Authority = null },
+            "expired-actor" => complete with { CurrentActor = actor with { ObservedAt = clock.Now.AddSeconds(-1), ValidUntil = clock.Now } },
+            "future-observation" => complete with { CurrentActor = actor with { ObservedAt = clock.Now.AddSeconds(1) } },
+            "missing-binding" => complete with { CurrentActor = actor with { BindingVersion = 0 } },
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
+        });
         ProviderCatalogQueryHandlerBase handler = detail ? GetHandler() : ListHandler();
         QueryEnvelope query = detail
             ? Query(handler.QueryType, new GetProviderCatalogEntryQuery("openai", "gpt-4o"), TenantId, false)
@@ -439,9 +480,7 @@ public sealed class ProviderCatalogQueryTests
     {
         Seed();
         DateTimeOffset now = new(2026, 9, 24, 12, 0, 0, TimeSpan.Zero);
-        DateTimeOffset evaluatedAt = now;
-        TimeProvider clock = Substitute.For<TimeProvider>();
-        clock.GetUtcNow().Returns(_ => evaluatedAt);
+        _clock.Now = now;
         string platformKey = ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId);
         ProviderCatalogReadModel platform = _store.Snapshot<ProviderCatalogReadModel>(StoreName, platformKey).ShouldNotBeNull();
         ProviderDataHandlingRecord accepted = platform.Entries[0].DataHandling.ShouldNotBeNull() with
@@ -469,18 +508,12 @@ public sealed class ProviderCatalogQueryTests
             .Returns(call =>
             {
                 StreamReadRequest request = call.Arg<StreamReadRequest>();
-                evaluatedAt = now.AddSeconds(2);
+                _clock.Now = now.AddSeconds(2);
                 return new StreamReadPage(request.Tenant, request.Domain, request.AggregateId, [],
                     new StreamReadMetadata(0, null, null,
                         request.Domain == TenantProviderEnablementAggregate.Domain ? 2 : 1, 0, false, null));
             });
-        ProviderCatalogQueryHandlerBase handler = detail
-            ? new GetProviderCatalogEntryQueryHandler(_store,
-                Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }),
-                _tenantAccess, _contextProvider, _gateway, clock)
-            : new ListProviderCatalogEntriesQueryHandler(_store,
-                Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }),
-                _tenantAccess, _contextProvider, _gateway, clock);
+        ProviderCatalogQueryHandlerBase handler = detail ? GetHandler() : ListHandler();
         QueryEnvelope query = detail
             ? Query(GetProviderCatalogEntryQuery.QueryType, new GetProviderCatalogEntryQuery("openai", "gpt-4o"), TenantId, false)
             : Query(ListProviderCatalogEntriesQuery.QueryType, new ListProviderCatalogEntriesQuery(false), TenantId, false);
@@ -738,10 +771,10 @@ public sealed class ProviderCatalogQueryTests
     }
 
     private ListProviderCatalogEntriesQueryHandler ListHandler()
-        => new(_store, Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }), _tenantAccess, _contextProvider, _gateway);
+        => new(_store, Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }), _tenantAccess, _contextProvider, _gateway, _clock);
 
     private GetProviderCatalogEntryQueryHandler GetHandler()
-        => new(_store, Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }), _tenantAccess, _contextProvider, _gateway);
+        => new(_store, Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }), _tenantAccess, _contextProvider, _gateway, _clock);
 
     private static async Task<ProviderCatalogInspectionResult> ExecuteAsync(ProviderCatalogQueryHandlerBase handler, QueryEnvelope query)
     {

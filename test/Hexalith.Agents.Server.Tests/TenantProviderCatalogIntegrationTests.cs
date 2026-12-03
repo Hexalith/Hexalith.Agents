@@ -2,7 +2,6 @@ using System.Text.Json;
 
 using Hexalith.Agents.Contracts.ProviderCatalog;
 using Hexalith.Agents.Contracts.ProviderCatalog.Queries;
-using Hexalith.Agents.Contracts.AgentInteraction;
 using Hexalith.Agents.Contracts.ProviderCatalog.Events;
 using Hexalith.Agents.Contracts.ProviderCatalog.Events.Rejections;
 using Hexalith.Agents.ProviderCatalog;
@@ -78,12 +77,13 @@ public sealed class TenantProviderCatalogIntegrationTests
             ProviderCatalogAggregate.Domain, entryId,
             [Event(nameof(ProviderModelEntryCreated), 1, created)]),
             "platform", CancellationToken.None)).Status.ShouldBe(ProjectionDispatchStatus.Completed);
+        var clock = new Story54TimeProvider();
         ITenantAccessReader access = Substitute.For<ITenantAccessReader>();
         access.ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true));
+            .Returns(clock.CreateTenantGrant("tenant-a", "admin"));
         IAgentAdministrationContextProvider context = Substitute.For<IAgentAdministrationContextProvider>();
         context.GetQueryContext().Returns(new AgentAdministrationContext("tenant-a", "admin", false));
-        var queryHandler = new ListProviderCatalogEntriesQueryHandler(_store, Options(), access, context, gateway);
+        var queryHandler = new ListProviderCatalogEntriesQueryHandler(_store, Options(), access, context, gateway, clock);
         QueryEnvelope query = new("tenant-a", ProviderCatalogReadModelAddresses.Domain, entryId,
             ListProviderCatalogEntriesQuery.QueryType,
             JsonSerializer.SerializeToUtf8Bytes(new ListProviderCatalogEntriesQuery(false)),

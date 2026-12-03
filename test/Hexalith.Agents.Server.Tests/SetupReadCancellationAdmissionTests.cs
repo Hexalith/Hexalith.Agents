@@ -317,8 +317,9 @@ public sealed class SetupReadCancellationAdmissionTests
                     cancellation.Cancel();
                 }
 
-                return new TenantAccessReadResult(boundary == "denied-authority"
-                    ? AgentInteractionGateOutcome.Unauthorized : AgentInteractionGateOutcome.Satisfied, true);
+                return boundary == "denied-authority"
+                    ? new TenantAccessReadResult(AgentInteractionGateOutcome.Unauthorized, IsFresh: true)
+                    : new Story54TimeProvider().CreateTenantGrant(TenantId, "subject", "actor");
             });
         _context.GetQueryContext().Returns(new AgentAdministrationContext(TenantId, "subject", false));
         _context.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ =>

@@ -111,7 +111,7 @@ public sealed class AgentSetupApproverBasisTests
         {
             var tenantAccess = Substitute.For<ITenantAccessReader>();
             tenantAccess.ReadAsync(tenant, "subject", string.Empty, Arg.Any<CancellationToken>())
-                .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true));
+                .Returns(new Story54TimeProvider().CreateTenantGrant(tenant, "subject"));
             AgentSetupQueryHandlerBase handler = path == "status-query"
                 ? new GetAgentStatusQueryHandler(store, options, tenantAccess, resolver, context)
                 : new GetAgentConfigurationQueryHandler(store, options, tenantAccess, resolver, context);

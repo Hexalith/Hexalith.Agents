@@ -89,6 +89,28 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         }
     }
 
+    /// <summary>A query must preserve the actor's shorter deadline, even when the tenant grant is still current.</summary>
+    [Theory]
+    [InlineData("tenant-list-query")]
+    [InlineData("tenant-detail-query")]
+    public async Task ProviderQueryRetainsShorterTenantActorDeadline(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        DateTimeOffset started = _clock.Now;
+        Configure("platform-model", "expiry");
+        TenantAccessReadResult grant = _clock.CreateTenantGrant(TenantId, "subject");
+        CurrentHumanActorEvidence actor = grant.CurrentActor.ShouldNotBeNull();
+        _access.ReadAsync(TenantId, "subject", string.Empty, Arg.Any<CancellationToken>())
+            .Returns(grant with { CurrentActor = actor with { ValidUntil = started.AddSeconds(30) } });
+
+        (ProviderCatalogInspectionStatus status, string output) = await ReadAsync(path);
+
+        status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+        output.ShouldNotContain(ProviderId);
+        _reads.ShouldBe(["platform-model"]);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
     /// <summary>A gateway error cannot conceal an authority failure and allow a later head read.</summary>
     [Theory]
     [InlineData("platform-list-api", "expiry")]
@@ -247,7 +269,7 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         _context.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(call => new AgentAdministrationContext(
             call.Arg<bool>() ? "system" : TenantId, "stable-actor", !call.Arg<bool>(), call.Arg<bool>()) { Authority = bound });
         _access.ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true) { Authority = bound });
+            .Returns(_clock.CreateTenantGrant(TenantId, "subject") with { Authority = bound });
         var platform = new ProviderCatalogReadModel { TenantId = "system", CatalogId = "system", Entries = [Entry(ModelId), Entry("model-second")] };
         foreach (ProviderCatalogEntryView entry in platform.Entries)
         {

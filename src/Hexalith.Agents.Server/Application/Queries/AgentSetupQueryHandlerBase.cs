@@ -68,10 +68,9 @@ public abstract class AgentSetupQueryHandlerBase(
             return QueryResult.FromPayload(ToElement(AgentSetupResult.NotAuthorized()));
         }
 
-        (AgentAdministrationContext? actor, TenantAccessReadResult? access) = await ReadAuthorityAsync(query, cancellationToken).ConfigureAwait(false);
+        (AgentAdministrationContext? actor, AgentAuthorityValidity? tenantAuthority) = await ReadAuthorityAsync(query, cancellationToken).ConfigureAwait(false);
         bool IsAuthorized() => actor?.IsAuthorized == true
-            && access is { HasFreshGrant: true }
-            && access.Authority?.IsCurrent != false;
+            && tenantAuthority?.IsCurrent == true;
         if (!IsAuthorized())
         {
             return QueryResult.FromPayload(ToElement(AgentSetupResult.NotAuthorized()));
@@ -134,15 +133,13 @@ public abstract class AgentSetupQueryHandlerBase(
         }
     }
 
-    private async Task<(AgentAdministrationContext? Actor, TenantAccessReadResult? Access)> ReadAuthorityAsync(QueryEnvelope query, CancellationToken cancellationToken)
+    private async Task<(AgentAdministrationContext? Actor, AgentAuthorityValidity? TenantAuthority)> ReadAuthorityAsync(QueryEnvelope query, CancellationToken cancellationToken)
     {
         if (contextProvider is null)
         {
             return (null, null);
         }
 
-        AgentAdministrationContext actor;
-        TenantAccessReadResult access;
         try
         {
             // Bind the originating subject and tenant before reading current authority. The transport workload
@@ -155,7 +152,7 @@ public abstract class AgentSetupQueryHandlerBase(
                 return (null, null);
             }
 
-            actor = await contextProvider
+            AgentAdministrationContext actor = await contextProvider
                 .GetContextAsync(false, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             if (!actor.IsAuthorized || !string.Equals(actor.TenantId, query.TenantId, StringComparison.Ordinal))
@@ -163,25 +160,16 @@ public abstract class AgentSetupQueryHandlerBase(
                 return (null, null);
             }
 
-            access = await _tenantAccessReader
+            TenantAccessReadResult? access = await _tenantAccessReader
                 .ReadAsync(query.TenantId, query.UserId, callerPartyId: string.Empty, cancellationToken)
                 .ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
+            return (actor, access?.BindCurrentActor(query.TenantId, query.UserId, actor.ActorUserId));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return (null, null);
         }
-
-        if (access.CurrentActor is { } currentActor
-            && (!string.Equals(currentActor.TenantId, query.TenantId, StringComparison.Ordinal)
-                || !string.Equals(currentActor.Subject, query.UserId, StringComparison.Ordinal)
-                || !string.Equals(currentActor.ActorId, actor.ActorUserId, StringComparison.Ordinal)))
-        {
-            return (null, null);
-        }
-
-        return (actor, access);
     }
 }

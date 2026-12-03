@@ -122,6 +122,55 @@ public sealed class SetupAuthorityLifetimeTests
         }
     }
 
+    /// <summary>Tenant actor expiry cannot be masked by a later tenant or administrator deadline.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task SetupQueryRetainsShorterTenantActorDeadline(bool status, bool expires)
+    {
+        DateTimeOffset started = _clock.Now;
+        ConfigureAuthority(30, 30);
+        var tenantReader = Substitute.For<ITenantAccessReader>();
+        TenantAccessReadResult grant = _clock.CreateTenantGrant(TenantId, "subject");
+        CurrentHumanActorEvidence actor = grant.CurrentActor.ShouldNotBeNull();
+        tenantReader.ReadAsync(TenantId, "subject", string.Empty, Arg.Any<CancellationToken>())
+            .Returns(grant with { CurrentActor = actor with { ValidUntil = started.AddSeconds(5) } });
+        ApproverPolicySource configured = new(ApproverPolicySourceKind.PredefinedParty, "approver-party", null);
+        _store.GetAsync<AgentSetupReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _clock.Now = started.AddSeconds(expires ? 5 : 4);
+            return new ReadModelEntry<AgentSetupReadModel>(Model(configured), "etag");
+        });
+        _approvers.ResolveAsync(TenantId, Arg.Any<AgentApproverPolicy>(), Arg.Any<CancellationToken>())
+            .Returns(new ApproverPolicyResolutionResult([new(configured.Kind, ApproverSourceOutcome.Resolved) { Source = configured }]));
+        var options = Options.Create(new AgentSetupReadModelOptions());
+        AgentSetupQueryHandlerBase handler = status
+            ? new GetAgentStatusQueryHandler(_store, options, tenantReader, _approvers, ContextProvider())
+            : new GetAgentConfigurationQueryHandler(_store, options, tenantReader, _approvers, ContextProvider());
+
+        QueryResult response = await handler.ExecuteAsync(new QueryEnvelope(TenantId, "agent", AgentId,
+            handler.QueryType, [], CorrelationId, "subject"), CancellationToken.None);
+
+        AgentSetupResult result = JsonSerializer.Deserialize<AgentSetupResult>(response.PayloadBytes.ShouldNotBeNull(),
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            {
+                Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+            }).ShouldNotBeNull();
+        if (expires)
+        {
+            result.ShouldBe(AgentSetupResult.NotAuthorized());
+            _approvers.ReceivedCalls().ShouldBeEmpty();
+        }
+        else
+        {
+            result.Status.ShouldBe(AgentInspectionStatus.Success);
+            result.Setup.ShouldNotBeNull().Agent.DisplayName.ShouldBe("protected-setup-name");
+            await _approvers.Received(1).ResolveAsync(TenantId, Arg.Any<AgentApproverPolicy>(), Arg.Any<CancellationToken>());
+        }
+    }
+
     /// <summary>Current actor and role evidence both constrain the retained lifetime for either principal.</summary>
     [Theory]
     [InlineData(false, false)]

@@ -47,7 +47,7 @@ public sealed class AgentSetupQueryHandlerTests
     public AgentSetupQueryHandlerTests()
     {
         _tenantAccess.ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true));
+            .Returns(new Story54TimeProvider().CreateTenantGrant(TenantId, UserId));
         _context.GetQueryContext().Returns(new AgentAdministrationContext(TenantId, UserId, false));
         _context.GetContextAsync(false, Arg.Any<CancellationToken>())
             .Returns(new AgentAdministrationContext(TenantId, "stable-actor", true));
@@ -543,7 +543,50 @@ public sealed class AgentSetupQueryHandlerTests
             clock.Now,
             clock.Now.AddMinutes(1));
         _tenantAccess.ReadAsync(TenantId, UserId, string.Empty, Arg.Any<CancellationToken>())
-            .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true) { CurrentActor = actor });
+            .Returns(clock.CreateTenantGrant(TenantId, UserId) with { CurrentActor = actor });
+        var options = Options.Create(new AgentSetupReadModelOptions { StateStoreName = StoreName });
+        AgentSetupQueryHandlerBase handler = statusQuery
+            ? new GetAgentStatusQueryHandler(_store, options, _tenantAccess, resolver, _context)
+            : new GetAgentConfigurationQueryHandler(_store, options, _tenantAccess, resolver, _context);
+
+        AgentSetupResult result = await ExecuteAsync(handler, Query(handler.QueryType));
+
+        result.ShouldBe(AgentSetupResult.NotAuthorized());
+        _store.GetCount.ShouldBe(0);
+        resolver.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Only a complete, current tenant grant may authorize either setup query.</summary>
+    [Theory]
+    [InlineData(true, "missing-result")]
+    [InlineData(false, "missing-result")]
+    [InlineData(true, "missing-actor")]
+    [InlineData(false, "missing-actor")]
+    [InlineData(true, "missing-lifetime")]
+    [InlineData(false, "missing-lifetime")]
+    [InlineData(true, "expired-actor")]
+    [InlineData(false, "expired-actor")]
+    [InlineData(true, "future-observation")]
+    [InlineData(false, "future-observation")]
+    [InlineData(true, "missing-binding")]
+    [InlineData(false, "missing-binding")]
+    public async Task IncompleteTenantGrantCannotReadSetup(bool statusQuery, string scenario)
+    {
+        Seed(configurationVersion: 3, lastSequence: 5);
+        var clock = new Story54TimeProvider();
+        TenantAccessReadResult complete = clock.CreateTenantGrant(TenantId, UserId);
+        CurrentHumanActorEvidence actor = complete.CurrentActor.ShouldNotBeNull();
+        _tenantAccess.ReadAsync(TenantId, UserId, string.Empty, Arg.Any<CancellationToken>()).Returns(scenario switch
+        {
+            "missing-result" => null!,
+            "missing-actor" => complete with { CurrentActor = null },
+            "missing-lifetime" => complete with { Authority = null },
+            "expired-actor" => complete with { CurrentActor = actor with { ObservedAt = clock.Now.AddSeconds(-1), ValidUntil = clock.Now } },
+            "future-observation" => complete with { CurrentActor = actor with { ObservedAt = clock.Now.AddSeconds(1) } },
+            "missing-binding" => complete with { CurrentActor = actor with { BindingVersion = 0 } },
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
+        });
+        var resolver = Substitute.For<IApproverPolicyResolver>();
         var options = Options.Create(new AgentSetupReadModelOptions { StateStoreName = StoreName });
         AgentSetupQueryHandlerBase handler = statusQuery
             ? new GetAgentStatusQueryHandler(_store, options, _tenantAccess, resolver, _context)
