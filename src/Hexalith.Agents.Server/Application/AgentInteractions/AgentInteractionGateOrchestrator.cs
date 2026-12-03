@@ -103,6 +103,13 @@ public sealed class AgentInteractionGateOrchestrator
     {
         ArgumentNullException.ThrowIfNull(request);
         ct.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(request.CallerPartyId)
+            || string.IsNullOrWhiteSpace(request.SourceConversationId)
+            || string.IsNullOrWhiteSpace(request.AgentId))
+        {
+            return new(request.AgentInteractionId, AgentInteractionStatus.Denied);
+        }
+
         DateTimeOffset started = _clock.GetUtcNow();
         DateTimeOffset checkedAt = started;
 
@@ -129,6 +136,9 @@ public sealed class AgentInteractionGateOrchestrator
         ConversationAccessReadResult conversation = await ReadConversationAccessAsync(request, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         if (conversation is not { Outcome: AgentInteractionGateOutcome.Satisfied, IsFresh: true }
+            || !string.Equals(conversation.SourceTenantId, request.TenantId, StringComparison.Ordinal)
+            || !string.Equals(conversation.SourceConversationId, request.SourceConversationId, StringComparison.Ordinal)
+            || !string.Equals(conversation.AuthorizedPartyId, request.CallerPartyId, StringComparison.Ordinal)
             || !HasCurrentActor(tenant, request, started, ref checkedAt, callerValidUntil))
         {
             return new AgentInteractionGateOutcomeResult(request.AgentInteractionId, AgentInteractionStatus.Denied);
@@ -251,7 +261,13 @@ public sealed class AgentInteractionGateOrchestrator
     {
         try
         {
-            return await _readinessReader.ReadAsync(request.TenantId, request.AgentId, ct).ConfigureAwait(false);
+            AgentInvocationReadiness result = await _readinessReader.ReadAsync(request.TenantId, request.AgentId, ct).ConfigureAwait(false);
+
+            // Discard misaddressed evidence before exposing any field of the returned readiness.
+            return result is { IsAvailable: true }
+                && string.Equals(result.SourceTenantId, request.TenantId, StringComparison.Ordinal)
+                && string.Equals(result.SourceAgentId, request.AgentId, StringComparison.Ordinal)
+                ? result : AgentInvocationReadiness.NotAvailable;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -278,7 +294,7 @@ public sealed class AgentInteractionGateOrchestrator
     // linked Party id, then validates it through the reused directory.
     private async Task<AgentInteractionGateOutcome> ReadAgentPartyIdentityAsync(string tenantId, AgentInvocationReadiness readiness, CancellationToken ct)
     {
-        if (!readiness.IsAvailable)
+        if (!readiness.IsAvailable || !readiness.IsFresh)
         {
             return AgentInteractionGateOutcome.Unavailable;
         }
@@ -337,7 +353,7 @@ public sealed class AgentInteractionGateOrchestrator
     private async Task<(AgentInteractionGateOutcome Outcome, AgentAuthorityValidity? Authority)> ResolveResponsePolicyAsync(
         string tenantId, AgentInvocationReadiness readiness, CancellationToken ct)
     {
-        if (!readiness.IsAvailable)
+        if (!readiness.IsAvailable || !readiness.IsFresh)
         {
             return (AgentInteractionGateOutcome.Unavailable, null);
         }

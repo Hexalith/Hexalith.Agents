@@ -24,6 +24,9 @@ public interface IAgentInvocationReadinessReader
     /// <param name="tenantId">The Agent's tenant scope (cross-tenant reads fail closed as not-available).</param>
     /// <param name="agentId">The target Agent identifier to read.</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>The safe Agent readiness result.</returns>
+    /// <returns>
+    /// The safe Agent readiness result. An available result must carry the verified tenant and Agent from the read
+    /// rather than copying the requested scope onto an unverified result.
+    /// </returns>
     Task<AgentInvocationReadiness> ReadAsync(string tenantId, string agentId, CancellationToken ct);
 }

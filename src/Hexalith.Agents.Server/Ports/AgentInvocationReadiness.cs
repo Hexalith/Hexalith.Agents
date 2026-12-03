@@ -39,6 +39,12 @@ public sealed record AgentInvocationReadiness(
     bool IsFresh,
     bool ProductionLikeGenerationEnabled)
 {
+    /// <summary>Gets the tenant from the verified Agent read. An omitted tenant cannot establish readiness.</summary>
+    public string? SourceTenantId { get; init; }
+
+    /// <summary>Gets the Agent identity from the verified read.</summary>
+    public string? SourceAgentId { get; init; }
+
     /// <summary>Gets the fail-closed not-available readiness (the deferred default) — every readiness field at its non-ready sentinel.</summary>
     public static AgentInvocationReadiness NotAvailable { get; } = new(
         IsAvailable: false,

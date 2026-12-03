@@ -1,8 +1,13 @@
+using System.Text.Json;
+
 using Hexalith.Agents.Contracts.Agent;
 using Hexalith.Agents.Contracts.AgentInteraction;
+using Hexalith.Agents.Contracts.AgentInteraction.Commands;
 using Hexalith.Agents.Contracts.ProviderCatalog;
 using Hexalith.Agents.Server.Application.AgentInteractions;
 using Hexalith.Agents.Server.Ports;
+
+using Hexalith.EventStore.Contracts.Commands;
 #if HEXALITH_PARTIES_SOURCE
 using Hexalith.Parties.Client.Abstractions;
 using Hexalith.Parties.Contracts.Models;
@@ -324,10 +329,14 @@ public sealed class AgentInteractionGateAdmissionTests
             {
                 _clock.Now = deadline;
             }
-            return new ConversationAccessReadResult(AgentInteractionGateOutcome.Satisfied, true);
+            return GrantedConversation();
         });
         _readiness.ReadAsync("tenant-a", "hexa", Arg.Any<CancellationToken>()).Returns(new AgentInvocationReadiness(
-            true, AgentLifecycleStatus.Active, true, "agent-party", AgentResponseMode.Automatic, true, "provider", "model", null, true, true));
+            true, AgentLifecycleStatus.Active, true, "agent-party", AgentResponseMode.Automatic, true, "provider", "model", null, true, true)
+        {
+            SourceTenantId = "tenant-a",
+            SourceAgentId = "hexa",
+        });
         _providers.GetEntryAsync("tenant-a", "provider", "model", Arg.Any<CancellationToken>()).Returns(
             new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success,
                 new ProviderCatalogEntryView("provider", "model", "local model", ProviderModelStatus.Enabled,
@@ -376,7 +385,7 @@ public sealed class AgentInteractionGateAdmissionTests
             .Returns(_ =>
             {
                 _reads.Add("Conversation");
-                return new ConversationAccessReadResult(outcome, fresh);
+                return GrantedConversation() with { Outcome = outcome, IsFresh = fresh };
             });
 
         AgentInteractionGateOutcomeResult result = await Orchestrator().ExecuteAsync(Request(), CancellationToken.None);
@@ -384,6 +393,109 @@ public sealed class AgentInteractionGateAdmissionTests
         result.Status.ShouldBe(AgentInteractionStatus.Denied);
         _reads.ShouldBe(["Tenant", "Caller", "Conversation"]);
         _dispatcher.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>An incomplete request cannot establish the exact caller or resource scope.</summary>
+    [Theory]
+    [InlineData(null, "conversation", "hexa")]
+    [InlineData(" ", "conversation", "hexa")]
+    [InlineData("caller", null, "hexa")]
+    [InlineData("caller", " ", "hexa")]
+    [InlineData("caller", "conversation", null)]
+    [InlineData("caller", "conversation", " ")]
+    public async Task IncompleteCallerOrResourceScopeStopsBeforeDependencyAccess(
+        string? callerPartyId, string? conversationId, string? agentId)
+    {
+        Configure();
+        AgentInteractionGateRequest request = Request() with
+        {
+            CallerPartyId = callerPartyId!,
+            SourceConversationId = conversationId!,
+            AgentId = agentId!,
+        };
+
+        AgentInteractionGateOutcomeResult result = await Orchestrator().ExecuteAsync(request, CancellationToken.None);
+
+        result.Status.ShouldBe(AgentInteractionStatus.Denied);
+        _tenants.ReceivedCalls().ShouldBeEmpty();
+        _parties.ReceivedCalls().ShouldBeEmpty();
+        _conversations.ReceivedCalls().ShouldBeEmpty();
+        _readiness.ReceivedCalls().ShouldBeEmpty();
+        _providers.ReceivedCalls().ShouldBeEmpty();
+        _approvers.ReceivedCalls().ShouldBeEmpty();
+        _dispatcher.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Only the exact returned tenant, Conversation and authorized Party can permit gate access.</summary>
+    [Theory]
+    [InlineData(null, "conversation", "caller")]
+    [InlineData("foreign-tenant", "conversation", "caller")]
+    [InlineData("TENANT-A", "conversation", "caller")]
+    [InlineData("tenant-a", null, "caller")]
+    [InlineData("tenant-a", "foreign-conversation", "caller")]
+    [InlineData("tenant-a", "conversation", null)]
+    [InlineData("tenant-a", "conversation", "foreign-caller")]
+    [InlineData(null, null, null)]
+    public async Task UnscopedOrSubstitutedConversationGrantStopsBeforeProtectedReads(
+        string? tenantId, string? conversationId, string? partyId)
+    {
+        Configure();
+        _conversations.ReadAsync("tenant-a", "conversation", "caller", Arg.Any<CancellationToken>()).Returns(
+            GrantedConversation() with
+            {
+                SourceTenantId = tenantId,
+                SourceConversationId = conversationId,
+                AuthorizedPartyId = partyId,
+            });
+
+        AgentInteractionGateOutcomeResult result = await Orchestrator().ExecuteAsync(Request(), CancellationToken.None);
+
+        result.Status.ShouldBe(AgentInteractionStatus.Denied);
+        _readiness.ReceivedCalls().ShouldBeEmpty();
+        _providers.ReceivedCalls().ShouldBeEmpty();
+        _approvers.ReceivedCalls().ShouldBeEmpty();
+        await _parties.DidNotReceive().ValidateExistingPartyAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        _dispatcher.ReceivedCalls().ShouldBeEmpty();
+        JsonSerializer.Serialize(result).ShouldNotContain("foreign-");
+    }
+
+    /// <summary>Foreign or stale readiness is degraded without using its Party and approver references.</summary>
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData(null, "hexa", true)]
+    [InlineData("tenant-a", null, true)]
+    [InlineData("foreign-tenant", "hexa", true)]
+    [InlineData("tenant-a", "foreign-agent", true)]
+    [InlineData("tenant-a", "HEXA", true)]
+    [InlineData("tenant-a", "hexa", false)]
+    public async Task UnscopedSubstitutedOrStaleAgentReadinessCannotDriveDependentLookups(
+        string? tenantId, string? agentId, bool fresh)
+    {
+        Configure();
+        var policy = new AgentApproverPolicy(
+            [new(ApproverPolicySourceKind.PredefinedParty, "foreign-approver", null)], ApproverPolicyBasisDisclosure.OperatorOnly);
+        _readiness.ReadAsync("tenant-a", "hexa", Arg.Any<CancellationToken>())
+            .Returns(new AgentInvocationReadiness(true, AgentLifecycleStatus.Active, true, "foreign-party",
+                AgentResponseMode.Confirmation, true, "provider", "model", policy, fresh, true)
+            {
+                SourceTenantId = tenantId,
+                SourceAgentId = agentId,
+            });
+        AgentCommandIntent? dispatched = null;
+        _dispatcher.DispatchAsync(Arg.Do<AgentCommandIntent>(intent => dispatched = intent), Arg.Any<CancellationToken>())
+            .Returns(new SubmitCommandResponse("corr", null, "msg"));
+
+        AgentInteractionGateOutcomeResult result = await Orchestrator().ExecuteAsync(Request(), CancellationToken.None);
+
+        result.Status.ShouldBe(AgentInteractionStatus.Blocked);
+        await _parties.DidNotReceive().ValidateExistingPartyAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        _approvers.ReceivedCalls().ShouldBeEmpty();
+        dispatched.ShouldNotBeNull();
+        var payload = JsonSerializer.Deserialize<EvaluateAgentInteractionGate>(dispatched.Payload);
+        payload.ShouldNotBeNull();
+        payload.Verdicts.ShouldContain(new AgentInvocationGateVerdict(AgentInteractionGateCheck.AgentPartyIdentity, AgentInteractionGateOutcome.Unavailable));
+        payload.Verdicts.ShouldContain(new AgentInvocationGateVerdict(AgentInteractionGateCheck.ResponsePolicy, AgentInteractionGateOutcome.Unavailable));
+        payload.Verdicts.ShouldContain(new AgentInvocationGateVerdict(AgentInteractionGateCheck.DependencyFreshness, AgentInteractionGateOutcome.Stale));
     }
 
     /// <summary>A token cancelled before admission performs no dependency read.</summary>
@@ -430,6 +542,14 @@ public sealed class AgentInteractionGateAdmissionTests
         _dispatcher.ReceivedCalls().ShouldBeEmpty();
     }
 
+    private static ConversationAccessReadResult GrantedConversation()
+        => new(AgentInteractionGateOutcome.Satisfied, IsFresh: true)
+        {
+            SourceTenantId = "tenant-a",
+            SourceConversationId = "conversation",
+            AuthorizedPartyId = "caller",
+        };
+
     private AgentInteractionGateOrchestrator Orchestrator()
         => new(_tenants, _conversations, _readiness, _parties, _providers, _approvers, _dispatcher, _clock);
 
@@ -456,13 +576,17 @@ public sealed class AgentInteractionGateAdmissionTests
         _conversations.ReadAsync("tenant-a", "conversation", "caller", Arg.Any<CancellationToken>()).Returns(_ =>
         {
             Complete("Conversation");
-            return new ConversationAccessReadResult(AgentInteractionGateOutcome.Satisfied, true);
+            return GrantedConversation();
         });
         _readiness.ReadAsync("tenant-a", "hexa", Arg.Any<CancellationToken>()).Returns(_ =>
         {
             Complete("Readiness");
             return new AgentInvocationReadiness(true, AgentLifecycleStatus.Active, true, "agent-party",
-                AgentResponseMode.Confirmation, true, "provider", "model", policy, true, true);
+                AgentResponseMode.Confirmation, true, "provider", "model", policy, true, true)
+            {
+                SourceTenantId = "tenant-a",
+                SourceAgentId = "hexa",
+            };
         });
         _providers.GetEntryAsync("tenant-a", "provider", "model", Arg.Any<CancellationToken>()).Returns(_ =>
         {

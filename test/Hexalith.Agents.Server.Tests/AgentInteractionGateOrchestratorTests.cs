@@ -917,7 +917,12 @@ public sealed class AgentInteractionGateOrchestratorTests
                 CurrentActor = new(TenantId, "caller-user", "stable-actor", CallerPartyId, 1, 1, _clock.Now, _clock.Now.AddMinutes(1)),
             });
         _conversationAccessReader.ReadAsync(TenantId, SourceConversationId, CallerPartyId, Arg.Any<CancellationToken>())
-            .Returns(new ConversationAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true));
+            .Returns(new ConversationAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true)
+            {
+                SourceTenantId = TenantId,
+                SourceConversationId = SourceConversationId,
+                AuthorizedPartyId = CallerPartyId,
+            });
         _readinessReader.ReadAsync(TenantId, AgentId, Arg.Any<CancellationToken>())
             .Returns(Readiness());
         _partyDirectory.ValidateCallerPartyAsync(TenantId, CallerPartyId, Arg.Any<CurrentHumanActorEvidence>(), Arg.Any<CancellationToken>())
@@ -940,7 +945,11 @@ public sealed class AgentInteractionGateOrchestratorTests
             ModelId,
             ApproverPolicy: null,
             IsFresh: true,
-            ProductionLikeGenerationEnabled: true);
+            ProductionLikeGenerationEnabled: true)
+        {
+            SourceTenantId = TenantId,
+            SourceAgentId = AgentId,
+        };
 
     private static ProviderCatalogEntryView Entry(bool selectable)
         => new(

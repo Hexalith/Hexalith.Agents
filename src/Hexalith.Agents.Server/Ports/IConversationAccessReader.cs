@@ -24,6 +24,9 @@ public interface IConversationAccessReader
     /// <param name="sourceConversationId">The source Conversation reference (opaque on the Agents side — AD-6).</param>
     /// <param name="callerPartyId">The caller's stable Party reference whose participation/role is checked (AD-7).</param>
     /// <param name="ct">The cancellation token.</param>
-    /// <returns>The safe conversation-access read result (outcome + freshness).</returns>
+    /// <returns>
+    /// The safe access result. Success must carry the verified tenant, Conversation and authorized Party from the
+    /// authoritative access check. Copying the request scope into an unverified response does not establish access.
+    /// </returns>
     Task<ConversationAccessReadResult> ReadAsync(string tenantId, string sourceConversationId, string callerPartyId, CancellationToken ct);
 }

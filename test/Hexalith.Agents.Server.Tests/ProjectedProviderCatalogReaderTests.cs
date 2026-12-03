@@ -384,11 +384,20 @@ public sealed class ProjectedProviderCatalogReaderTests
             });
         IConversationAccessReader conversationAccess = Substitute.For<IConversationAccessReader>();
         conversationAccess.ReadAsync(tenantId, "conversation", "caller-party", Arg.Any<CancellationToken>())
-            .Returns(new ConversationAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true));
+            .Returns(new ConversationAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true)
+            {
+                SourceTenantId = tenantId,
+                SourceConversationId = "conversation",
+                AuthorizedPartyId = "caller-party",
+            });
         IAgentInvocationReadinessReader readiness = Substitute.For<IAgentInvocationReadinessReader>();
         readiness.ReadAsync(tenantId, "hexa", Arg.Any<CancellationToken>())
             .Returns(new AgentInvocationReadiness(true, AgentLifecycleStatus.Active, true, "agent-party",
-                AgentResponseMode.Automatic, true, providerId, modelId, null, true, true));
+                AgentResponseMode.Automatic, true, providerId, modelId, null, true, true)
+            {
+                SourceTenantId = tenantId,
+                SourceAgentId = "hexa",
+            });
         IAgentPartyDirectory parties = Substitute.For<IAgentPartyDirectory>();
         parties.ValidateCallerPartyAsync(tenantId, "caller-party", Arg.Any<CurrentHumanActorEvidence>(), Arg.Any<CancellationToken>())
             .Returns(new AgentPartyValidationResult(PartyLinkValidationStatus.Valid, "caller-party") { CallerValidUntil = gateClock.Now.AddMinutes(1) });

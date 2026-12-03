@@ -196,10 +196,19 @@ public sealed class ApproverAuthorityLifetimeTests
             .Returns(new AgentPartyValidationResult(PartyLinkValidationStatus.Valid, "agent-party"));
         var conversations = Substitute.For<IConversationAccessReader>();
         conversations.ReadAsync(Tenant, "conversation", "caller", Arg.Any<CancellationToken>())
-            .Returns(new ConversationAccessReadResult(AgentInteractionGateOutcome.Satisfied, true));
+            .Returns(new ConversationAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)
+            {
+                SourceTenantId = Tenant,
+                SourceConversationId = "conversation",
+                AuthorizedPartyId = "caller",
+            });
         var readiness = Substitute.For<IAgentInvocationReadinessReader>();
         readiness.ReadAsync(Tenant, "hexa", Arg.Any<CancellationToken>()).Returns(new AgentInvocationReadiness(
-            true, AgentLifecycleStatus.Active, true, "agent-party", AgentResponseMode.Confirmation, true, "provider", "model", _policy, true, true));
+            true, AgentLifecycleStatus.Active, true, "agent-party", AgentResponseMode.Confirmation, true, "provider", "model", _policy, true, true)
+        {
+            SourceTenantId = Tenant,
+            SourceAgentId = "hexa",
+        });
         var providers = Substitute.For<IProviderCatalogReader>();
         providers.GetEntryAsync(Tenant, "provider", "model", Arg.Any<CancellationToken>())
             .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null));
