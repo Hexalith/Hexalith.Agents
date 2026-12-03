@@ -1099,6 +1099,8 @@ The original entries above are retained as historical evidence. The following fi
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Align correlation-ID echoing on NotAuthorized and invalid-Idempotency-Key responses across EventStoreProviderCatalogOperations write methods.
   evidence: Pre-existing in untouched EventStoreProviderCatalogOperations.cs:312, 397, 509 (SetTenantEnablementAsync, DecideDataHandlingAsync, CreateEntryAsync drop canonical options.CorrelationId on NotAuthorized, unlike WriteAsync:654-656 and WriteTenantAsync:822-823) and lines 665/674, 826/835 (WriteAsync and WriteTenantAsync mint a synthetic CorrelationId via _identityFactory.NewCorrelationId() on blank/malformed Idempotency-Key instead of returning null like ValidateSuppliedWriteIdentities:930-931).
+  status: done 2026-12-03
+  resolution: `spec-deferred-provider-write-correlation-echo.md` — Canonical caller correlation survives pre-dispatch write denials, including lost authority and mapped authorization failure during tenant preflight. Malformed caller idempotency keys fail before identity generation, echoing only canonical supplied correlation. Dispatch and receipt identity remain unchanged.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md`
   summary: Bind and forward X-Correlation-ID on the remaining untouched AgentsOperationEndpoints routes (especially the 7 OutOfScope MapAgentAdministration POST routes).

@@ -315,7 +315,7 @@ public sealed class EventStoreProviderCatalogOperations(
         cancellationToken.ThrowIfCancellationRequested();
         if (!context.HasCurrentAuthority || !context.IsPlatformOperator || string.IsNullOrWhiteSpace(context.ActorUserId))
         {
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized);
+            return DenyWrite(options);
         }
 
         if (ValidateSuppliedWriteIdentities(options) is { } invalidIdentity)
@@ -383,14 +383,14 @@ public sealed class EventStoreProviderCatalogOperations(
         }
         catch (AgentCommandAuthorityExpiredException)
         {
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized);
+            return DenyWrite(options);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return context.HasCurrentAuthority
-                ? AgentCommandDispatchFailure.Fail<ProviderCatalogCommandAcceptance>(exception)
-                : AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized);
+            return !context.HasCurrentAuthority || AgentCommandDispatchFailure.Map(exception) == AgentOperationErrorCode.NotAuthorized
+                ? DenyWrite(options)
+                : AgentCommandDispatchFailure.Fail<ProviderCatalogCommandAcceptance>(exception);
         }
     }
 
@@ -405,7 +405,7 @@ public sealed class EventStoreProviderCatalogOperations(
         cancellationToken.ThrowIfCancellationRequested();
         if (!context.IsAuthorized)
         {
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized);
+            return DenyWrite(options);
         }
 
         if (ValidateSuppliedWriteIdentities(options) is { } invalidIdentity)
@@ -439,7 +439,7 @@ public sealed class EventStoreProviderCatalogOperations(
         if (!context.IsAuthorized || readResult.Value?.Status == ProviderCatalogInspectionStatus.NotAuthorized
             || readResult.Error?.Code == AgentOperationErrorCode.NotAuthorized)
         {
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized);
+            return DenyWrite(options);
         }
         if (!readResult.IsSuccess && readResult.Error is { } readError)
         {
@@ -517,7 +517,7 @@ public sealed class EventStoreProviderCatalogOperations(
         cancellationToken.ThrowIfCancellationRequested();
         if (!context.HasCurrentAuthority || !context.IsPlatformOperator || string.IsNullOrWhiteSpace(context.ActorUserId))
         {
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized);
+            return DenyWrite(options);
         }
 
         if (ValidateSuppliedWriteIdentities(options) is { } invalidIdentity)
@@ -669,9 +669,7 @@ public sealed class EventStoreProviderCatalogOperations(
         cancellationToken.ThrowIfCancellationRequested();
         if (!context.HasCurrentAuthority || !context.IsPlatformOperator || string.IsNullOrWhiteSpace(context.ActorUserId))
         {
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(
-                AgentOperationErrorCode.NotAuthorized,
-                IsCanonicalUlid(options?.CorrelationId) ? options!.CorrelationId : null);
+            return DenyWrite(options);
         }
 
         if (ValidateSuppliedWriteIdentities(options) is { } invalidIdentity)
@@ -714,11 +712,13 @@ public sealed class EventStoreProviderCatalogOperations(
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return AgentCommandDispatchFailure.Fail<ProviderCatalogCommandAcceptance>(exception, correlationId);
+            return exception is AgentCommandAuthorityExpiredException
+                ? DenyWrite(options)
+                : AgentCommandDispatchFailure.Fail<ProviderCatalogCommandAcceptance>(exception, correlationId);
         }
 
         return await ResolveWriteAsync(outcome, ProviderCatalogIdentity.PlatformTenantId,
-            providerId, modelId, messageId, correlationId, cancellationToken, context).ConfigureAwait(false);
+            providerId, modelId, messageId, correlationId, options, cancellationToken, context).ConfigureAwait(false);
     }
 
     private CreateProviderModelEntry Stamp(CreateProviderModelEntry command)
@@ -844,8 +844,12 @@ public sealed class EventStoreProviderCatalogOperations(
             || string.IsNullOrWhiteSpace(targetTenantId)
             || string.Equals(targetTenantId, ProviderCatalogIdentity.PlatformTenantId, StringComparison.Ordinal))
         {
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized,
-                IsCanonicalUlid(options?.CorrelationId) ? options!.CorrelationId : null);
+            return DenyWrite(options);
+        }
+
+        if (ValidateSuppliedWriteIdentities(options) is { } invalidIdentity)
+        {
+            return invalidIdentity;
         }
 
         string correlationId = options?.CorrelationId ?? _identityFactory.NewCorrelationId();
@@ -859,19 +863,23 @@ public sealed class EventStoreProviderCatalogOperations(
         {
             return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.ValidationFailed, correlationId);
         }
+        bool dispatchCompleted = false;
         try
         {
             AgentAdministrationOutcome outcome = await dispatch(new ProviderCatalogAdministrationRequest(
                 messageId, correlationId, targetTenantId, context.ActorUserId,
                 IsProviderAdmin: context.IsAgentsAdmin,
                 IsPlatformOperator: context.IsPlatformOperator) { Authority = context.Authority }, ct).ConfigureAwait(false);
+            dispatchCompleted = true;
             return await ResolveWriteAsync(outcome, targetTenantId, providerId, modelId,
-                messageId, correlationId, ct, context).ConfigureAwait(false);
+                messageId, correlationId, options, ct, context).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             ct.ThrowIfCancellationRequested();
-            return AgentCommandDispatchFailure.Fail<ProviderCatalogCommandAcceptance>(exception, correlationId);
+            return !dispatchCompleted && exception is AgentCommandAuthorityExpiredException
+                ? DenyWrite(options)
+                : AgentCommandDispatchFailure.Fail<ProviderCatalogCommandAcceptance>(exception, correlationId);
         }
     }
 
@@ -882,13 +890,14 @@ public sealed class EventStoreProviderCatalogOperations(
         string modelId,
         string messageId,
         string correlationId,
+        AgentOperationOptions? options,
         CancellationToken ct,
         AgentAdministrationContext context)
     {
         ct.ThrowIfCancellationRequested();
         if (!outcome.Authorized)
         {
-            return AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized, correlationId);
+            return DenyWrite(options);
         }
 
         if (!outcome.Dispatched)
@@ -947,6 +956,10 @@ public sealed class EventStoreProviderCatalogOperations(
             return AgentAdministrationContext.Anonymous;
         }
     }
+
+    private static AgentOperationResult<ProviderCatalogCommandAcceptance> DenyWrite(AgentOperationOptions? options)
+        => AgentOperationResult<ProviderCatalogCommandAcceptance>.Failed(AgentOperationErrorCode.NotAuthorized,
+            IsCanonicalUlid(options?.CorrelationId) ? options!.CorrelationId : null);
 
     private static AgentOperationResult<ProviderCatalogCommandAcceptance>? ValidateSuppliedWriteIdentities(AgentOperationOptions? options)
         => options is not null

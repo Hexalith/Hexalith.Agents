@@ -1561,7 +1561,12 @@ public sealed class AgentsOperationEndpointsTests
 
         foreach ((HttpMethod method, string path, object command) in ProviderCatalogWriteRequests())
         {
-            foreach (string blankHeader in new[] { "X-Correlation-ID", "Idempotency-Key" })
+            foreach ((string blankHeader, string? correlation) in new (string, string?)[]
+            {
+                ("X-Correlation-ID", null),
+                ("Idempotency-Key", null),
+                ("Idempotency-Key", CorrelationId),
+            })
             {
                 store.ClearReceivedCalls();
                 gateway.ClearReceivedCalls();
@@ -1572,22 +1577,18 @@ public sealed class AgentsOperationEndpointsTests
                     Content = JsonContent.Create(command, command.GetType()),
                 };
                 request.Headers.TryAddWithoutValidation(blankHeader, " ").ShouldBeTrue();
+                if (correlation is not null)
+                {
+                    request.Headers.TryAddWithoutValidation("X-Correlation-ID", correlation).ShouldBeTrue();
+                }
                 using HttpResponseMessage response = await http.SendAsync(request).ConfigureAwait(true);
 
-                string contextLabel = $"{prefix}/providers{path} ({blankHeader}, auth={authorized})";
+                string contextLabel = $"{prefix}/providers{path} ({blankHeader}, auth={authorized}, has correlation={correlation is not null})";
                 ((int)response.StatusCode).ShouldBe(expectedStatus, contextLabel);
                 string body = await response.Content.ReadAsStringAsync().ConfigureAwait(true);
                 using JsonDocument document = JsonDocument.Parse(body);
                 AssertErrorCode(document, expectedErrorCode, contextLabel);
-                if (!authorized || blankHeader == "X-Correlation-ID")
-                {
-                    ReadCorrelationId(document).ShouldBeNull(contextLabel);
-                }
-                else if (ReadCorrelationId(document) is { } generatedCorrelation)
-                {
-                    NUlid.Ulid.TryParse(generatedCorrelation, out NUlid.Ulid parsed).ShouldBeTrue(contextLabel);
-                    parsed.ToString().ShouldBe(generatedCorrelation, contextLabel);
-                }
+                ReadCorrelationId(document).ShouldBe(correlation, contextLabel);
                 store.ReceivedCalls().ShouldBeEmpty();
                 gateway.ReceivedCalls().ShouldBeEmpty();
                 if (!authorized)
@@ -1788,15 +1789,7 @@ public sealed class AgentsOperationEndpointsTests
                 statusCode.ShouldBe(StatusCodes.Status400BadRequest, label);
                 using JsonDocument document = JsonDocument.Parse(responseBody);
                 AssertErrorCode(document, nameof(AgentOperationErrorCode.ValidationFailed), label);
-                if (headerName == "X-Correlation-ID")
-                {
-                    ReadCorrelationId(document).ShouldBeNull(label);
-                }
-                else if (ReadCorrelationId(document) is { } generatedCorrelation)
-                {
-                    NUlid.Ulid.TryParse(generatedCorrelation, out NUlid.Ulid parsed).ShouldBeTrue(label);
-                    parsed.ToString().ShouldBe(generatedCorrelation, label);
-                }
+                ReadCorrelationId(document).ShouldBeNull(label);
                 responseBody.ShouldNotContain(CorrelationId, Case.Sensitive);
                 responseBody.ShouldNotContain(MessageId, Case.Sensitive);
                 store.ReceivedCalls().ShouldBeEmpty();

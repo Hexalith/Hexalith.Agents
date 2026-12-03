@@ -81,6 +81,12 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         {
             output.ShouldNotContain(ProviderId);
             output.ShouldNotContain("configuration-reference");
+            if (path.EndsWith("-write", StringComparison.Ordinal))
+            {
+                using JsonDocument response = JsonDocument.Parse(output);
+                response.RootElement.GetProperty(nameof(AgentOperationResult<ProviderCatalogCommandAcceptance>.CorrelationId))
+                    .GetString().ShouldBe(CorrelationId);
+            }
             await _gateway.DidNotReceive().SubmitCommandAsync(Arg.Any<SubmitCommandRequest>(), Arg.Any<CancellationToken>());
         }
         else if (path.EndsWith("-write", StringComparison.Ordinal))
@@ -128,6 +134,38 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
         _reads.ShouldBe(Steps(path).Take(Array.IndexOf(Steps(path), "platform-head-primary") + 1));
         output.ShouldNotContain(ProviderId);
+    }
+
+    /// <summary>An unavailable read cannot hide expiry or cause an authorization denial to lose correlation.</summary>
+    [Theory]
+    [InlineData(true, CorrelationId)]
+    [InlineData(true, null)]
+    [InlineData(false, CorrelationId)]
+    [InlineData(false, null)]
+    public async Task FailedEnablementPreflightEchoesOnlySuppliedCorrelation(bool expireAuthority, string? correlation)
+    {
+        DateTimeOffset started = _clock.Now;
+        Configure("none", "current");
+        _store.GetAsync<ProviderCatalogReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ReadModelEntry<ProviderCatalogReadModel>>>(_ =>
+            {
+                if (expireAuthority)
+                {
+                    _clock.Now = started.AddSeconds(30);
+                }
+
+                return Task.FromException<ReadModelEntry<ProviderCatalogReadModel>>(
+                    new EventStoreGatewayException(expireAuthority ? 503 : 403, "private-read-error"));
+            });
+
+        AgentOperationResult<ProviderCatalogCommandAcceptance> result = await Operations().SetTenantEnablementAsync(
+            new SetTenantProviderModelEnablement(TenantId, ProviderId, ModelId, true, 2, null),
+            new AgentOperationOptions(correlation));
+
+        result.Error.ShouldNotBeNull().Code.ShouldBe(AgentOperationErrorCode.NotAuthorized);
+        result.CorrelationId.ShouldBe(correlation);
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+        _status.ReceivedCalls().ShouldBeEmpty();
     }
 
     /// <summary>A delayed acknowledgement preserves receipt truth, without a post-expiry status disclosure.</summary>
@@ -489,21 +527,31 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         error.CancellationToken.ShouldBe(cancellation.Token);
     }
 
-    /// <summary>Pre-submit admission faults enforce expiry precedence, preserve current-authority faults, and keep post-submit gateway faults as Unavailable.</summary>
+    /// <summary>Local denials do not expose generated correlation, unlike an attempted gateway submission.</summary>
     [Theory]
-    [InlineData("platform-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
-    [InlineData("platform-write", "admission-dependency", AgentOperationErrorCode.NotAuthorized, null)]
-    [InlineData("platform-write", "admission-fault-current", AgentOperationErrorCode.Unavailable, null)]
-    [InlineData("platform-write", "admission-dependency-current", AgentOperationErrorCode.DependencyNotAvailable, "EXT-SECRETS-1")]
-    [InlineData("platform-write", "post-submit-gateway-fault", AgentOperationErrorCode.Unavailable, null)]
-    [InlineData("tenant-enablement-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
-    [InlineData("tenant-enablement-write", "admission-dependency-current", AgentOperationErrorCode.DependencyNotAvailable, "EXT-SECRETS-1")]
-    [InlineData("tenant-decision-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null)]
-    [InlineData("tenant-decision-write", "admission-fault-current", AgentOperationErrorCode.Unavailable, null)]
-    [InlineData("tenant-decision-write", "post-submit-gateway-fault", AgentOperationErrorCode.Unavailable, null)]
+    [InlineData("platform-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null, CorrelationId)]
+    [InlineData("platform-write", "admission-dependency", AgentOperationErrorCode.NotAuthorized, null, CorrelationId)]
+    [InlineData("platform-write", "admission-fault-current", AgentOperationErrorCode.Unavailable, null, CorrelationId)]
+    [InlineData("platform-write", "admission-dependency-current", AgentOperationErrorCode.DependencyNotAvailable, "EXT-SECRETS-1", CorrelationId)]
+    [InlineData("platform-write", "post-submit-gateway-fault", AgentOperationErrorCode.Unavailable, null, CorrelationId)]
+    [InlineData("tenant-enablement-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null, CorrelationId)]
+    [InlineData("tenant-enablement-write", "admission-dependency-current", AgentOperationErrorCode.DependencyNotAvailable, "EXT-SECRETS-1", CorrelationId)]
+    [InlineData("tenant-decision-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null, CorrelationId)]
+    [InlineData("tenant-decision-write", "admission-fault-current", AgentOperationErrorCode.Unavailable, null, CorrelationId)]
+    [InlineData("tenant-decision-write", "post-submit-gateway-fault", AgentOperationErrorCode.Unavailable, null, CorrelationId)]
+    [InlineData("platform-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null, null)]
+    [InlineData("tenant-enablement-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null, null)]
+    [InlineData("tenant-decision-write", "admission-fault", AgentOperationErrorCode.NotAuthorized, null, null)]
+    [InlineData("platform-write", "before-admission", AgentOperationErrorCode.NotAuthorized, null, null)]
+    [InlineData("platform-write", "before-admission", AgentOperationErrorCode.NotAuthorized, null, CorrelationId)]
+    [InlineData("tenant-enablement-write", "before-admission", AgentOperationErrorCode.NotAuthorized, null, null)]
+    [InlineData("tenant-enablement-write", "before-admission", AgentOperationErrorCode.NotAuthorized, null, CorrelationId)]
+    [InlineData("platform-write", "post-submit-gateway-denied", AgentOperationErrorCode.NotAuthorized, null, null)]
+    [InlineData("tenant-enablement-write", "post-submit-gateway-denied", AgentOperationErrorCode.NotAuthorized, null, null)]
     public async Task PreSubmitAdmissionFaultAfterExpiryDeniesCatalogWritesWhilePostSubmitFaultPreservesUnavailable(
-        string operation, string faultStage, AgentOperationErrorCode expected, string? expectedRecord)
+        string operation, string faultStage, AgentOperationErrorCode expected, string? expectedRecord, string? suppliedCorrelation)
     {
+        ArgumentNullException.ThrowIfNull(faultStage);
         DateTimeOffset started = _clock.Now;
         var authority = new AgentAuthorityValidity(_clock, started, started.AddSeconds(5));
         _context.GetContextAsync(true, Arg.Any<CancellationToken>())
@@ -512,7 +560,8 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
             .Returns(new ValueTask<AgentAdministrationContext>(new AgentAdministrationContext(TenantId, "admin-a", true, false) { Authority = authority }));
         _status.SupportsScope("system", ProviderCatalogAggregate.Domain).Returns(true);
         var admission = Substitute.For<IAgentTrustedCommandAdmission>();
-        if (faultStage == "post-submit-gateway-fault")
+        bool gatewayAttempted = faultStage.StartsWith("post-submit-gateway-", StringComparison.Ordinal);
+        if (gatewayAttempted)
         {
             admission.AdmitAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>())
                 .Returns(call => call.Arg<AgentCommandIntent>());
@@ -521,7 +570,7 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
                 {
                     await Task.Yield();
                     _clock.Now = started.AddSeconds(5);
-                    throw new EventStoreGatewayException(503, "gateway-unavailable");
+                    throw new EventStoreGatewayException(faultStage == "post-submit-gateway-denied" ? 403 : 503, "gateway-fault");
                 });
         }
         else
@@ -538,16 +587,25 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
                 });
         }
 
+        const string generatedCorrelation = "01ARZ3NDEKTSV4RRFFQ69G5FAX";
+        IAgentCommandIdentityFactory identities = Substitute.For<IAgentCommandIdentityFactory>();
+        identities.NewCorrelationId().Returns(generatedCorrelation);
+        identities.NewMessageId().Returns(_ =>
+        {
+            _clock.Now = started.AddSeconds(5);
+            return MessageId;
+        });
         var operations = new EventStoreProviderCatalogOperations(
             _context,
             new ProviderCatalogAdministrationOrchestrator(new EventStoreAgentCommandDispatcher(_gateway, admission)),
             _store,
             Options.Create(new ProviderCatalogReadModelOptions()),
-            new AgentCommandIdentityFactory(),
+            identities,
             _clock,
             _gateway,
             _status);
-        var options = new AgentOperationOptions(CorrelationId, MessageId);
+        bool beforeAdmission = faultStage == "before-admission";
+        var options = new AgentOperationOptions(suppliedCorrelation, beforeAdmission ? null : MessageId);
 
         AgentOperationResult<ProviderCatalogCommandAcceptance> result = operation switch
         {
@@ -560,6 +618,8 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
 
         result.IsSuccess.ShouldBeFalse();
         result.Error.ShouldNotBeNull().Code.ShouldBe(expected);
+        result.CorrelationId.ShouldBe(expected == AgentOperationErrorCode.NotAuthorized && !gatewayAttempted
+            ? suppliedCorrelation : suppliedCorrelation ?? generatedCorrelation);
         if (expectedRecord is null)
         {
             result.Error.Dependency.ShouldBeNull();
@@ -569,13 +629,20 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
             result.Error.Dependency.ShouldBe(new Hexalith.Agents.Contracts.Security.DependencyNotAvailable(expectedRecord));
         }
 
-        if (faultStage == "post-submit-gateway-fault")
+        if (gatewayAttempted)
         {
-            await _gateway.Received(1).SubmitCommandAsync(Arg.Any<SubmitCommandRequest>(), Arg.Any<CancellationToken>());
+            await _gateway.Received(1).SubmitCommandAsync(
+                Arg.Is<SubmitCommandRequest>(request => request.CorrelationId == (suppliedCorrelation ?? generatedCorrelation)),
+                Arg.Any<CancellationToken>());
         }
         else
         {
             await _gateway.DidNotReceiveWithAnyArgs().SubmitCommandAsync(default!, default);
+        }
+
+        if (beforeAdmission)
+        {
+            await admission.DidNotReceiveWithAnyArgs().AdmitAsync(default!, default);
         }
     }
 
