@@ -60,3 +60,5 @@ ranges: these instructions and the shared guard protect the owned portions of
 settings, instruction files and `.gitmodules`. Never install these denies in
 machine-wide settings or work around them through another tool.
 <!-- hexalith-cicd:end -->
+
+@AGENTS.md

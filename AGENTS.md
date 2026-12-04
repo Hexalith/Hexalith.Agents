@@ -62,22 +62,43 @@ machine-wide settings or work around them through another tool.
 <!-- hexalith-cicd:end -->
 
 <!-- bmad:context -->
-<!-- Verified 2026-11-22 against 596bbf3. Managed by bmad-project-context. -->
+<!-- Verified 2026-12-04 against 5ddb358. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
 
 ## Hexalith.Agents
 
-Hexalith.Agents implements event-sourced agent interactions and provider governance.
+Hexalith.Agents implements event-sourced agent interactions and provider governance on .NET 11 (C# 15), Hexalith.EventStore, Blazor Fluent UI V5, and xUnit v3 (`Microsoft.Testing.Platform`).
 Use `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` for design decisions and `_bmad-output/implementation-artifacts/sprint-status.yaml` for current story status.
+
+## Policy
+
+- Stay infrastructure-agnostic via `Hexalith.EventStore` and DAPR abstractions (`Dapr.Workflow` in `Hexalith.Agents.Server` is the only direct DAPR SDK dependency); never add direct database/ORM, cloud, or LLM provider SDK packages.
+- Never re-implement capabilities owned by sibling Hexalith modules (`EventStore`, `FrontComposer`, `Conversations`, `Parties`, `Tenants`, `Memories`, `McpCli`); consume their public contracts/clients at the Server or UI boundary, and keep memory, tools, and MCP/CLI out of V1.
+- Prefer simple, direct implementations over speculative abstractions or unrequested extensibility.
+- Consult `https://docs.dapr.io/` and `https://learn.microsoft.com/` for DAPR, .NET, and Blazor APIs instead of guessing or relying on outdated framework patterns.
+
+## Where things are
+
+- Changing aggregates or Server orchestrators: read `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md` for pure-aggregate and fail-closed orchestrator rules.
+- Checking `EXT-*` integration prerequisites or qualification state: read `_bmad-output/planning-artifacts/external-dependency-register.md`.
 
 ## Running and verifying
 
 - Use the .NET SDK selected by `global.json` (11.0.100 with `latestPatch`).
-- For Debug builds, follow “Build and test” in `CONTRIBUTING.md`. The published `hexalith-module prepare-build` checks direct dependencies against the parent’s recorded revisions. Use a separate checkout at those revisions when the working copy must stay on upstream `main`.
+- For Debug builds, follow "Build and test" in `CONTRIBUTING.md`. The published `hexalith-module prepare-build` checks direct dependencies against the parent's recorded revisions. Use a separate checkout at those revisions when the working copy must stay on upstream `main`.
 - Run Debug builds and per-project tests with the documented `source_dotnet` wrapper. Regenerate its build environment after moving the checkout or changing a submodule pin. Release builds use NuGet packages.
+- Never run solution-level `dotnet test` or legacy VSTest `--filter` (`global.json` selects `Microsoft.Testing.Platform`); run `dotnet test --project <path.csproj>` or invoke the built test `.dll` with single-dash `-class` / `-method` flags, using `--artifacts-path <fresh-dir>` when switching between source and package modes.
+- `python3 references/Hexalith.Builds/check.py` requires Python >= 3.12 and a completely clean git tree, and covers Stages 1–3 only. Run `python3 scripts/check-built-packages.py` (from repo root after a Release package-mode build), `pwsh -NoProfile -File eng/verify-eventstore-package-floor.ps1`, `python3 -m unittest discover -s tests/tooling -p '*_test.py'`, and `node --test tests/tooling/pending_provider_storage_test.mjs` separately when packaging, EventStore floor, or tooling/storage changes.
 
-## Command handling
+## Conventions that differ from defaults
 
-- Authorize provider-catalog writes before checking whether the status reader supports `("system", "provider-catalog")`. Dispatch only when it does.
-- When copying an `AgentCommandIntent` during trusted admission, preserve its exact `Authority` object, identifiers, payload bytes and existing metadata. Add only authenticated `trust:` entries.
+- For provider-catalog writes, authorize first, then validate caller-supplied `CorrelationId` / `IdempotencyKey` (only `null` is omitted; non-canonical ULIDs fail `ValidationFailed`), then check `SupportsScope("system", "provider-catalog")`, and dispatch only when supported.
+- When copying an `AgentCommandIntent` during trusted admission, preserve its exact `Authority` object, identifiers, payload bytes, and existing metadata, adding only authenticated `trust:` entries; re-check `AgentAuthorityValidity` across awaits and fail closed while letting cancellation propagate.
+- In query handlers and read orchestration, resolve callers via `IAgentAdministrationContextProvider.GetQueryContext()` (not `GetContext()`), bind tenant grants with `TenantAccessReadResult.BindCurrentActor(...)`, and verify embedded scope fields on every returned projection/stream rather than trusting read keys.
+- Route context readiness, generation, and proposal regeneration through `GenerationCatalogRead` + `GenerationContext` — verify catalog readiness before calling `IConversationContextTokenMeasurer` on the exact serialized provider payload.
+
+## Known pitfalls
+
+- In `src/Hexalith.Agents.Server/Api/AgentsOperationEndpoints.cs`, read `X-Correlation-ID` and `Idempotency-Key` via `RawHeaderValue(...)` rather than bare `[FromHeader]` binding — empty or duplicate headers must fail validation instead of collapsing to `null`, and denials may echo `CorrelationId` only when it is a canonical ULID.
+- Updating `Hexalith.Builds` or EventStore catalog pins can change transitive analyzer/assembly digests and fail `scripts/check-built-packages.py`; inspect the restored packages before updating `eng/consumer-executable-assets.json`.
 
 <!-- /bmad:context -->
