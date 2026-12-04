@@ -1,7 +1,7 @@
 ---
 type: migration
 title: Hexalith.Agents BMad Method v6 to v7
-status: in-progress
+status: done
 created: 2026-12-04
 ---
 
@@ -249,17 +249,39 @@ Initial baseline inventory: no explicit baseline field found for . Check the act
 
 | BMad checklist item | Result |
 | --- | --- |
-| Each source file maps to an initiative, backlog, archive, or documented unchanged location. | Pending approval and execution |
-| Each migrated document run keeps its files and has its main file or router. Required root folders exist. | Pending approval and execution |
-| Every dated or numbered document version is retained. | Pending approval and execution |
-| The installed tickets status command succeeds and matches the archived tracker counts. | Pending approval and execution |
-| Every story resolves to one entry and the correct plan or intentionally no plan. No epic story leaf files. | Pending approval and execution |
-| Plan types and statuses are mapped without upgrading readiness. Baselines and retrospective verdicts are evidence-backed. | Pending approval and execution |
-| Every epic and entry coverage ID resolves to its parent requirement; all FR-map coverage is represented. | Pending approval and execution |
-| No pre-release spec folder remains, and any pre-release capability or memlog fold is verified. Ordinary SPEC.md bundles are preserved as companion documents. | Pending approval and execution |
-| All live references resolve to the original target after path rebasing. Pre-existing dead paths and unchanged historical evidence are separately reported. | Pending approval and execution |
-| Personal config selects the initiative and the configured output still resolves to this store. | Pending approval and execution |
-| Every moved effective config path is updated via an override. | Pending approval and execution |
-| The store remains in the project Git repo; no files are tracked by a second repo. | Pending approval and execution |
-| The backup is complete and no migration commit contains it. | Pending approval and execution |
-| The plan records answers, every file disposition, the backup path, and the result of each verification item. | Pending approval and execution |
+| Each source file maps to an initiative, backlog, archive, or documented unchanged location. | Passed. All 15,785 backed-up output files were accounted for, including 453 tracked moves and the specifically retained evidence. |
+| Each migrated document run keeps its files and has its main file or router. Required root folders exist. | Passed. Document runs retain their copied files, matching main document or UX router, and the archive/backlog roots are present. |
+| Every dated or numbered document version is retained. | Passed. The dated and numbered versions were retained under their own names. |
+| The installed tickets status command succeeds and matches the archived tracker counts. | Passed. The active v7 repo store reports 8 epics and 60 stories: 29 done, 3 in progress, 28 backlog. No parsing or ticket-tree problems. |
+| Every story resolves to one entry and the correct plan or intentionally no plan. No epic story leaf files. | Passed. All 60 find lookups resolve to the right entry. Exactly 32 existing plans join by ID. No epic story leaf files. |
+| Plan types and statuses are mapped without upgrading readiness. Baselines and retrospective verdicts are evidence-backed. | Passed. All 32 plan statuses and build types are valid and all plans retain a resolvable recorded baseline. Four retrospectives carry their epic association without inventing a verdict. |
+| Every epic and entry coverage ID resolves to its parent requirement; all FR-map coverage is represented. | Passed. The installed Method trace command is clean. All 34 initiative requirements are covered, with no dangling epic or story IDs. |
+| No pre-release spec folder remains, and any pre-release capability or memlog fold is verified. Ordinary SPEC.md bundles are preserved as companion documents. | Not applicable for pre-release folds. No same-stem pre-release spec or stories.yaml existed. The two ordinary spec bundles were preserved as companion document runs. |
+| All live references resolve to the original target after path rebasing. Pre-existing dead paths and unchanged historical evidence are separately reported. | Passed for the mapped live references. The 2,253 reference rewrite cases resolve to existing destinations. The local legacy-reference candidates are recorded separately and no new missing target was found in the move map. |
+| Personal config selects the initiative and the configured output still resolves to this store. | Passed. Status without an explicit folder resolves initiative-agents from the ignored local override and the original output folder. |
+| Every moved effective config path is updated via an override. | Passed. The effective design-system key now points to the retained UX DESIGN.md via the committed team override. Installer-owned v6 settings were not edited. |
+| The store remains in the project Git repo; no files are tracked by a second repo. | Passed. No separate store or workspace repository was created and the tool reports the repo store. |
+| The backup is complete and no migration commit contains it. | Passed. A complete copy was verified before movement, every backed-up output file was matched to its destination or unchanged source, and Git does not track the backup. |
+| The plan records answers, every file disposition, the backup path, and the result of each verification item. | Passed. This plan records the answers, the source dispositions, backup, verification and follow-ups. A local file-move inventory records all 453 exact source-to-destination mappings. |
+
+
+## Verified outcome
+
+Method 7.2.0 now reads the repo store at _bmad-output/initiative-agents/ and selects it automatically in this checkout. Stories 5.4, 5.11, and 6.1 remain in progress. Story 5.9 remains backlog with its completed preparation preserved separately. There is no remaining v7 preview-layout migration to apply.
+
+Each of the 453 tracked moves was checked with git log --follow against its pre-migration commit. Both original trackers, earlier build records and two context caches are in archive-v6/ unchanged. The retained Story 4.5 report, historical test evidence and legacy standalone build specs stay at their earlier paths. These are not a second live ticket board.
+
+The active register path was updated in both approved verifiers and their affected fixture. The Story 5.4 verifier suite passed all 8 tests. The Story 6.1 Live-mode check read the moved register and returned its expected dependency refusal with 12 blockers and zero external calls; it establishes no live qualification.
+
+Full tooling suite: 235 tests passed in 686.676 seconds (unittest discovery under tests/tooling), including the approved verifier fixture and seven isolated package consumers.
+
+
+The ignored local artifacts directory artifacts/bmad-method-migration-20261204-2045/ contains the exact file-move inventory and the pre-existing unresolved-reference candidates, including external or historical paths that could not be resolved locally. The verified backup remains at .v6-v7-migration-backup-20261204-2045/. It is yours to remove after checking the new tree.
+
+### Remaining references outside the BMad store
+
+The approved Story 5.4 and 6.1 verifier references are already fixed. AGENTS.md lines 70 and 81–82, CONTRIBUTING.md line 315, and the historical BMAD Loop operator record still mention v6 paths. These files were outside the approved edits. Refresh the project context and any still-used outside-store references separately. The CONTRIBUTING.md and packaging checks that address retained test archives still use their original valid paths.
+
+Use Sofia (bmad-agent-po) for the ticket board and slicing in place of the old sprint-planning, create-epics-and-stories, ticket, spec and correct-course flows. For implementation, bmad-build can use a v7 ticket reference directly. Review can use the migrated historical plans, and the retrospective workflow can use the epic directory. The bmad-project-context skill can update repository instructions in a separate pass.
+
+No product source, CI/CD-owned configuration or Git submodule pointer changed. All migration commits are local. Nothing was pushed.
