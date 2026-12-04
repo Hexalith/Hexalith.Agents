@@ -183,19 +183,19 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 **Problem:** Agents imports Hexalith.Builds but still owns package-version properties and `PackageVersion` items, allowing its dependency graph to diverge from the shared catalog and masking Story 5.2's EventStore release dependency.
 
 **Approach:** Advance the authoritative EventStore selection in Hexalith.Builds, update its generated audit, then make Agents an import-only consumer with executable guards and planning evidence that enforce shared ownership.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Preserve Central Package Management, Debug source-reference and Release package-reference modes, the Story 5.2 `>=3.105.0` EventStore floor, root-only submodule handling, existing package IDs, and unrelated work. Support both the root checkout and established parent/sibling layouts; fail clearly when the Builds catalog is absent or unloaded.
 
 **Never:** Add package versions, package-specific version properties, `Version`, or `VersionOverride` in Agents; hand-edit the generated Builds audit; update individual EventStore rows instead of their shared property; initialize nested submodules; weaken the Story 5.2 floor; change product or UX behavior; push remote branches without separate authorization.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|---------------|----------------------------|----------------|
@@ -207,7 +207,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - `references/Hexalith.Builds/Props/Directory.Packages.props` -- authoritative package catalog and EventStore family property.
 - `references/Hexalith.Builds/Tools/package-version-audit.json` -- generated catalog audit bound to the catalog commit/hash.
@@ -216,7 +216,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 - `eng/verify-story.ps1`, `eng/verify-story-5.2.ps1`, `.github/workflows/ci.yml` -- Story 5.1 verification, preserved package floor, and CI wiring.
 - `_bmad-output/{planning-artifacts,implementation-artifacts}` -- approved architecture, epic, story, deferred-work, proposal, and sprint evidence.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 **Execution:**
 - [x] `references/Hexalith.Builds/Props/Directory.Packages.props` -- set `HexalithEventStoreVersion` to published `3.106.0`, validate and commit the catalog, regenerate/validate the audit, then commit the generated audit so Agents can record a clean authoritative gitlink.
@@ -230,7 +230,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 - Given Release package mode, when Story 5.2 checks EventStore, then the effective catalog value is at least `3.105.0` and currently resolves to `3.106.0`.
 - Given the completed change, when Builds validators, Story 5.1 verification, focused tests, Release restore/build, and the package-consumer lane run, then all pass and documentation cites actual commit/version evidence.
 
-### Review Findings
+###### Review Findings
 
 - [x] [Review][Patch] Nested parent-layout test never selects the Hexalith4 catalog import [test/Hexalith.Agents.Server.Tests/BuildContractConformanceTests.cs:105]
 - [x] [Review][Patch] Pack/Publish unloaded-catalog guard is only asserted as MSBuild XML text [Directory.Build.props:78]
@@ -250,7 +250,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 - [x] [Review][Patch] Architecture assumption index jumped 10 to 13 with no memlog entries [_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/.memlog.md:433]
 - [x] [Review][Defer] GlobalJsonShouldPinTheSdk does not assert test.runner [test/Hexalith.Agents.Server.Tests/BuildContractConformanceTests.cs:222] — deferred: pre-existing; global.json is unchanged in this diff and already contains Microsoft.Testing.Platform
 
-#### Rejected
+###### Rejected
 
 - false: Uninitialized root submodule loading a sibling/parent catalog, and the missing-catalog diagnostic always naming the root-only init command — supported layouts and the frozen I/O matrix require first-existing catalog resolution and that exact diagnostic.
 - false: Hexalith.Agents.EventStore nuspec flattening (EventStore.Server/ServiceDefaults) plus no catalog-version compare — the EventStore integration package's restore graph is what pack emits; inspected nuspec versions already match the catalog, and this story's authority AC is consumer-declaration absence, not Gateway graph reshaping.
@@ -290,7 +290,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 - false: `AssertSharedValidatorRejects` always passes an empty `buildDeclaration`, and the Agents wrapper never sets `CentralPackageVersionOverrideEnabled=false` — 19 and CI invoke the shared validator on the real tree, and the imported catalog already evaluates the override to `false`.
 - false (spec edit): Spec implementation notes still say Client/ASP.NET-only compatibility evidence — spine, epics, and launch-readiness already say Client/ASP.NET/Actors; fixing the leftover notes would edit the spec under review.
 
-## Implementation Notes
+##### Implementation Notes
 
 - Hexalith.Builds catalog commit `dae84d5f96911517eb1e6f97e75eb88e759e6d8a` advances the EventStore family to published `3.106.0`; generated-audit commit `000abf867abc3a99cfa74d39b6e73af05c78a602` binds the regenerated audit to that catalog.
 - The Agents wrapper now contains only CPM policy, supported-layout path selection, and guarded imports. The early build target checks `HexalithVersionsLoaded` and reports the exact root-only submodule initialization command when no catalog loads.
@@ -300,13 +300,13 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 - Builds `origin/main` contains catalog/audit target `000abf867abc3a99cfa74d39b6e73af05c78a602`, and Agents commit `01ead38` published on `origin/main` records that exact gitlink. The former fresh-clone integration risk is resolved, while `ARCH-A-15` remains open pending approval of `OD-DAPR-SECURITY-1`; current compatibility evidence covers only consumed Client/ASP.NET, and Workflow remains Story 6.1 work.
 - Follow-up review now locks both package-authority CI commands in `PackageInventoryTests`, records each ARCH-A index transition from 10 through 13 in the architecture memlog, and keeps the sprint comment aligned with the in-progress workflow state.
 
-## Spec Change Log
+##### Spec Change Log
 
 - 2026-09-16 — Implemented the approved shared package-authority correction, recorded exact Builds commits and local verification, closed DW-20, and retained Story 5.1 as `in-progress` pending review/integration.
 - 2026-09-17 — Patched all six review findings, added behavioral Pack/Publish missing-catalog coverage, reconciled publication evidence, and kept `ARCH-A-15` open for the authoritative Security + Builds approval after the Builds and parent gitlinks became upstream-fetchable.
 - 2026-09-18 — Patched the remaining review findings for sprint-status accuracy, CI gate regression coverage, and architecture assumption-index history; reran focused and complete Story 5.1 verification.
 
-## Review Triage Log
+##### Review Triage Log
 
 | ID | Verdict | Evidence | Route |
 | --- | --- | --- | --- |
@@ -424,7 +424,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 | R5-ECH-04 | low | carried: BH-15/R2-ECH-04/R4-ECH-07 already established the uncommon unbounded `dotnet` child wait and rejected the nontrivial timeout, kill, and stream-drain branches. | reject |
 | R5-ECH-05 | low | carried: BH-15/R2-ECH-05/R3-ECH-06 already established the uncommon unbounded validator-child wait and rejected the nontrivial timeout, kill, and stream-drain branches. | reject |
 
-## Verification
+##### Verification
 
 **Commands:**
 - `pwsh -NoProfile -File ./Tools/validate-central-package-versions.ps1 && pwsh -NoProfile -File ./Tools/test-authoritative-package-catalog.ps1` from `references/Hexalith.Builds` -- catalog and authority tests pass.
@@ -448,10 +448,10 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 - Builds central-version, authoritative-catalog, and audit validators passed; Agents consumer-authority validation passed for 12 projects; the EventStore floor resolved 13 rows at `3.106.0` against the `3.105.0` minimum.
 - The complete Story 5.1 verifier again passed both builds, the test suites recorded in the generated Dev Agent Record evidence block below, source-policy negatives, exact six-package validation, and isolated package consumption.
 
-## Dev Agent Record
+##### Dev Agent Record
 
 <!-- dev-agent-test-evidence:start -->
-### Latest Release Test Evidence
+###### Latest Release Test Evidence
 
 Run (UTC): 2026-09-18T07:34:09Z
 
@@ -466,7 +466,7 @@ Run (UTC): 2026-09-18T07:34:09Z
 
 Result: PASS
 <!-- dev-agent-test-evidence:end -->
-### File List
+###### File List
 
 - `.github/workflows/ci.yml`
 - `Directory.Build.props`
@@ -496,7 +496,7 @@ Result: PASS
 - `test/Hexalith.Agents.Server.Tests/PackageInventoryTests.cs`
 - `test/Hexalith.Agents.Server.Tests/PackageVersionCentralizationTests.cs`
 
-## Current Closure Evidence (2026-09-19)
+##### Current Closure Evidence (2026-09-19)
 
 - At Agents HEAD `1b0a65b62df5ee9dca2326d448c4bf56144f9967`, the complete Story 5.1 verifier passed shared catalog authority, the 13-row EventStore `3.106.0 >= 3.105.0` floor, warning-free source/package builds, every configured test with zero skips, fail-closed dependency-mode probes, exact six-package inspection, and isolated six-package consumption.
 - The current root-recorded Hexalith.Builds gitlink is `a74e783bd253d8f9f6b8bed22e65855ac0f96306`, recorded by Agents commit `d0f08bf3945d1869e08beed82881eadf8a654527`. The imported catalog currently selects Microsoft.NET.Test.Sdk `18.10.1` while preserving EventStore `3.106.0` and Dapr `1.18.7`.
@@ -510,13 +510,13 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-correct-plat
 
 <intent-contract>
 
-## Intent
+##### Intent
 
 **Problem:** Agents still owns placeholder AppHost, Aspire, and ServiceDefaults projects, while external Hexalith dependencies are source-only and the repository lacks package-consumer and CI gates. This contradicts the platform-owned hosting boundary and cannot prove that shipped packages are usable independently.
 
 **Approach:** Remove module-owned platform hosting, retain the reusable EventStore DomainService host, introduce explicit source and package dependency modes, and gate the repository with negative boundary tests, exact package inventory, an isolated package consumer, and clean-checkout CI. Treat the current Epic 5 boundary as executable authority; do not recreate the superseded local topology fixture.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Use `Hexalith.Agents.slnx`, central package versions, warnings-as-errors, root-declared submodules only, per-project test execution, and the existing EventStore DomainService composition in `Hexalith.Agents.Server`. Debug/source mode may consume checked-out sibling projects; Release/package and consumer lanes must consume packages and disclose no repository source path. Complete and commit every repository-local task before recording any platform-host operator obligation.
 
@@ -524,7 +524,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-correct-plat
 
 **Never:** Do not ship an Agents-owned AppHost, Aspire, or ServiceDefaults project; initialize nested submodules; add inline package versions; publish/deploy; fabricate live-host evidence; move platform topology into Server; or implement the archived local topology fixture.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
@@ -535,7 +535,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-correct-plat
 
 </intent-contract>
 
-## Code Map
+##### Code Map
 
 - `Hexalith.Agents.slnx` and `src/Hexalith.Agents.{AppHost,Aspire,ServiceDefaults}/` -- remove the three forbidden projects and solution entries; do not relocate their topology.
 - `src/Hexalith.Agents.Server/Program.cs` -- retained reusable DomainService host; preserve `AddEventStoreDomainService`/`UseEventStoreDomainService` and module application registrations.
@@ -547,7 +547,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-correct-plat
 - `references/Hexalith.Memories/Directory.Build.props` and `references/Hexalith.Builds/.github/workflows/domain-ci.yml` -- read-only patterns for dependency-mode and consumer-validation behavior.
 - `_bmad-output/initiative-agents/external-dependency-register.md` -- read-only source of the operator-owned `EXT-HOST-1` commitment; never invent its repository, revision, date, or command.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 **Execution:**
 - [x] `Hexalith.Agents.slnx`, `src/Hexalith.Agents.AppHost/`, `src/Hexalith.Agents.Aspire/`, `src/Hexalith.Agents.ServiceDefaults/`, `test/Hexalith.Agents.Server.Tests/StructuralSeedConformanceTests.cs`, `test/Hexalith.Agents.Server.Tests/AppHostSecurityTopologyTests.cs`, and `test/Hexalith.Agents.Server.Tests/ProjectReferenceDirectionTests.cs` -- remove module-owned topology and replace obsolete positive ownership assertions with exhaustive negative checks.
@@ -564,16 +564,16 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-correct-plat
 - Given a CI run, when all named gates execute, then Release/package build, five package-mode test projects, boundary checks, and package-consumer validation are independently visible and required.
 - Given all repository-local work is green and committed while `EXT-HOST-1` is still uncommitted, when the story is finalized, then its frontmatter is `status: awaiting-operator` with a non-empty imperative `operator_actions` list and is never marked blocked for that external action.
 
-## Spec Change Log
+##### Spec Change Log
 
-### 2026-08-09 — Operator EXT-HOST-1 commitment
+###### 2026-08-09 — Operator EXT-HOST-1 commitment
 - Created `Hexalith/Hexalith.Platform` as the platform-owned host repository (no prior Agents platform host existed).
 - Accepted `EXT-HOST-1` as `Committed` at commit `a66cdf346e521ad147f442b686f301f0f59c525c`, target integration `2026-09-30`, verify command `./eng/verify-agents-host.sh` on that clean checkout.
 - Cleared `operator_actions` and set story + sprint status to `done`. Live Agents composition remains Story 5.6 (`Available` upgrade).
 
-## Review Triage Log
+##### Review Triage Log
 
-### 2026-08-04 — Review pass
+###### 2026-08-04 — Review pass
 - intent_gap: 0
 - bad_spec: 0
 - patch: 14: (high 9, medium 5, low 0)
@@ -595,13 +595,13 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-correct-plat
   - `[medium]` `[patch]` Made project-reference direction checks exhaustive over repository projects instead of relying on a fixed project list.
   - `[medium]` `[patch]` Corrected the documented source verification command so restore and build both select project-reference mode.
 
-## Design Notes
+##### Design Notes
 
 The invocation uses the earlier combined title, while the current Epic 5 plan separates live platform topology proof. This story owns removal and local verification only; the external platform host remains the sole owner of production-like composition.
 
 `Hexalith.Conversations.Client` has no committed NuGet package. Debug/source mode retains its adapter for local development; Release/package mode excludes those two source-only adapter files and registers the existing fail-closed deferred ports. This keeps Release free of repository project paths without inventing or publishing an external package.
 
-## Verification
+##### Verification
 
 **Commands:**
 - `dotnet restore Hexalith.Agents.slnx -p:Configuration=Debug -p:UseHexalithProjectReferences=true && dotnet build Hexalith.Agents.slnx -c Debug --no-restore -warnaserror -p:UseHexalithProjectReferences=true` -- expected: source lane succeeds.
@@ -616,7 +616,7 @@ The invocation uses the earlier combined title, while the current Epic 5 plan se
 - `dotnet build` and the complete package-mode Server boundary suite passed warning-free; Python syntax and package/consumer validation checks also passed.
 - Aspire pre-change baseline did not produce live evidence: `aspire start --apphost src/Hexalith.Agents.AppHost/Hexalith.Agents.AppHost.csproj --format Json --non-interactive` timed out after 120 seconds during restore with a local OpenSSL certificate-trust warning.
 
-## Auto Run Result
+##### Auto Run Result
 
 **Summary:** Removed Agents-owned AppHost, Aspire, and ServiceDefaults ownership; preserved the reusable EventStore DomainService host; added explicit Debug/source and Release/package dependency modes; and established exact-package, isolated-consumer, boundary, and CI quality gates.
 
@@ -638,15 +638,15 @@ The invocation uses the earlier combined title, while the current Epic 5 plan se
 
 **Residual risks:** The new GitHub Actions workflow has not run on the remote service in this local execution. The pre-change Aspire host could not provide live baseline evidence before its removal because restore timed out. Platform-host composition remains an external operator commitment under `EXT-HOST-1`; the frontmatter records the required operator handoff without marking the story blocked.
 
-## Dev Agent Record
+##### Dev Agent Record
 
-### Completion Notes
+###### Completion Notes
 
 - Repaired the historical story record without changing product implementation or lifecycle status. The generated block below is the sole current numeric test evidence.
 - The File List reflects the exact repository change set validated by the review-readiness gate; the original Story 5.1 implementation scope remains documented in the Code Map and Auto Run Result.
 
 <!-- dev-agent-test-evidence:start -->
-### Latest Release Test Evidence
+###### Latest Release Test Evidence
 
 Run (UTC): 2026-09-19T09:33:14Z
 
@@ -662,11 +662,11 @@ Run (UTC): 2026-09-19T09:33:14Z
 Result: PASS
 <!-- dev-agent-test-evidence:end -->
 
-### File List
+###### File List
 
 - `_bmad-output/initiative-agents/archive-v6/spec-5-1-correct-platform-hosting-boundary-and-quality-gates.md`
 
-## Current Closure Evidence (2026-09-19)
+##### Current Closure Evidence (2026-09-19)
 
 - At Agents HEAD `1b0a65b62df5ee9dca2326d448c4bf56144f9967`, `pwsh -NoProfile -File ./eng/verify-story.ps1 -Story 5.1` passed the shared-package-authority and EventStore-floor gates, warning-free Debug/source and Release/package builds, all configured tests, the three dependency-mode negative probes, exact package validation, and isolated package consumption.
 - The current root-recorded Hexalith.Builds gitlink is `a74e783bd253d8f9f6b8bed22e65855ac0f96306`. Its imported catalog selects EventStore `3.106.0` and Microsoft.NET.Test.Sdk `18.10.1`.

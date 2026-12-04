@@ -465,11 +465,11 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-apply-365-da
 
 <frozen-after-approval reason="User explicitly selected the concrete 365-day recommendation">
 
-## Intent
+##### Intent
 
 Apply the selected `party-actor-retention-v1` policy: 365 fixed days from `binding-effective-at`, including bounded historical attribution after profile erasure. Provide a small, executable Platform cleanup operation through the existing EventStore custody interface. Production remains unavailable until independently operated custody and restore behavior are qualified. User acceptance establishes this engineering policy, not a fabricated infrastructure receipt or a statutory period.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 Use the existing Parties options binding and EventStore policy/evidence records. Populate the Parties host configuration with the accepted ID, `365.00:00:00` and trigger; keep options library defaults unset. Keep the existing mandatory custody/source/authorization guards. No expiry extension on erasure, renewal, restore or retry. A long-lived binding requires an authorized new version; an action near the end of a binding has only the remainder of that binding's lifetime.
 
@@ -477,7 +477,7 @@ Keep shared lifecycle orchestration in Platform.Custody; source events/snapshots
 
 Provider-confirmed cleanup is not independent production qualification. No provider/resource selection is invented: the workspace has no actor-history backend, and earlier Azure discovery had no usable token. Do not provision infrastructure, deploy, alter frozen original Story 5.4 or its dependency register, stage/commit/push, update submodules, add a general managed-cloud client, or claim predecessor-expiry/restore completeness. Preserve other work and prior dated evidence.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Expected behavior |
 | --- | --- |
@@ -493,7 +493,7 @@ Provider-confirmed cleanup is not independent production qualification. No provi
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - Parties `src/Hexalith.Parties/appsettings.json`, `Authorization/PartyIdentityOptions.cs`, `Extensions/PartiesServiceCollectionExtensions.cs` — existing policy configuration and guards. No new enable flag is required: absent custody denies binding admission/read.
 - Parties `_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md` — record concrete approval and duration; keep independent qualification pending.
@@ -502,13 +502,13 @@ Provider-confirmed cleanup is not independent production qualification. No provi
 - Platform `tests/Hexalith.Platform.Custody.Tests/` — behavior tests with synthetic SDK custody implementation and clock; one C# type per file.
 - Parties `tests/Hexalith.Parties.Tests/Gateway/PartyIdentityRetentionConfigurationTests.cs` — real host JSON/options binding and withdrawal tests; copy the host JSON into test output deliberately through the test project.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] Apply approved host configuration and policy record. Given the actual host JSON and existing options binding, when consumed, then ID/trigger and exact 365-day expiry match; library defaults still deny.
 - [x] Implement bounded Platform cleanup and meaningful matrix tests. Given an expired valid retention unit and provider confirmation plus fresh denial, when cleaned, then return provider-confirmed destruction; every failure/unknown case remains pending and retries preserve exact input.
 - [x] Run normal Debug builds, all Platform custody tests, and focused Parties configuration/query/admission regression tests. Preserve exact source hashes/commands/results in a new dated evidence packet; do not overwrite earlier evidence. Record production/provider/restore and independent review limits separately.
 
-## Verification (before independent review)
+##### Verification (before independent review)
 
 - Parties actual host-policy binding, withdrawal and fixed-day leap-year deadline: two tests passed. Existing query/admission suite: 78 tests passed.
 - Platform cleanup matrix: 43 tests passed; existing custody suite: 68 tests passed. Both source Debug builds: zero warnings/errors. No skips, failures, errors or not-run cases.
@@ -516,7 +516,7 @@ Provider-confirmed cleanup is not independent production qualification. No provi
 - Required fresh implementation-agent spawn failed with `agent thread limit reached`; implemented directly after loading context.
 - This initial evidence predates the independent reviews completed below. Production custody/restore qualification remains pending; full Story 5.4 remains incomplete.
 
-## Review Triage Log
+##### Review Triage Log
 
 All three independent reviewers completed on 2026-10-07 using fresh Codex tasks with the inherited model. Every finding is classified separately before grouping. The captured complete baseline includes earlier Parties prerequisite work; the local accepted lifetime/cleanup slice does not claim that earlier work or production qualification is complete. Raw findings are preserved in [the review packet](../evidence-v6/lifecycle-review-2026-10-07/README.md).
 
@@ -548,7 +548,7 @@ All three independent reviewers completed on 2026-10-07 using fresh Codex tasks 
 Grouped survivors: B07/E01/E06 share the synchronous cleanup invocation defect; B12 is stale ADR wording. These two groups route to patch. The other 18 findings form 15 existing prerequisite/verification groups and route to defer; B04 is explicitly unverified rather than a claimed deployed compatibility break. No intent_gap or bad_spec loopback is required. Full Story 5.4 remains incomplete and production remains disabled.
 
 
-## Review Resolution
+##### Review Resolution
 
 The three fresh independent Codex review tasks completed; the earlier agent-spawn failure no longer blocks review. All 22 findings were triaged before grouping. B07/E01/E06 are fixed by obtaining the provider task through `Task.Run` before applying the existing timeout/cancellation wait. Four regression cases cover synchronous blocking in destruction and the final readability check; all four failed against the original implementation, then passed with the fix. B12 is fixed by aligning the Parties ADR with the approved 365-day, binding-effective-at policy. The approved frozen intent is unchanged.
 
@@ -562,13 +562,13 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-apply-pragma
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 Apply the owner's approved recommendation: defer the proposed Luna/independent-authority/immutable-archive stack from MVP work; reuse installed operational custody, inventory and HMAC services; retain tenant isolation, authorization, revocation, replay, audit and existing retention periods. Record the acceptance amendment separating ordinary identity/operational-secret work from stronger custody. Identify exactly which current-human, history, content, export and destruction paths remain blocked. Preserve AWS exclusion, OpenBao ObservedRevival, accepted full dependency contracts and qualification gates. Do not substitute a custom custody platform, claim that backups cannot revive keys, bypass runtime gates or infer availability from the scope decision.
 
 </frozen-after-approval>
 
-## Implementation Notes
+##### Implementation Notes
 
 - No intent gap or irreversible operation remains for this change. Scope is a bounded documentation/owner-record amendment with authority notices; it changes no runtime API, configuration, protected data or execution permission. The user has already approved the recommendation. The existing dirty owner-prerequisite spec and unrelated submodule work are preserved.
 - Investigation: the shared Agents API filter and default availability/admission providers still block complete unavailable records. The Parties service requires qualified custody even for current Human bindings; retaining Branch B Organization identity does not bypass that requirement. FR-34 and protection availability still block content-bearing intake. No reduced live acceptance command exists.
@@ -580,7 +580,7 @@ Apply the owner's approved recommendation: defer the proposed Luna/independent-a
 
 - Required blind review found eight documentation/evidence gaps; all were repaired within the approved scope. Structured refs now resolve from each JSON file, preservation checks retain canonical Git comparison recipes/digests, authority purposes are distinct, future operational delivery acceptance is explicit, and current owner return/disposition paths are concrete.
 
-## Review Triage Log
+##### Review Triage Log
 
 - R1 — medium / patch: Platform evidence copied packet-relative paths into a deeper JSON directory. Normalized top-level and nested references, including the plan, self-reference and root verification path, against the containing JSON directory.
 - R2 — medium / patch: Markdown link checking missed broken JSON refs. Added separately recorded structured-reference resolution and JSON-pointer checks; pending future artifacts stay null and are not validated as existing deliveries.
@@ -597,19 +597,19 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-apply-retent
 
 <frozen-after-approval reason="User authorized applying the engineering recommendation; production policy approval remains separate">
 
-## Intent
+##### Intent
 
 **Problem:** No located policy explicitly authorizes opaque actor history after Party profile erasure. Binding writes require explicit finite policy, but current and historical queries can release bindings without checking the configured policy against retained custody expiry.
 
 **Approach:** Record one minimal actor-history policy proposal and enforce explicit matching policy on binding reads. Reuse Party aggregates, EventStore policy/custody contracts and existing options registration. Keep production configuration unset until an owner approves a finite duration and qualifies custody/cleanup/restore.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Preserve existing edits, original Story 5.4 and external availability gates. Use versioned policy ID and exact existing `binding-effective-at` expiry derivation. Snapshot policy per call and recheck before evidence release and after asynchronous boundaries; removal/change denies without extending or relabeling old expiry. Use fresh independent custody as well as policy. Organization Branch B remains usable without human policy. Preserve historical actor/version/original positions, half-open intervals, expiry and cancellation behavior.
 
 **Never:** Invent an approved retention duration, register a production provider, enable a live route, modify the register, or claim cleanup/restore qualification from mocks. No policy engine, new storage/service, erasure-trigger state machine, current-profile fallback, assertion suppression, Git mutations or dependency updates. This slice does not complete full Story 5.4.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 | --- | --- | --- | --- |
@@ -622,7 +622,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-apply-retent
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - `../parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs` — current and purpose-limited retained reads; currently lacks policy configuration dependency.
 - `../parties/src/Hexalith.Parties/Authorization/PartyIdentityOptions.cs` — nullable finite policy; registration already supplies options monitoring.
@@ -630,7 +630,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-apply-retent
 - `../parties/tests/Hexalith.Parties.Tests/Gateway/PartyIdentityQueryHandlerTests.cs` — existing synthetic custody/source fixture and cancellation/boundary regression cases. Rebind fixtures must derive each successor's custody expiry from its own ValidFrom rather than inheriting the predecessor expiry.
 - `../parties/_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md` — opaque actor extension; distinguish UI issuer/subject routing from attribution history.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] `../parties/_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md` — concrete minimal proposal: versioned policy reference, purpose, allowed fields, required finite duration, immutable effective-at expiry, independent profile erasure, source/derived-copy cleanup and nonrollback restore rules, approval/qualification gate. Explain why Agents 365-day terminal-content and generic Party audit/implementation-retention rules cannot be reused without explicit coverage. No runnable production defaults.
 - [x] Query/options/tests — matching explicit policy and freshness guards for current human binding and historical reads; meaningful matrix tests plus existing query/admission regression suite. Keep Organization classification and existing historical outcomes intact under valid configuration.
@@ -638,24 +638,24 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-apply-retent
 
 **Acceptance Criteria:** A valid fixture can still attribute past actions after profile erasure with exact recorded positions. Missing/mismatched/changed policy cannot release binding evidence. Local Debug source build passes normal analyzers; all new matrix tests and query/admission regression tests execute with zero skips/failures. Policy design is reviewable, while production enablement and complete parent acceptance remain pending.
 
-## Implementation Notes
+##### Implementation Notes
 
 - 2026-10-06: Implemented directly after the required context-free handoff failed with `agent thread limit reached`. Loaded all context files before changing source. Existing options registration supplies monitoring; no new service/provider or production configuration was installed.
 - Matching configured policy is checked for current human bindings and retained historical reads, including after actual suspended source/custody operations and final authority. Missing/mismatched/withdrawn policy returns Unavailable with no binding. Organization remains independent of the human policy.
 - Successor fixtures derive their own expiry; the unchanged rebind/revoke, profile-erasure, original-position, expiry and cancellation expectations pass. New private helper CA2007 findings were corrected without suppression.
 - [Owner packet](../../../../../../parties/_bmad-output/implementation-artifacts/ext-parties-1-retention-application-2026-10-06.md): normal Debug build 0 warnings/errors and 78 focused passes, including 26 new policy cases, with all matrix rows executed and no skips. Prior 489/490 broad replay blocker remains separate. No production duration or cleanup/restore qualification is claimed.
 
-## Spec Change Log
+##### Spec Change Log
 
 - 2026-10-06: [Human acceptance](../evidence-v6/story-5-4-human-approval-2026-10-06.md) records approval of the presented local implementation and minimal policy design. Frozen intent and production prerequisites are unchanged. No retention duration or independent-review result is inferred.
 
-## Review Triage Log
+##### Review Triage Log
 
 Independent review has not run: the required fresh agent launch failed with `agent thread limit reached`. No reviewer findings or completed-review claim is recorded. Standalone prompts for all three layers are prepared under `../evidence-v6/retention-review-2026-10-06` as required by step-04. The full baseline diff includes earlier preserved work; the new recommendation's incremental diff was read completely and its matrix verified against the 78-pass result XML.
 
 After the user approved local delivery, a fresh review launch was retried and again failed with `agent thread limit reached`. Human acceptance is recorded; independent review remains pending. All 15 recorded source/artifact hashes were rechecked and match, so the existing 78-pass evidence is reused without a redundant test run.
 
-## Verification
+##### Verification
 
 Build the Parties test project in Debug using owning project-reference switches and isolated `/tmp` artifacts, then execute the built xUnit v3 assembly with `-class '*PartyIdentityQueryHandlerTests' -class '*PartyIdentityAdmissionTests'` and result XML. Preserve previous evidence; use new retention-application artifact paths. Prior full Local 489/490 strict json-redacted replay failure is not waived or in this slice.
 
@@ -665,19 +665,19 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-bind-caller-
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 **Problem:** Caller validation omits `ResolvePartyIdentity.ExpectedActorId`, which Parties requires for eligible Humans. Tests hide this incompatibility with a resolved Human lacking its required binding.
 
 **Approach:** Carry verified tenant-authorization evidence into caller validation. Query its stable actor ID and validate the returned binding. This bounded Story 5.4 correction leaves full acceptance pending.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Match tenant, subject, Party and binding version exactly; distinguish subject from stable actor. Check UTC observation, exclusive expiry, cancellation and clock rollback across awaits. Keep evidence transient/server-only. Preserve Branch B and owner policy/custody enforcement.
 
 **Never:** Infer actors from claims/request IDs, accept bare success flags or historical attribution, bypass unavailable dependencies, or fall back to legacy caller validation. No owner-contract change, runtime binding, deployment, custody provisioning or completion claim.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 | --- | --- | --- | --- |
@@ -688,14 +688,14 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-bind-caller-
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - `references/Hexalith.Parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs`, `ResolveAsync`: requires the expected actor, unique current binding and custody. Reuse the public client; preserve owner source/checks.
 - `references/Hexalith.Parties/src/Hexalith.Parties.Client/HttpPartiesIdentityClient.cs`, `Matches`: current Human responses require a closed valid interval and custody expiry covering its end. Mirror this structural check for typed adapters; positive fixtures must pass this shape, while the owner still verifies the accepted policy.
 - `src/Hexalith.Agents.Server/Ports/CurrentHumanActorEvidence.cs`, `IsCurrentFor`: reuse correspondence/time checks. Its observation precedes directory lookup; do not require observation after that later start.
 - [Pre-review candidate](../../../../implementation-artifacts/tests/caller-party-binding-2026-10-28/pre-review-candidate.patch): retain its correct actor wiring, legacy refusal, Branch B behavior and regression coverage when re-deriving; it loses earlier tenant/binding/custody deadlines, which the tasks below correct.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 **Execution:**
 - [x] `src/Hexalith.Agents.Server/Ports/TenantAccessReadResult.cs` and `ProjectedTenantAccessReader.cs` — add optional current-actor evidence, populated only after successful completion-time tenant authorization.
@@ -715,7 +715,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-bind-caller-
 - Given a denial, when its observable result is inspected, then it reveals no foreign-tenant identity or binding details.
 - Given local success, when readiness is reported, then all four unavailable dependencies and full parent acceptance remain outstanding.
 
-## Implementation Notes
+##### Implementation Notes
 
 - Tenant authorization now releases its transient `CurrentActor` only after successful completion-time actor and tenant checks. The gate binds tenant, authenticated subject and Party before any Party read, then passes that exact evidence through the new actor-bearing directory overload. The new interface default and the legacy caller signature remain closed independently.
 - The directory sends `ResolvePartyIdentity.ExpectedActorId` from the verified stable actor and requires exact Human binding scope, actor and binding version, positive actor revision, current UTC interval, provenance and finite current custody evidence. Owner policy/custody enforcement and source remain untouched; Branch B Organization/Agent identity handling is preserved.
@@ -728,11 +728,11 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-bind-caller-
 
 - Completion is scoped to this child correction. The approved tasks explicitly preserve parent sprint/dependency status, so parent Story 5.4 remains in-progress rather than being advanced by generic workflow synchronization.
 
-## Spec Change Log
+##### Spec Change Log
 
 - 2026-10-28 review loop 1, BH1/BH2/EC1/EC2: the first plan retained only actor expiry after successful authorization and caller validation. Amend non-frozen tasks to carry the earliest tenant/actor/binding/custody deadline through the gate; otherwise a later await can cross an already checked authority boundary. KEEP: distinct subject/actor mapping, exact returned binding, the closed new interface default and legacy signature, Branch B, owner policy checks, cancellation, gate rollback detection, all existing regression cases and strict validation gates. The initial candidate is archived before reverting this build's code for re-derivation. Earlier evidence remains historical, not final-source qualification.
 
-## Review Triage Log
+##### Review Triage Log
 
 | Finding | Verdict and evidence | Route |
 | --- | --- | --- |
@@ -762,7 +762,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-bind-caller-
 | FB10 | low — no pre-execution binary attestation was recorded. The receipts explicitly claim selected source/artifact hashes and post-run observations only, with no transitive execution attestation or qualification. Adding a binary-attestation protocol is disproportionate to this bounded local correction. | reject complexity |
 | VG2 | medium — pre-verified test gap: removing the final admission check leaves current tests green because expiry happens before or after that boundary. Enumerating client extensions can advance the clock exactly at envelope preparation. | patch, same root as FB4 |
 
-## Verification
+##### Verification
 
 - [Executed evidence](../../../../implementation-artifacts/tests/caller-party-binding-2026-10-28/README.md) and [source/command receipts](../../../../implementation-artifacts/tests/caller-party-binding-2026-10-28/verification.json): five warning-free Debug/source builds; **5,947/5,947** full tests passing with zero skips/not-run/errors; the six focused Server suites pass **207/207**. `PartiesAgentPartyDirectoryTests` is now mandatory in the verifier's executed suites.
 - The two regression assertions fail against the approved baseline's unchanged gate/directory in isolated build output, without reverting working sources. The exact baseline copies' hashes, temporary compile-target import and executed failure results are retained under the evidence directory's `baseline/`.
@@ -779,11 +779,11 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-complete-con
 
 <frozen-after-approval reason="user authorized the remaining prerequisite implementation and will validate the concrete delivery">
 
-## Intent
+##### Intent
 
 Complete the Conversations-owned compiled internal route catalogue and canonical-intent adapters so the real Platform source composition can progress beyond the missing EventStoreExtensions refusal. The user already authorized this engineering; do not ask for another general approval. Preserve the existing runtime authority and retry behavior, and prepare actual source/test evidence for later owner validation.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 Use the existing EventStore catalogue/SDK and tool-selected source/Debug graph. Preserve unrelated edits. Enroll only actual receivers: 13 aggregate commands, seven SDK query handlers and both legacy/named projections. Preserve singular domain `conversation` and plural ordinary-query domain `conversations`, real wire aliases, delegated-query requirements, app `conversation` and resource `conversations`.
 
@@ -791,7 +791,7 @@ All new operation metadata is internal/workload-only: `CredentialKind=workload`,
 
 Do not introduce a module AppHost, raw persistence, a catalogue framework, invented authority/acceptance/profile hashes, live dependency consumption, deployment, credential grants or renewal, publication, commits or pushes. The separate OQ receiver is excluded. Contracts cannot reference Domain; do not clone wrapper DTOs or export their inner DTO as the actual wire. Unknown/missing selected owner types or unsupported SDK APIs must refuse.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Case | Required outcome |
 | --- | --- |
@@ -803,11 +803,11 @@ Do not introduce a module AppHost, raw persistence, a catalogue framework, inven
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 The required exact owner symbols, wire inventory and SDK patterns are in the implementation map loaded through `context:`. Reuse those paths and the actual domain fingerprints. The existing Platform reader compiles the mapped Contracts and EventStoreExtensions projects; preserve that source selection and fail-closed behavior.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] Add complete Contracts declarations and real wrapper schemas with fail-closed owner resolution.
 - [x] Add the compiled adapter project and canonical policies matching existing domain semantics; add it to `.slnx` and any necessary build/package inventory. Prepare packaging consistently if required; publish nothing and claim no released adapter image/package.
@@ -817,13 +817,13 @@ The required exact owner symbols, wire inventory and SDK patterns are in the imp
 
 Given the selected source graph, when SDK/catalogue discovery and Platform generation run, then every actual receiver and adapter agrees and full source composition progresses beyond the missing adapter. Given absent/foreign owner input or unavailable runtime authority, when the same path is invoked, then it fails closed without inventing authority or availability.
 
-## Implementation Notes
+##### Implementation Notes
 
 The previous partial preparation stays preserved. Separate host investigation identified an unselected installed-image/native-loader measurement contract in `execution_profile.py`, in addition to the missing launched owning-process caller; this catalogue work does not bypass either gate.
 
-## Spec Change Log
+##### Spec Change Log
 
-## Review Triage Log
+##### Review Triage Log
 
 All three fresh context-free review layers were launched before collection; every final report was collected before triage. The review diff is `/tmp/story-5-4-catalog-review-20261102/change.diff`, with owning roots, baselines and unrelated exclusions in `scope.json`. Every finding is recorded separately below. The blind hunter's finding-floor arithmetic is not a defect.
 
@@ -855,7 +855,7 @@ The broader eight-case default Platform regression selection adds five passes an
 
 Final evidence is `../conversations/docs/implementation/ext-conv-ai-1-internal-catalog-2026-11-02/parent-final-20261102T195034Z-c2fdcdb8c402476d82c8402242adaf8f/`. The parent is authorized by the user's existing push instruction to record and push these reviewed task changes. Unrelated Story 16.1 work and dependency working-tree differences remain excluded. This spec completes the bounded catalogue work only; Story 5.4 and all installed/accepted/Live delivery gates remain incomplete.
 
-## Verification
+##### Verification
 
 Use fresh Debug/source outputs from the producer's full build-preparation environment. Build individual affected test projects, execute built xUnit assemblies with exact `-class`/`-method` selections, then verify actual Platform generation/composition. Retain command intervals, failed attempts and before/after source/runtime hashes. No unavailable dependency transport or Live/OQ verifier may run.
 
@@ -864,11 +864,11 @@ Use fresh Debug/source outputs from the producer's full build-preparation enviro
 Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-conversations-client-review-fix.md.
 
 <frozen-after-approval reason="authorized prerequisite review fix">
-## Intent
+##### Intent
 Finish cancellation handling on the new restricted Conversations client operations. The server provider awaits are already bounded against caller cancellation; the new client HTTP awaits currently still rely on cooperative transports. Preserve all response checks and live closure.
-## Constraints
+##### Constraints
 Only ConversationClient's two new SubmitAgent helpers, new client tests/fixtures and owner evidence in sibling Conversations. Do not modify legacy client methods or unrelated commits. No staging, commit, remote, deployment, nested submodules, suppressed checks or new deadline/profile. This is the already-rendered bmad-build handoff; do not render again.
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 | Input | Expected |
 | --- | --- |
 | Command HTTP send never completes; caller cancels | Prompt caller cancellation, no accepted/persisted success |
@@ -876,19 +876,19 @@ Only ConversationClient's two new SubmitAgent helpers, new client tests/fixtures
 | Response JSON read ignores token | Caller cancellation stops waiting; owned eventual response/body safely disposed |
 | Ordinary valid and malformed responses | All previous client response checks and behavior unchanged |
 </frozen-after-approval>
-## Code Map
+##### Code Map
 - src/Hexalith.Conversations.Client/ConversationClient.cs: SubmitAgentCommandAsync and SubmitAgentQueryAsync: bound SendAsync and ReadFromJsonAsync tasks using WaitAsync(cancellationToken). Preserve cancellation checks and exception handling; safely observe/dispose eventual owned responses after a cancelled noncooperative send. Keep tiny private helper in same type, no framework.
 - tests/Hexalith.Conversations.Client.Tests/ConversationAgentClientTests.cs and helper files: meaningful never-completing send and body tests with caller cancellation and a short watchdog; one documented type per file, normal owning format.
 - docs/implementation/ext-conv-ai-1-owner-implementation-2026-10-06.md and ext-conv-ai-1-source-evidence-2026-10-06.json: refresh changed source hashes, client XML/build/logs and exact new commands. Preserve original execution HEAD/full 1535-test suite evidence as earlier evidence; do not claim later source/HEAD passed unchanged full solution. No availability or full C4 claim.
-## Tasks & Acceptance
+##### Tasks & Acceptance
 - [x] Enforce bounded new-client awaits and safe eventual response disposal.
 - [x] Build normal Debug/source-reference client tests; execute focused and full Client assembly, no skip.
 - [x] Refresh exact source/evidence and unchanged production blockers.
-## Verification
+##### Verification
 Use existing /tmp/hexalith-agents54-conversations-artifacts, unique client-reviewfix logs/XML. Properties UseHexalithProjectReferences=true, explicit EventStore/Commons/Tenants sibling roots, NuGetAudit=false, MinVerVersionOverride=1.0.0, -c Debug -m:1. The full Client assembly's doc tests need exact built bytes staged under ignored .artifacts/ext-conv-ai-1-tests/Hexalith.Conversations.Client.Tests/debug/run as the existing verifier does. Reuse unchanged server/domain/contracts results explicitly; do not rerun whole solution.
 
 
-## Root Verification
+##### Root Verification
 
 Reviewed all 79 current selected Conversations source hashes and 24 artifact hashes, including the four changed/new client files; focused XML9 and full Client XML39 pass without failures/skips. Earlier full Contracts618/Domain185/Server698/Client34 evidence remains historical; only unchanged earlier lanes are reused. Full solution was not rerun after this client-only fix. Full C4 and live acceptance remain incomplete.
 
@@ -898,15 +898,15 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-conversation
 
 <frozen-after-approval reason="human-owned prerequisite intent">
 
-## Intent
+##### Intent
 
 Implement the Conversations-owned six-seam restricted Agents service contract C1–C4. The user authorized prerequisite implementation on 2026-10-06. Prepare working domain/client/query behavior and runnable local verification. Full owner qualification and Available status remain gated by real current authority, complete source enumeration, independent deletion approval, authenticated receiver and accepted exact targets/commands. Original Story 5.4 stays blocked until all original requirements are met.
 
-## Constraints
+##### Constraints
 
 Work only in the sibling Conversations owner checkout. Preserve the existing new `Contracts/Agents` files, original API compatibility, Facilitator, and unrelated edits. Domain persistence uses EventStore; aggregates are pure Handle/Apply. Infrastructure belongs to EventStore/Platform. Do not add raw storage, an AppHost, proprietary CLI, token authority or projection-based authority. No remote operations, commit, deployment, nested submodules, or live consumption of unavailable dependencies. Production ports must fail closed when unconfigured; local fixtures never establish live readiness. Read every required baseline. Build Debug with source references, isolated artifacts and `set -e`; run individual xUnit assemblies with valid exact class filters. Never alter an existing acceptance expectation merely to fit code.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Case | Expected behavior |
 | --- | --- |
@@ -922,7 +922,7 @@ Work only in the sibling Conversations owner checkout. Preserve the existing new
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - `src/Hexalith.Conversations.Contracts/Agents` — existing portable outcome, read/count, provenance, deletion and delivery contracts; extend deliberately where needed.
 - `Contracts/Commands/AppendMessageCommand.cs`, `Contracts/Events/MessageAppended.cs`, `Contracts/Queries` — compatible deterministic posting/provenance and SDK query DTOs.
@@ -932,7 +932,7 @@ Work only in the sibling Conversations owner checkout. Preserve the existing new
 - Sibling EventStore `Client/Streams/IAuthoritativeEventStreamReader.cs` — bounded exact-stream complete prefix between stable sampled heads. Reconfirm authority after awaited reads. No complete tenant catalogue exists: require an authenticated complete catalogue/feed port and leave production count unavailable until its owner supplies one.
 - SDK `IDomainServiceAdmissionStage` and `ITrustedCommandExtensionPolicy` — reusable admission before pure processing, with explicit denied defaults. Existing `/process`/`query` remain transport boundaries; avoid domain-specific HTTP infrastructure.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [ ] Publish and implement all six portable client/service seams, source/current reads and restricted command behavior.
 - [ ] Extend the existing aggregate/state with deterministic event-only membership, removal tombstones, posting/provenance/current message mutations and deletion publication/delivery/quarantine.
@@ -944,11 +944,11 @@ Work only in the sibling Conversations owner checkout. Preserve the existing new
 
 Acceptance: Given a current admitted service operation, when complete source is replayed, then the typed result and durable event intent match the matrix. Given missing production authority/catalogue/receiver, when service or verification runs, then it fails closed without inferring readiness. Given the original full owner record, when local work is reported, then unimplemented or unavailable full-contract portions remain explicit.
 
-## Verification
+##### Verification
 
 Use isolated `/tmp/hexalith-agents54-conversations-artifacts` outputs. Keep exact build logs and XML. Report actual failures and compatibility blockers. Final report must distinguish implemented, tested and still externally gated behavior.
 
-## Implementation Notes
+##### Implementation Notes
 
 - 2026-10-06: The user requested pragmatic solutions without over-engineering. Extend the existing aggregate, SDK query and client paths. Do not introduce a tenant catalogue database, delivery framework or additional service merely to make a missing provider appear available. Keep any proposed window semantics explicit and unaccepted until the owner confirms them; count authorization must not grant access to unjoined Conversation content.
 
@@ -958,13 +958,13 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-custody-regi
 
 <frozen-after-approval reason="execution slice of existing approved intent; no new product or infrastructure decision">
 
-## Intent
+##### Intent
 
 **Problem:** The protection/custody chain needs retained full-identity registration originals. Platform supplies an authenticated locator, but no production writer populates its registration index. A newly wrapped registration can therefore become undiscoverable outside the component.
 
 **Approach:** Publish the exact verified retained wrap original into the existing independent authority and recover publication after uncertainty without wrapping again. Implement this earliest actionable source prerequisite in the owning root-declared Platform submodule; keep the broader owner deliveries open.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Preserve complete registration identity, original operation, actor revision, KEK version, opaque reference and receipt. Source publication from the component's durable verified original, authenticate the restricted tenant-scoped publisher, and reuse independent enrollment/currentness/revocation, conditional state writes and signed exact lookup. A locator is a hint; every subsequent custody use still authenticates the actual original. Uncertain acknowledgement permits exact publication/lookup recovery only. Keep root/decryption keys out of publication, logs and evidence. Use the existing bounded retention/capacity model, without eviction. Keep one C# type per new file.
 
@@ -972,7 +972,7 @@ Preserve existing edits, Branch B, 365 fixed days of history, host 192.168.1.30,
 
 **Never:** Edit sibling checkouts, initialize nested submodules, commit, push, deploy, invent credentials/trust/genesis, run native key work, Live/Full/cohort qualification or consuming seams. Do not alter accepted dependency records or claim complete delivery/availability. Do not implement the separate manifest publisher from reconstructed or singleton facts.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 | --- | --- | --- | --- |
@@ -984,7 +984,7 @@ Preserve existing edits, Branch B, 365 fixed days of history, host 192.168.1.30,
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 All owner paths below resolve beneath `references/Hexalith.Platform/`.
 
@@ -995,7 +995,7 @@ All owner paths below resolve beneath `references/Hexalith.Platform/`.
 - `src/Hexalith.Platform.Custody/CustodyKeyRegistration.cs`: preserve existing public registration fields unchanged.
 - `infrastructure/Hexalith.Platform.Custody.Dapr/Program.cs`: explicit composition only; add required optional installed publisher/verifier wiring without activating an installation or introducing defaults.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] `references/Hexalith.Platform/src/Hexalith.Platform.Secrets.Runtime/`: implement authenticated durable registration publication/lookup using the existing independent owner state and actual original verification; no arbitrary caller-supplied index admission.
 - [x] `references/Hexalith.Platform/infrastructure/Hexalith.Platform.Custody.Dapr/`: connect component-side exact-original publication and recovery. A failed publication must remain recoverable from retained component state even when no caller received a registration; no native resend.
@@ -1004,7 +1004,7 @@ All owner paths below resolve beneath `references/Hexalith.Platform/`.
 
 Acceptance: Given an installed authenticated authority and retained wrap original, when publication or its acknowledgement is lost, then a restarted component/receiver recovers that same registration without reallocating or rewrapping. Given missing installation or physical proof, when reporting local completion, then no owner acceptance, qualification or availability is inferred.
 
-## Implementation Notes
+##### Implementation Notes
 
 This decomposes the existing approved owner-prerequisite scope; it does not approve a backend or replace the full story. The user is considering non-AWS backend choices while source work continues. Root has already inspected the approved story/register/latest reconciliation and preserved the pre-existing 2026-10-27 Agents verification. Run affected Debug source builds only, using root-declared EventStore/Builds paths and isolated artifacts; do not rerun the full Agents matrix. Before implementation read the repository instructions under references/Hexalith.AI.Tools. Preserve generated package-lock bytes unless a deliberate owning change requires them.
 
@@ -1012,9 +1012,9 @@ The parent owns the active rendered bmad-build workflow and its review. The impl
 
 Implementation handoff: authenticated publication, durable component recovery and focused coverage are present in the owner source. Diagnostic executions passed 33 Runtime tests and nine component scenarios. Normal Runtime/component builds failed on unchanged CustodyOutsideWitness.TryRepromote CA1822; a focused analyzer-enabled Runtime build reported 106 errors in existing files, none on the new registration files. These failures remain visible and no suppression is persisted. Package locks are unchanged. The [owner delivery note](../../../../../references/Hexalith.Platform/docs/implementation/custody-registration-publication-2026-10-27/README.md) maps all matrix rows to executed coverage and retains exact command/source/artifact evidence. This review does not establish installed qualification or complete owner acceptance.
 
-## Spec Change Log
+##### Spec Change Log
 
-## Review Triage Log
+##### Review Triage Log
 
 All three independent layers reviewed `/tmp/story54-registration-final-review-n4euuukc.diff`; edge-case review returned no findings. Individual verdicts precede grouping below. Normal analyzer failures remain a separate unpassed gate.
 
@@ -1041,7 +1041,7 @@ Root's final diagnostic executions passed 35/35 Runtime tests and the entire 27/
 
 Done denotes this reviewed source slice and diagnostic behavior only. The normal analyzer gate remains FAILED in unchanged code; no release/installed/physical qualification, complete owner commitment or availability is established. Parent and Story 5.4 remain in-progress. No commit is made because the approved owner scope explicitly forbids commits/pushes, overriding the workflow's generic commit step. Continue with the [read-only reservation-original prerequisite](../../../archive-v6/spec-5-4-read-only-reserved-manifest-original.md).
 
-## Verification
+##### Verification
 
 Build the affected Runtime/component test projects individually in Debug with explicit root-declared source references and external artifact paths. Execute built assemblies directly, using focused xUnit classes or the component runner's explicit registered scenario names. Retain exact commands, exit codes and test counts. Inspect the owner diff including new files and audit each matrix row against executed coverage. Reuse unaffected passing evidence; no Live/Full/native effect or physical experiment.
 
@@ -1051,19 +1051,19 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-identity-com
 
 <frozen-after-approval reason="corrections within the already accepted owner-prerequisite implementation scope">
 
-## Intent
+##### Intent
 
 **Problem:** Previously reviewed Parties identity queries and clients can release evidence after expiry or clock rollback. The readiness verifier can accept an incorrect binding, interval, expiry or source checkpoint, and buffers oversized responses before enforcing its limit.
 
 **Approach:** Complete the authorized owner prerequisites by checking identity evidence at completion and making the existing read-only verifier independently validate that same exact basis. Close B03, E02, V01, V02, B08/E05/V04, B09, B10, B11/E03, E04 and V03 from the October 7 review with executed regression evidence. Preserve full Story 5.4 and the parent owner implementation.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Preserve pre-existing owner edits and record selected-file pre-change snapshots before mutation. Keep the accepted 365 fixed days from binding-effective-at, exclusive expiry, historical action-time intervals, original source positions and Branch B Organization identity. Reuse existing SDK/domain/client seams and injected clocks. Keep the existing HttpClient constructor compatible. Use Debug project references, owning repository configuration and focused executable xUnit tests. Synthetic localhost verifier tests exercise script behavior only; they supply no dependency acceptance or live evidence.
 
 **Never:** Stage, commit, push, update submodules, deploy, post owner messages, execute a real unavailable seam, alter dependency acceptance fields or close the original story. Do not invent deadlines, freshness tolerances, registry revocation proof or authenticated successor bootstrap evidence. B01/B02/B04/B05/B06 and production custody/destruction/restore remain separate unresolved work. Do not weaken or fix the earlier json-redacted replay gate in this child.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior |
 | --- | --- | --- |
@@ -1076,7 +1076,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-identity-com
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - `../parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs` — ResolveAsync terminal check currently checks upper bounds only. Check completed source observation and binding lower bounds while retaining final SameAuthority and policy checks.
 - `../parties/src/Hexalith.Parties.Client/HttpPartiesIdentityClient.cs` — add injectable completion clock with compatible existing construction; current binding must still be current and historical custody must still be readable after response parsing. Reject future current observations and future historical actions without introducing an age threshold.
@@ -1084,7 +1084,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-identity-com
 - `../parties/eng/verify-ext-parties-history-readiness.ps1` — preserve Available/exact-target/date/command/prerequisite/policy gates. Stream HTTP response with the existing 30-second transport bound and 32 MiB wire/16 MiB decoded bounds. Independently reconstruct recorded binding transitions and compare all returned binding scope/actor/version/interval/custody/source facts. Reject a query checkpoint different from the independently verified source; a newer head requires another verified source, never an unchecked acceptance.
 - `../parties/eng/verify-ext-parties-1.ps1` — normalize EvidenceDirectory, optional MemoriesRoot and other caller-relative paths before Push-Location; preserve complete Local/Live gates.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] Fix current query and client completion validation; run meaningful new regressions and all affected existing identity/client classes.
 - [x] Correct readiness basis, receive limit and wrapper paths; add a reproducible local harness with valid synthetic positive control and separate mutated scope/expiry/transition/checkpoint, oversized receive, exact-receipt zero-HTTP and relative-path cases.
@@ -1095,15 +1095,15 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-identity-com
 - Given a verifier fixture, when a returned basis differs from its independently certified history or supported policy, then verification fails; a matching fixture passes only as synthetic script verification.
 - Given the four Uncommitted owner records, when local corrections pass, then the original approved Story 5.4 remains draft/backlog and production qualification remains incomplete.
 
-## Implementation Notes
+##### Implementation Notes
 
 - Authorization: the October 6 parent records the user's yes to implementation across owning repositories; the October 7 instruction resumes Story 5.4. These corrections fall within that accepted implementation, not a new Product choice. The original full story approval, full-scope preference, Branch B and 365-day decision persist.
 - Parties contains pre-existing local implementation plus six unrelated planning edits. Preserve them. Both recorded baseline identifiers are immutable observations, not accepted dependency targets. Snapshot each selected dirty/untracked file before editing and derive the correction diff from those snapshots without staging.
 - Prior isolated Parties Aspire baseline failed due missing nested Memories/McpCli dependency; no nested initialization is authorized. This child changes library/read-verification code, with no AppHost edit or live execution.
 
-## Spec Change Log
+##### Spec Change Log
 
-## Review Triage Log
+##### Review Triage Log
 
 | Finding | Verdict | Route | Evidence |
 | --- | --- | --- | --- |
@@ -1120,12 +1120,12 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-identity-com
 | Verification 1: DI clock adoption | medium | patch | Pre-verified gap: the registered clock is never exercised through the resolved IPartiesIdentityClient; type assertions miss use of the compatible system-clock constructor. |
 | Verification 2: redirect refusal | medium | patch | Pre-verified gap: no harness response is a redirect; reverting AllowAutoRedirect remains invisible to all current cases. Add a separate destination and assert zero destination requests. |
 
-## Verification
+##### Verification
 
 Use normal focused Debug builds with `--artifacts-path /tmp/hexalith-agents54-completion-artifacts -p:UseHexalithProjectReferences=true -p:UseNuGetDeps=false -p:HexalithEventStoreRoot=/home/administrator/projects/hexalith/eventstore -p:HexalithCommonsRoot=/home/administrator/projects/hexalith/parties/references/Hexalith.Commons -p:HexalithMemoriesRoot=/tmp/parties-no-memories-source -p:NuGetAudit=false -m:1 -p:MinVerVersionOverride=1.0.0`. Run individual built test assemblies with single-dash `-class` and `-result-xml`. Capture new evidence; unchanged lanes may only be reused explicitly with matching hashes. Record the earlier broad Local replay blocker separately; no whole-story or production pass is inferred.
 
 
-## Review closure and final verification — 2026-10-07
+##### Review closure and final verification — 2026-10-07
 
 All three independent review layers completed. Twelve raw findings were triaged separately into seven patch groups, one deferred privacy/schema-drift qualification group and one rejected local-harness portability concern. No intent gap or bad-spec route was needed. [Review closure](../../../../implementation-artifacts/tests/identity-completion-2026-10-07/review-triage.md) records the layer task IDs and per-finding resolutions. The same implementing agent applied the patches sequentially; root read the incremental diff and independently reran the full affected verification matrix.
 
@@ -1141,19 +1141,19 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-owner-prereq
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 **Problem:** Story 5.4 has specification approval but lacks complete owner-delivered Parties, Conversations, custody and host prerequisites.
 
 **Approach:** The user authorized implementation across the owning repositories, with runnable verification and concrete results prepared for owner acceptance. Implement dependency-ordered owner work, including missing shared EventStore capabilities required by repository architecture. Preserve the original full Story 5.4 and its separate entry/execution gates.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Preserve existing edits and source history. Use EventStore for domain persistence and technical modules for infrastructure. Keep Branch B's immutable Organization Party. Retained history requires independently governed expiry, encryption and restore protection; missing production policy/providers disable it. Complete owner contracts must precede availability claims. Run meaningful focused tests and retain exact verification evidence. Implement sequentially in dependency order.
 
 **Never:** Invent Product retention/erasure decisions, owner acceptance, production keys or successful live evidence. Do not run consuming unavailable seams, deploy, post owner messages, initialize nested submodules, commit or push. No fixtures or deferred ports establish Level 4 readiness.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 | --- | --- | --- | --- |
@@ -1165,7 +1165,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-owner-prereq
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - `../parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs` and `../parties/src/Hexalith.Parties.Client/HttpPartiesIdentityClient.cs` — reuse tracked identity/binding work; correct Branch B and protect inactive-human evidence.
 - `../eventstore/src/Hexalith.EventStore.{Contracts,Client,Server}` — add purpose-limited retained-history read/certificate, preserving original source sequences and explicit exclusions; preserve unrelated current remediation edits.
@@ -1173,7 +1173,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-owner-prereq
 - `../platform/src/Hexalith.Platform.Custody` — shared purpose/tenant/version custody and exact AD-29/30 authentication; required production policy and key provider.
 - `../platform/apphost.cs`, host composition and verifier — retain existing identity and Works work; add independent durability and restricted capability composition with truthful gates.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 **Execution:**
 - [x] `../parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs` — complete current/historical correctness and regression verification.
@@ -1189,19 +1189,19 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-owner-prereq
 - Given owner implementation changes, when focused and owning verification runs, then tested source behavior and persisted evidence are reported independently of outstanding full live delivery.
 - Given prior Story 5.4 approval, when prerequisite work proceeds, then its frozen intent, full scope and original acceptance criteria remain unchanged.
 
-## Implementation Notes
+##### Implementation Notes
 
 - 2026-10-06: User answered yes to implementing prerequisite work across Parties, Conversations and Platform. Existing owner edits are preserved; source work proceeds separately from original Story 5.4 readiness.
 - Platform isolated Aspire baseline started and describe reports no resources in the default lane. Parties isolated baseline failed on a missing nested Memories/McpCli dependency; no nested submodule was initialized. Focused owner builds use isolated artifacts.
 - Historical initial Parties correctness slice (superseded by evidence below): two source and two test files; Debug builds have zero warnings/errors, 8 client and 18 domain identity tests passed. Full retained-history/custody/live delivery remains pending.
 
-## Spec Change Log
+##### Spec Change Log
 
-## Review Triage Log
+##### Review Triage Log
 
 Resolved local findings: SDK retained-history authority/custody waits and HTTP send/body reads did not bound noncooperative providers; Conversations client did not promptly cancel outstanding transport/body reads; Parties lacked entry/post-await/terminal cancellation and could consult final authority after a cancelled false custody result; Platform scaffold verifier incorrectly reported full compatibility. Meaningful cancellation/late-disposal/gate cases now pass. Full Parties json-redacted replay compatibility, Conversations C4, production custody/retention/profile/authority and H1–H4 remain unresolved; no acceptance or availability was manufactured.
 
-### Revision 11 review — 2026-10-10
+###### Revision 11 review — 2026-10-10
 
 | Id | Verdict | Route | Evidence |
 | --- | --- | --- | --- |
@@ -1218,11 +1218,11 @@ Resolved local findings: SDK retained-history authority/custody waits and HTTP s
 | V2 | medium | patch | Pre-verified: `IsReadyAsync` is never called on a reserved head. Dropping its completion block leaves current tests green while readiness stays true. |
 | V3 | medium | patch | Pre-verified: no lookup covers a reservation digest that does not match the carrier. Deleting the `Capture` comparison leaves current tests green. |
 
-## Verification
+##### Verification
 
 Verification commands and evidence are recorded per owning repository; no source/test success changes external acceptance fields by itself.
 
-## Current verified delivery — 2026-10-06
+##### Current verified delivery — 2026-10-06
 
 The original Story 5.4 frozen intent is byte-equivalent to the initial baseline, implementation entry remains blocked-external-commitments, the four owner records remain Uncommitted and the sprint story remains backlog. The register is unchanged. There is no production policy/profile/provider approval, no live seam invocation, and no Git mutation/deployment by this workflow. Concurrent external commits are recorded as observations and preserved.
 
@@ -1234,7 +1234,7 @@ The original Story 5.4 frozen intent is byte-equivalent to the initial baseline,
 
 Full Conversations/custody/host tasks above remain unchecked because the complete required owner artifacts are absent. Local subtask specs record only their actually verified delivery; they do not narrow this parent or the original story.
 
-## Pragmatic decision recommendation
+##### Pragmatic decision recommendation
 
 1. Reuse an existing approved retention policy only if it explicitly covers the Party-to-stable-human-actor history after profile erasure, with a versioned duration/trigger and expiry/backup/restore rules. This avoids a parallel policy but a generic audit policy is insufficient evidence of coverage.
 2. Otherwise approve one narrow finite actor-binding policy retaining only attribution identity, binding interval/version and original source position, independently encrypted from the erasable profile. It provides past-action attribution without retaining names/contact details or granting current authority. It still requires approved expiry, cleanup and restore behavior. The prototype currently supports binding-effective-at expiry; erasure-triggered expiry needs an explicit contract adjustment.
@@ -1242,7 +1242,7 @@ Full Conversations/custody/host tasks above remain unchecked because the complet
 
 Recommended implementation: reuse the existing Party/Conversation aggregates and shared EventStore seams, use a small Platform library behind the existing qualified custody backend, and compose one durable denial spool on a backend already qualified for the owner's failure model. Do not create a new database/service or emulate production approvals to bypass the missing decisions. Owners still need to supply the policy ID/version, approved duration/trigger/cleanup/restore, numeric L/S/O/H/R profile, custody/authority/spool/credential/protection targets and complete exact-target qualification acceptance.
 
-## Applied recommendation — 2026-10-06
+##### Applied recommendation — 2026-10-06
 
 The user instructed “apply recommendation”. Engineering now selects one minimal actor-history policy proposal because no located approved policy explicitly covers post-profile-erasure actor relationships. [Proposed policy](../../../parties/_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md) defines allowed data, required finite duration, the supported immutable effective-at clock, independent profile erasure, cleanup and nonrollback restore obligations. No numeric production duration or owner approval was invented.
 
@@ -1250,25 +1250,25 @@ The existing Parties query service now enforces explicit matching policy on huma
 
 The selected construction remains the existing Party/Conversation aggregates and EventStore seams, the small shared Platform signing library behind qualified custody, and one independent spool on already-qualified infrastructure. Those local aggregate/SDK/signing changes are already implemented; no qualified production custody or spool target was found or fabricated. Production history, complete live owner acceptance, and full Story 5.4 therefore remain disabled/blocked. This engineering instruction does not provide formal retention/custody/spool/host qualification.
 
-## Human approval of local recommendation delivery — 2026-10-06
+##### Human approval of local recommendation delivery — 2026-10-06
 
 The user stated “I approve” after reviewing the implemented policy guards, minimal policy proposal and 78-pass evidence. [Acceptance record](../evidence-v6/story-5-4-human-approval-2026-10-06.md) records approval of that concrete local delivery. Numeric production retention, qualified custody/cleanup/restore and complete owner qualification remain missing; no register availability or full Story 5.4 completion is inferred. A fresh independent-review launch still fails with the agent thread limit, so review remains pending separately from human acceptance. No source change, deployment or Git mutation accompanies this approval record.
 
-## Concrete retention/custody proposal — 2026-10-06
+##### Concrete retention/custody proposal — 2026-10-06
 
 The user asked to supply the remaining retention/custody inputs and then requested a deeper pragmatic comparison. [Decision packet](../evidence-v6/story-5-4-retention-custody-proposal-2026-10-06.md) now proposes 365 fixed days from binding-effective-at, supplies isolated valid JSON, compares existing custody/managed adapter/Vault/local options and defines exact expiry/destruction/restore qualification exercises. Existing SDK configuration validation passes. The binding-start clock does not provide a full year after every later action; that limitation is explicit. The new duration is a recommendation prepared after the prior approval, not silently approved or loaded into production. No production custody implementation was found; Azure vault discovery failed on missing cached authentication. No qualified target, live result or owner availability is fabricated.
 
-## Accepted 365-day lifetime application — 2026-10-07
+##### Accepted 365-day lifetime application — 2026-10-07
 
 The user's “do recommended” instruction accepts the concrete duration and scope in the October 6 proposal. [Applied policy and cleanup](../evidence-v6/story-5-4-retention-application-2026-10-07.md) now supply 365 fixed days from binding-effective-at in Parties host configuration and a bounded Platform operation through existing custody. Both Debug builds passed; 191 focused/regression tests passed. Numeric duration approval is no longer pending. A qualified production custody/lifecycle/restore target, complete copy receipts, successor-after-expired-predecessor proof and full owner compatibility commitments remain pending. No dependency record was promoted. Independent review is pending because fresh agents cannot be spawned.
 
 
-## Independent review completed — 2026-10-07
+##### Independent review completed — 2026-10-07
 
 The earlier pending-review/task-limit status is superseded: all three fresh Codex reviewers completed. Two groups were fixed (synchronous cleanup timeout/cancellation and stale ADR approval wording); four new regression cases failed before the fix and all 115 Platform tests passed afterward, with a zero-warning/error Debug build. The earlier 80 Parties tests are reused, with matching code/test source hashes. [Review results](../evidence-v6/lifecycle-review-2026-10-07/README.md) and [separate review-fix evidence](../../../../implementation-artifacts/tests/actor-history-lifecycle-review-fixes-2026-10-07/evidence.json) record the closure. Eighteen other findings form 15 unresolved earlier prerequisite groups in the deferred ledger. The accepted local policy/cleanup child is done; full Story 5.4 and production qualification remain incomplete. No deployment, staging, commit or push occurred.
 
 
-## Reviewed identity completion and readiness corrections — 2026-10-07
+##### Reviewed identity completion and readiness corrections — 2026-10-07
 
 The resumed build completed [a separate correction child](../../../archive-v6/spec-5-4-identity-completion-and-readiness-fixes.md) inside this parent's accepted scope. Current query/client completion checks reject expiry, clock rollback and authority withdrawal; retained historical replies preserve closed action-time intervals until custody expiry. The owner verifier independently reconstructs exact scope/version/interval/custody/source transitions, bounds streaming receive, rejects contract-invalid JSON/timestamps/revisions and redirects, and normalizes caller-relative paths before changing directory.
 
@@ -1276,11 +1276,11 @@ All three independent reviewers completed; seven narrow patch groups were applie
 
 Installed Parties now includes the earlier identity APIs; newer retained-history/policy/cancellation/completion work remains selected local owner changes beyond the observed commit, not an accepted installed target. Fresh owner requests still have no complete accepted target/date/command packets. The four records remain Uncommitted, the register and original Story 5.4 spec/sprint remain byte-equivalent to baseline, and this parent remains in-progress. The historical broad Local json-redacted replay gate remains failed. Source/fixture success does not change full Story 5.4 readiness or acceptance.
 
-## Direct owner commitment instruction — 2026-10-07
+##### Direct owner commitment instruction — 2026-10-07
 
 The user subsequently stated “I owner do commitments”. [Recorded owner packet](../evidence-v6/story-5-4-owner-commitments-2026-10-07.md) now names the project owner acting in the four relevant maintainer responsibilities and makes Hexalith.Platform the secret-custody repository. This later instruction authorizes updating those acceptance fields; the preceding byte-equivalent register/spec observation describes the earlier correction completion, not the state after this owner update. Full delivery contracts, evidence levels, consumers, Branch B and the accepted retention policy remain intact. Immutable complete targets, integration dates and complete executable commands are still missing, so the records remain Uncommitted and this parent remains in-progress. No new source implementation, deployment, Git mutation, owner message or live seam execution accompanies the commitment record.
 
-## Active Parties continuation — 2026-10-07
+##### Active Parties continuation — 2026-10-07
 
 The user explicitly resumed this parent: first resolve the Parties protected-history replay failure, preserve strict retained-history validation, and capture verification evidence; then continue custody/expiry/restore qualification toward a complete Parties delivery target. This pass prioritizes the owning Parties and shared EventStore/Platform changes required for that single delivery. Other owner tasks remain in this parent and must not be marked complete by this pass. Existing implementation approval covers this continuation. Preserve original Story 5.4 draft/backlog and dependency availability until their actual gates pass.
 
@@ -1291,7 +1291,7 @@ Active work:
 - [x] Produce a linked current Parties evidence packet and update this parent and the owner commitment packet with actual delivered coverage and exact remaining live target requirements. Keep incomplete production qualification and full delivery acceptance explicit. No staging, commit, push or submodule changes.
 
 
-## Current Parties replay and lifecycle continuation — 2026-10-07
+##### Current Parties replay and lifecycle continuation — 2026-10-07
 
 [Current Parties owner packet](../../../../../../parties/_bmad-output/implementation-artifacts/ext-parties-1-replay-and-lifecycle-2026-10-07.md) and [fresh verification evidence](../../../parties/_bmad-output/implementation-artifacts/tests/owner-continuation-2026-10-07/README.md) supersede the historical broad Local replay blocker as current source evidence. The exact destroyed-profile test passed on the initial source Debug build; its existing committed JSON adapter was then hardened against stored/provider redaction labels, actor-history fallback, malformed source metadata, scope and checkpoint. Shared retained-source metadata and sealed-byte immutability were also hardened. Twelve Parties and six EventStore regressions failed before the corrections and passed afterward.
 
@@ -1301,7 +1301,7 @@ New accepted-365-day source cases verify rebind boundaries and original position
 
 Some Parties changes/evidence were included by concurrent external commits during verification. Machine evidence preserves initial/final canonical HEAD observations, owned baseline diffs, source/artifact hashes and unrelated worktree observations. This workflow performed no staging, commit, push, submodule update, deployment, owner message or live seam invocation. Original Story 5.4 remains draft/backlog; all four records retain their existing status and missing complete delivery fields. This parent remains in-progress and other owner tasks remain open.
 
-## Continuation Review Triage Log — 2026-10-07
+##### Continuation Review Triage Log — 2026-10-07
 
 All three context-free reviewers completed against the scoped seven-file owner diff and current delivery claims. Each finding was assessed before grouping. Full parent status remains in-progress; review applies to the delivered Parties continuation. These narrow corrections use existing private/SDK seams and the already accepted source-completeness, strict protection and cancellation requirements; no public contract or policy changes are introduced.
 
@@ -1324,7 +1324,7 @@ All three context-free reviewers completed against the scoped seven-file owner d
 
 Patch groups: transport normalization (B1), snapshot completeness (B2/B4/E1/E2), provider metadata (B3/E3), independent missing-snapshot fixture (B5/V2), cancellation during capture (B6/E4), provider mutation/fallback verification (B7/V1), and excluded metadata variants (B8). Preserve all passing original lifecycle semantics and fail closed when required checkpoint state is unreadable; never reconstruct a prefix from only its tail.
 
-## Reviewed Parties continuation — final result
+##### Reviewed Parties continuation — final result
 
 All three independent reviewers completed. All 14 individual findings above were resolved in seven narrow implementation/verification groups; a complete serialized DomainServiceRequest now enters the same strict boundary, unreadable required snapshots cannot become empty-tail reconstruction, provider metadata must describe supported plaintext, cancellation is observed during capture and provider mutation cannot corrupt local redaction. The missing-snapshot fixture now isolates its guard and excluded source metadata variants execute. Root read the final owner diff and independently verified **802/802** tests in all ten original Local lanes, each with zero-warning/error Debug builds. The unchanged Platform custody source/artifact hashes support retaining its 115/115 result: **917 distinct verified passes**. [Final evidence](../../../parties/_bmad-output/implementation-artifacts/tests/owner-continuation-2026-10-07/review-final/README.md) and [review record](../evidence-v6/parties-continuation-review-2026-10-07/README.md) preserve original and reviewed snapshots.
 
@@ -1332,7 +1332,7 @@ Actual HTTP verification is separately blocked: all 13 endpoint cases fail at th
 
 Positive successor access after predecessor destruction, qualified production custody, all-copy destruction receipts, nonrollback restore and complete P-01–P-10 exact-target qualification remain open. The active qualification checkbox remains unchecked, the full parent remains in-progress, and original Story 5.4/dependency gates are unchanged. No staging, commit, push, deployment or live seam invocation was performed by this workflow.
 
-### Review closure evidence
+###### Review closure evidence
 
 | Findings | Executed coverage / final source correction |
 | --- | --- |
@@ -1347,7 +1347,7 @@ Positive successor access after predecessor destruction, qualified production cu
 
 Every source assertion above executed in root's final 802-test matrix. The four added HTTP cases remain part of the separately blocked 13-case class and are never counted as passing.
 
-## Active HTTP and qualification continuation — 2026-10-07
+##### Active HTTP and qualification continuation — 2026-10-07
 
 The user explicitly requests continuation of this approved parent. First resolve the Parties HTTP startup audit blocker by adopting the existing EventStore SDK sidecar/workload security contract for Dapr subscription/configuration, actor routes and `/healthz`. Update the authenticated endpoint fixture without weakening startup audit, authorization, strict replay or retained-history validation. Run all 13 existing `PartiesProcessEndpointTests`, then rerun the complete ten-lane owner Local matrix. Capture commands, logs/XML, canonical revisions, worktree observations, source/artifact hashes and independent review in a new packet separate from every prior packet.
 
@@ -1361,13 +1361,13 @@ Continuation tasks:
 
 For this continuation, the frozen matrix's applicable scope is Branch B identity, retained history and fail-closed missing custody/policy. Trusted-envelope, Conversations and independent spool remain other owner tasks and cannot be marked delivered by Parties source evidence.
 
-### HTTP continuation delivered for independent review
+###### HTTP continuation delivered for independent review
 
 [Fresh Parties packet](../../../../../../parties/_bmad-output/implementation-artifacts/ext-parties-1-http-and-source-qualification-2026-10-07.md) records 850/850 across the ten owner Local lanes, all original 13 HTTP cases, 28 new real SDK security cases, seven new serialized-restore source denials, 12 additional middleware cases and fresh 115/115 Platform custody tests: 977 distinct passes. All owning source Debug builds report zero warnings/errors. Root read both scoped owner patches and independently checked every XML test, required class and warning-free build; the original 13 executed names are preserved exactly. Review is of this bounded continuation; the incomplete parent remains in-progress and the original Story 5.4 remains draft/backlog.
 
 The fixture supplies synthetic healthy backend status and ephemeral Development credentials; only HTTP authentication, policy metadata and production replay behavior are established. Restore cases use synthetic independent custody. No production health/custody readiness, all-copy destruction receipt, qualified nonrollback restore or positive successor continuation is claimed. Independent review and final root source/artifact/gate checks are pending in a separate [root packet](../../../../implementation-artifacts/tests/parties-http-qualification-2026-10-07/root-matrix-audit.json).
 
-### HTTP continuation Review Triage Log
+###### HTTP continuation Review Triage Log
 
 All three context-free layers completed. Root rendered each verdict before grouping; [individual findings](../../../../implementation-artifacts/tests/parties-http-qualification-2026-10-07/review/findings.md) and the initial diff remain separate from earlier reviews.
 
@@ -1385,7 +1385,7 @@ All three context-free layers completed. Root rendered each verdict before group
 
 Narrow patch groups: fixture isolation, independent credential vectors, expected catalog presence, independent restored-lifecycle changes, trailing-slash infrastructure normalization and preserved host documentation. No public contract, production policy or approval change is needed. Shared replay files were edited concurrently after the first matrix; the earlier source hashes remain historical evidence and final fresh verification must capture that preserved current source.
 
-### HTTP continuation — final reviewed result
+###### HTTP continuation — final reviewed result
 
 The Parties startup audit blocker is resolved through existing SDK sidecar policies on subscription/configuration/actor routes and `/healthz`, with exact workload-operation policies retained. Root's final fresh ten-lane Local matrix passes **859/859**, including all **13 original HTTP names/cases** and **35 SDK security cases**. Fresh **30 health/middleware + 1 unchanged architecture + 22 shared replay + 115 Platform custody** checks give **1,027 distinct passes**; all source Debug builds have zero warnings/errors and all tests have zero failures/errors/skips/not-run. [Final owner evidence](../../../parties/_bmad-output/implementation-artifacts/tests/http-qualification-2026-10-07/review-final/README.md) and [root packet](../../../../implementation-artifacts/tests/parties-http-qualification-2026-10-07/README.md) preserve exact commands, logs/XML, canonical observations, owned dirty-baseline diffs and source/artifact hashes separately from prior packets.
 
@@ -1398,7 +1398,7 @@ This bounded HTTP/source continuation is complete. The earlier full custody/succ
 After the successful stable-source run and independent root audit, unowned shared replay files changed further. An additional full attempt again passed all 859 Local and 1,027 distinct cases, but correctly exited 1 when its source-consistency assertion detected further edits and a new admission test. [Later attempt](../../../parties/_bmad-output/implementation-artifacts/tests/http-qualification-2026-10-07/review-follow-up-source-drift-03/README.md) is preserved without waiver. The stable packet remains the qualified source snapshot; the whole later worktree is not qualified. [Post-closure checks](../../../../implementation-artifacts/tests/parties-http-qualification-2026-10-07/root-post-closure-check.json) confirm all ten reviewed files, SDK security source, protected gates and artifacts still match; later unowned source is explicitly outside that snapshot.
 
 
-## Active dependency-ordered query deadline continuation — 2026-10-07
+##### Active dependency-ordered query deadline continuation — 2026-10-07
 
 The user requests the first implementable unmet owner task, its implementation, independent review and required verification. This is a bounded continuation of the first open Parties verifier/qualification task, with existing full parent scope retained. Current owner investigation observes Parties EventStore package floor 3.115.0 already present; packaged release/consumer qualification remains separate. Positive successor-after-expired-predecessor requires the unresolved authenticated actor-free continuation contract; do not invent it. Rollout inventory and independent current actor-revocation authority remain qualification prerequisites. The earliest source gap implementable through existing seams is the recorded B06 Party query deadline: current and retained-history custody awaits have cancellation but no finite whole-operation bound.
 
@@ -1415,7 +1415,7 @@ Given stalled noncooperative source/custody, when the one whole-query deadline e
 The parent stays in-progress and its incomplete top-level tasks remain unchecked. The original Story 5.4 stays draft/backlog: do not synchronize its sprint status from this prerequisite continuation. Do not stage, commit, push, deploy, update submodules, send owner messages or invoke unavailable live seams. Preserve the initial state at `../../../../implementation-artifacts/tests/parties-query-deadline-2026-10-07/initial-protected-state.json`. Complete and review this selected source slice; do not claim every full parent matrix row or owner prerequisite has passed.
 
 
-## Query deadline Review Triage Log — 2026-10-07
+##### Query deadline Review Triage Log — 2026-10-07
 
 All three context-free review layers completed before classification. The review target is the five-file scoped diff against the captured initial Parties source. The full parent remains in-progress.
 
@@ -1436,7 +1436,7 @@ Patch groups: setup budgeting (B2), provider-callback isolation (B3/E1), late-co
 Review corrections and root fresh current-source verification are pending. The initial 893-pass matrix is a stable historical snapshot; subsequent unowned SDK and test changes were observed and preserved. No full current-worktree qualification is inferred from that earlier packet.
 
 
-## Query deadline continuation — final verified result
+##### Query deadline continuation — final verified result
 
 The selected B06 source continuation is complete: current and historical source/custody reads use one monotonic budget from query entry, invalid bounds fail closed, noncooperative invocation/await and blocking cancellation callbacks cannot hold query completion, and late results cannot release identity evidence. Caller cancellation preserves its original token. The private waiting signal is independent from asynchronously requested provider cancellation; remaining setup time is deducted from the same default/maximum thirty-second budget. Existing shared EventStore/Platform ports and every retention/source/authority check are retained.
 
@@ -1449,7 +1449,7 @@ The pre-edit isolated Aspire baseline separately fails in package mode on the mi
 Only this selected source continuation is complete. The first full Parties owner task, full custody/successor/restore qualification and other owner tasks remain unchecked; the parent stays in-progress. Original Story 5.4 remains draft/backlog and its complete dependency register/gates, Branch B, accepted 365-day policy and prior approvals are unchanged. This workflow performed no staging, commit, push, branch, submodule update, deployment, owner message or live consuming seam invocation.
 
 
-## Active full owner delivery continuation — 2026-10-08
+##### Active full owner delivery continuation — 2026-10-08
 
 The user resumes the approved complete prerequisite work, explicitly preserving full scope, Branch B, the accepted 365-day binding-effective-at/exclusive-expiry policy and all existing approvals. This latest instruction supersedes the earlier bounded-continuation scheduling restrictions; it does not mark earlier incomplete owner requirements delivered. Inspect current owning sibling Parties, EventStore, Conversations and Platform sources, preserve unrelated edits, then complete remaining feasible implementation in dependency order. Required independent review and fresh verification apply to delivered work. Do not repeat scope, retention or implementation approvals.
 
@@ -1466,12 +1466,12 @@ Missing integration dates, numeric trusted-envelope L/S/O/H/R profile, independe
 The root initial preservation snapshot is `../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/initial-state.json`. Capture scoped before/after diffs and fresh exact build/test commands, logs/XML and source/artifact hashes. Existing historical evidence remains separate. No staging, commit, push, branch, submodule initialization/update, deployment, owner messages or unavailable consuming-live seam invocation is authorized.
 
 
-### Owner integration date input — 2026-10-08
+###### Owner integration date input — 2026-10-08
 
 The owner supplied “today” for the shared integration date question. The four records now have owner-supplied integration date 2026-10-08, recorded in the register and existing commitment table. This authorized date-only register delta is audited at `../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/authorized-date-update.json`; every other register contract/status/target/command field is unchanged. Complete targets, full accepted commands, implementation and qualification still remain open. Original Story 5.4 stays draft/backlog; scope, Branch B, 365-day policy and prior approvals are preserved.
 
 
-## Full owner continuation Review Triage Log — 2026-10-08
+##### Full owner continuation Review Triage Log — 2026-10-08
 
 All three context-free layers reported before individual classification/grouping. Review input is `../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/independent-review-input.json`; it uses captured owned source deltas rather than externally changed Git HEADs. Full delivery is incomplete, so the prerequisite parent remains in-progress and original Story 5.4 remains draft/backlog.
 
@@ -1496,12 +1496,12 @@ All three context-free layers reported before individual classification/grouping
 Patches add no new production authority, accepted policy, owner target or live capability. B7 remains qualification work. E2 is pre-existing and is retained in the ledger; its feasible private standalone transport correction can proceed under this same full-scope authorization. No retention/scope approval is reopened.
 
 
-### Owner clarification and direct contract inspection — 2026-10-08
+###### Owner clarification and direct contract inspection — 2026-10-08
 
 The owner confirmed use of an existing environment; its name/configuration location is still requested, without secrets. Technical profile/target questions were clarified in plain language. The owner requested deeper pragmatic comparisons for count semantics and worker provenance, and directed direct EventStore inspection instead of supplying an unseen contract. `../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/pragmatic-owner-decisions.md` records how each option works, pros/cons and recommendations. Creation-window count and a dedicated service Party are recommendations only, not inferred owner decisions; the separate numeric envelope proposal is not installed/accepted. `eventstore-successor-contract-inspection.json` records exact current-source inspection/search basis and the explicit expired-predecessor denial test; no implemented actor-free successor contract was found. The accepted365-day policy, Branch B, scope and original approvals remain unchanged.
 
 
-### Additional E2 review and continued authorized engineering — 2026-10-08
+###### Additional E2 review and continued authorized engineering — 2026-10-08
 
 The independent focused transport follow-up verified one residual defect; [review evidence](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/additional-e2-review.json) and root code tracing agree.
 
@@ -1514,7 +1514,7 @@ Root first full corrected Local commands passed Parties1136, Conversations1563 a
 The feasibility audit found that absence of an existing technical port is not itself an owner decision. Generic ordered source discovery/backfill/checkpoint/publication and the specified conditional/outcome/protection-owner state protocols remain authorized source engineering. Do not ask again for implementation approval or label routine technical design blocked solely on missing production providers. Continue in dependency order, beginning with the generic EventStore publication/discovery foundation and compatible Conversations approval adapter. Count semantics, service provenance, independent current authorities, minimal retained successor semantics, selected environment/failure model and conditional Product dispositions remain distinct actual inputs. Actual release/destruction/live qualification stays gated until its required authority and provider evidence exists.
 
 
-### Accepted owner decisions and real environment discovery — 2026-10-08
+###### Accepted owner decisions and real environment discovery — 2026-10-08
 
 The owner supplied192.168.1.30 and explicitly selected the existing creation-window count and a dedicated Conversations service Party. [Input record](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/accepted-owner-inputs-20261008.json) preserves these accepted choices. Do not ask for them again. Exact service-Party enrollment/current machine binding still requires an actual source/configuration basis; never borrow the approving human or immutable AgentsParty.
 
@@ -1522,13 +1522,13 @@ Read-only discovery used existing native contextjpiquot@local and retained compa
 
 Existing OpenBao is a candidate backend, not already qualified all-copy actor-history destruction or nonrollback authority. Historical generic restore proof must not substitute for those requirements. Existing component scopes belong to Memories/telemetry and cannot silently become Agents credentials or an independent replicated security spool. Continue authorized source engineering; production target, independent authority/failure-model and full exact-target qualification remain separate.
 
-### Accepted internal-request timing — 2026-10-08
+###### Accepted internal-request timing — 2026-10-08
 
 After a deeper how/pros/cons comparison, the owner explicitly selected the proposed five settings: maximum request lifetime L=5 minutes; future clock tolerance S=30 seconds with no post-expiry grace; healthy routine previous-key overlap O=10 minutes; automatic recovery horizon H=24 hours; first-seen replay retention R=7 days. R exceeds max(L+S+O,H): 7 days exceeds both 15 minutes 30 seconds and 24 hours. Compromised/revoked keys fail immediately. [Accepted inputs](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/accepted-owner-inputs-20261008.json) and [comparison](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/pragmatic-owner-decisions.md) record the decision. Do not request it again.
 
 These accepted numbers do not invent issuer/audience/profile version/validity, independent decision/actor authority or qualified backend/recovery proof. The 365-day Party history policy and non-expiring single-use deletion capability remain distinct and unchanged. This is a configuration input to the ongoing approved delivery, not a complete target or live qualification; Story 5.4 stays draft/backlog and this parent stays in-progress.
 
-### Authority policy and worker enrollment inspection — 2026-10-08
+###### Authority policy and worker enrollment inspection — 2026-10-08
 
 The owner directed checking Hexalith.Platform for the decision-authority policy and preparing a proposal if none is established, and checking for the dedicated Conversations worker enrollment before choosing the practical fallback. [Scoped inspection](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/owner-authority-enrollment-inspection.json) did not establish the applicable production policy or worker enrollment in the searched source/configuration. Existing GitHub review authentication and operator/bootstrap provenance serve different purposes; sample EventStore machine credentials do not establish a dedicated deletion worker. Runtime private configuration was not inspected, so universal absence is not claimed.
 
@@ -1537,18 +1537,18 @@ The owner directed checking Hexalith.Platform for the decision-authority policy 
 The owner then replied “I Jérôme Piquot approve” to the authority-role/signer assignment question. The policy proposal and named human approver for Product, Governance, Security and Architecture are recorded as accepted. Existing Platform `jpiquot` repository ownership and Conversations named-owner records provide limited existing identity references; [inspection](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/named-approver-identity-inspection.json) does not establish current application actor/role bindings or an independent cryptographic issuer. The proposed separate `agents-decision-issuer` account and its real enrollment/profile remain unassigned. Preserve this approval; do not ask it again or substitute the chat declaration for live current authority, a signed exact decision manifest or complete owner qualification.
 
 
-## User-requested stop — 2026-10-08T16:34:07.474742+00:00
+##### User-requested stop — 2026-10-08T16:34:07.474742+00:00
 
 The user requested “save and stop”. Engineering was stopped and the implementation agent interrupted. [Saved resume checkpoint](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/paused-20261008T163407Z/README.md) records current source/diff/hash evidence, accepted owner inputs, focused execution history and the remaining dependency-ordered work. No final independent review, fresh full owner verification or live qualification is claimed. This parent remains unfinished/in-progress; Story 5.4 remains draft/backlog and the four dependencies remain Uncommitted. Existing approvals are preserved.
 
-## Build resume from saved owner delivery — 2026-10-08
+##### Build resume from saved owner delivery — 2026-10-08
 
 The user's new `bmad-build 5.4` invocation resumes this previously approved owner-prerequisite implementation. Continue the outstanding source units in [saved resume state](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/paused-20261008T163407Z/resume-state.json), loading that file, its README, and [accepted owner inputs](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/accepted-owner-inputs-20261008.json) before implementation. Preserve the existing baseline and frozen intent; no repeat scope, policy or implementation approval is needed. Original Story 5.4 and its sprint status remain draft/backlog until the separate complete entry/execution gates are satisfied.
 
 The initial resumed repository inspection found clean Agents, Parties, Conversations and Platform worktrees. EventStore has unrelated event-evolution changes; preserve them. Since the saved checkpoint, EventStore and Platform have additional commits. Inspect current source and compare the saved owned-source manifest before attributing or changing code. Capture a new ordered phase baseline for each new source unit rather than overwriting earlier evidence. Complete all feasible remaining source work in dependency order, update all four truthful full-scope delivery packets, expand Local verification coverage, and prepare the complete current-source review input using the existing root utilities. Runtime enrollment, independent current authority, qualified production custody/protection/spool bindings and complete live qualification must retain explicit unestablished status unless actual evidence supplies them. Current partial checkout revisions cannot become accepted complete targets.
 
 
-## Review Triage Log — resumed current source, 2026-10-08
+##### Review Triage Log — resumed current source, 2026-10-08
 
 All three final reports were received before classification. The 17 filed items were classified individually before grouping; prior triage contained no same-location/same-claim unchanged carry. The exact staged diff digest is `eef5859b13e3be91f982bbc282d19b23142062108ee3f1b86059eb2ece9feb33`.
 
@@ -1575,13 +1575,13 @@ All three final reports were received before classification. The 17 filed items 
 B1/B4/B6 require a coordinated non-frozen engineering revision under the already authorized complete owner intent. The remaining direct corrections and preverified test gaps are mandatory in that revision. Duplicate groups B2/E2/E4 and B9/E3 preserve all independently filed outcomes. No finding was dropped or dismissed as external qualification.
 
 
-### Spec Change Log — review engineering revision 1, 2026-10-08
+###### Spec Change Log — review engineering revision 1, 2026-10-08
 
 B1, B4 and B6 exposed incomplete recoverable private persistence, bounded publication progress and exact already-destroyed outcome protocols. The accepted intent already requires recoverable persisted outcomes and complete ordered source backfill; no human-owned intent, retention, Product choice, authority policy or production approval is ambiguous or renegotiated. The non-frozen engineering instructions below replace only these known-bad protocol fragments. Review iteration is now 1. Every other individually classified finding remains mandatory correction/verification work in this revision.
 
 KEEP: all positive source units, authenticated expired-prefix certificates without actor bytes, Branch B, exact independent authority and restore checks, immediate compromised-key denial of new effects, immutable original outcomes/signatures/dispatch receipts, atomic guard compare and joint source/outbox transactions, whole-operation deadlines, current worker authorization, complete finite namespace confirmation, FR-34 checks, private composition, exact keyed observation identity, truthful packets and Local/Live distinctions. Preserve all existing user and concurrent external edits and all original story/sprint/register fields except the separately authorized date cells. The user's explicit preservation instruction takes precedence over a blanket workflow rollback: use captured owned-before/current snapshots and re-derive only the demonstrated faulty implementation fragments in place; do not reset repositories or destroy the working owner units.
 
-### Required engineering re-derivation and direct corrections
+###### Required engineering re-derivation and direct corrections
 
 Continue sequential source editing in dependency order; this is complete previously approved owner work. Before each new source unit, capture an ordered preservation baseline using the existing before-capture utilities, including new files and focused tests, and append it to a new ordered baseline list preserving the exact 56 earlier captures at `../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/ordered-final-baselines.json`. Source inspections/review artifacts are in `../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-current-review-20261008T193950Z`; read the three exact final reports and current-review-triage.json. Previous engineer handoff is `../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/source-handoff.json`. The root remains the full verification owner.
 
@@ -1603,12 +1603,12 @@ Continue sequential source editing in dependency order; this is complete previou
 Run only meaningful focused tests covering the edited files, normal Debug/analyzers/local project references, and capture exact commands/logs/XML/source and artifact hashes. Do not run the full root matrix in the engineering lane. Update the four current complete owner packets if source claims or commands change; archive earlier packet claims rather than mixing superseded evidence. Prepare a fresh complete owned source review handoff and updated ordered captures. Do not claim root independent review or full verification before the root runs them. Missing real runtime configuration is recorded as unestablished in `../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/runtime-reference-status.json`; the user does not know its location. Continue feasible source work without reasking this question or treating this reply as an approval.
 
 
-### Continued engineering lane — 2026-10-08T20:50Z
+###### Continued engineering lane — 2026-10-08T20:50Z
 
 The user said "coninue", reaffirming continuation. The implementation agent was absent from the live agent listing; root successfully re-engaged the same existing owner_rederivation agent for this continuation. Root compared all 341 current owned files against the final reviewed snapshot and found no source-byte drift, and independently verified every path in `../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-1/eventstore-anchors/before-hashes.json` against its before hash. That first revision capture exists but no code from it has been edited or created; preserve and reuse it for its exact listed paths rather than overwrite it. Other paths still need fresh before captures. The saved helper is `../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/capture-owned-before.py`; invoke it with a fresh unit directory then explicit sibling-parent-relative repository/source and repository/test paths. Capture all additional existing/new paths before editing and append every revision capture to a new ordered list after the exact 56 prior entries. Resume required engineering revision 1 without rerendering the skill, resetting the baseline, repeating approvals or promoting full delivery.
 
 
-## Review Triage Log — engineering revision 1, 2026-10-08T22:06:40.563014+00:00
+##### Review Triage Log — engineering revision 1, 2026-10-08T22:06:40.563014+00:00
 
 All three context-free final reports were received before individual classification. The complete cumulative staged diff is `d73b721c05fa837be22db9e4cc84542ff316d6e5721198503f3ed806426942e2`; reports and source-traced evidence are in [the revision-1 review packet](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision1-current-review-20261008T214937Z/current-review-triage.md). No unchanged prior claim is carried. The full parent remains in-progress.
 
@@ -1637,13 +1637,13 @@ Each survivor retained separately: shared locations or corrections do not establ
 B1/B3/B5/B6/B9 require non-frozen engineering revision 2. Remaining direct corrections and routing verification are mandatory in that revision; no patch/defer is processed before re-derivation. B12 rejected with contract refutation.
 
 
-### Spec Change Log — engineering revision 2
+###### Spec Change Log — engineering revision 2
 
 B1/B3/B5/B6/B9 expose incomplete independently recoverable staged originals, committed acceptance provenance, fair drain scheduling, durable bounded publication progress and canary ownership. These are technical omissions outside frozen intent, within already approved full owner delivery. Review iteration is 2. All individually surviving direct corrections and preverified gaps above remain mandatory in this revision; B12 is rejected and must not cause raw-content/Extensions hashing.
 
 KEEP: all positive revision-1 source, exact bounded pending bytes and independent conditional journal, final durable/source/authority reconfirmations, unanchored-state denial, immutable original stage/outcomes/receipts/signatures/dispatch, accepted Branch B/history/timing/count/service provenance, conditional guard/source/outbox atomicity, compromise and unknown fail-closed behavior, exact authenticated source acknowledgement lookup and 103-source backfill, negative hold/receipt end-states, whole-operation budgets/cancellation, normal Debug/analyzers/local project references, explicit disabled runtime defaults, truthful full packets and protected story/sprint/register/policy/frozen intent. Preserve every existing user and concurrent external edit. Re-derive only demonstrated faulty fragments in place; no blanket rollback or source reset.
 
-#### Required engineering revision 2
+###### Required engineering revision 2
 
 Read all three exact reports and current-review-triage.json in the revision-1 review packet linked above. Root read the entire revision-1 implementation delta and final handoff, verified the 72 ordered before captures and six clean builds/nine focused lanes (612 distinct engineer passes), but fresh root full verification remains pending. Prior reports/evidence are historical after further source edits. The sole source engineer remains owner_rederivation.
 
@@ -1667,7 +1667,7 @@ Capture every additional existing/new source/test path before editing into fresh
 
 Run only meaningful focused normal Debug/analyzer/local-reference tests covering edited files; exact argv/logs/XML/source/artifact hashes and failed-before evidence remain separate. Root runs the full final Local matrix after a stable handoff and fresh three-layer review. Update all four truthful full-scope packets and archive old claims; do not claim root verification/review before it occurs. Runtime current authority, worker/signer enrollment, qualified backends/replicas/anchors/physical all-copy destruction/restore and live acceptance remain unestablished. Do not reask accepted approvals or the unknown runtime-configuration location. No Git mutations, submodule operations, deployments, external owner messages or unavailable consuming Live seams.
 
-## Review Triage Log — engineering revision 2, 2026-10-09
+##### Review Triage Log — engineering revision 2, 2026-10-09
 
 All three context-free final reports arrived before classification. Root read the full 2,616-line revision delta against the previously reviewed source, verified the frozen current hashes and 84 ordered captures (the exact 72-entry prior prefix, all supplied before copies and every fresh required copy), checked all 390 distinct focused passing cases and six clean builds, and passed eleven actual unavailable-mode refusal checks. Historical later hash-only captures remain explicitly distinguished from supplied before copies; no whole-source-graph immutability is claimed. The cumulative staged diff SHA256 is 233586353f9dcff25741f48f4deb2ce5b3e288ab363a0b4f56c24f32acdb84b0. [Final reports and individual triage](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision2-current-review-20261008T2327Z/current-review-triage.md) record 13 individual findings. No prior same-location/same-claim unchanged row is carried. This full parent remains in-progress; source review is recorded separately.
 
@@ -1689,13 +1689,13 @@ All three context-free final reports arrived before classification. Root read th
 
 All nine survivors retain distinct demonstrated outcomes/root causes; no grouping is needed. B5/B9/B10 trigger non-frozen engineering revision 3; the six direct corrections/test gaps remain mandatory there. B3/B4 are rejected on independent exact phase authentication, and B6/E2 are rejected under the low-severity complexity rule. No deferred ledger entry is added. Root full Local verification remains pending a stable corrected source and fresh independent review.
 
-### Spec Change Log — engineering revision 3
+###### Spec Change Log — engineering revision 3
 
 The known-bad states are a syntactically Protected encoding wrapper passing FR34 without independent actual-format proof; an aged exact NotRecorded observation with no separately authorized recovery path; and a permitted complete source inventory whose initial reconciliation always exceeds one pass budget before any retained publication progress can be loaded. These are technical implementation/protocol omissions outside frozen intent and within the accepted complete owner delivery. Review iteration is 3; no new approval or runtime grant is inferred.
 
 KEEP: all successful revision-2 exact original admission/recovery, read-only denial, immutable original transition/outcome/acceptance/resource/facts/vector correlation, fair durable spool scheduling, authenticated publication acknowledgement-prefix progress, unchanged poll revisions, source/delivery authority after final target await, caller cancellation/no late release, canonical ID-sensitive routing and persisted end-state assertions, single-use off-continuation cleanup and buffer ownership boundaries. Preserve every prior change-log constraint, Branch B, fixed 365-day effective-at/exclusive expiry/no renewal, L/S/O/H/R values, dedicated Conversations Party/count/service provenance, named accepted policy/approver, normal Debug/analyzers/XML/local references, protected original story/sprint/register/policy/frozen intent, every existing user/concurrent edit, and truthful disabled production defaults. Re-derive only demonstrated faulty fragments in place using fresh exact before captures; no blanket rollback/reset.
 
-#### Required engineering revision 3
+###### Required engineering revision 3
 
 The sole source engineer remains owner_rederivation. Read all three final report files and current-review-triage.json in the linked revision-2 review packet. Work sequentially in dependency order, using the following nine independently retained outcomes:
 
@@ -1715,7 +1715,7 @@ Start with the exact 84-entry ordered capture list at tests/owner-delivery-2026-
 
 Run only meaningful focused normal Debug/analyzer/local-reference tests covering edited files; retain exact argv/working directory/build/test logs/XML, original test names, failed-before evidence and source/artifact hashes, with honest distinct counts. Include any new actual test classes in the existing owner Local required-class map. Update all four owner packets with truthful source claims and archive their old bytes; root full Local matrix and next review stay pending until actually run. The full parent and active full-delivery tasks stay in-progress/open. Original Story 5.4 remains draft/backlog; four dependencies Uncommitted and complete target/accepted compatibility command TBD. Actual current worker/signer/issuer/role authorities, qualified backends/replicas/anchors/isolation/all-copy destruction/restore and full Live acceptance remain unestablished. Do not reask accepted approvals or the unknown runtime-configuration location. No Git mutations, submodule operations, deployment, external owner messages or unavailable consuming Live seams.
 
-## Review Triage Log — engineering revision 3, 2026-10-09
+##### Review Triage Log — engineering revision 3, 2026-10-09
 
 All three context-free final reports arrived before classification. Root verified the current 380-path freeze, read all 31 changed C# sections (1,765 lines), independently audited 484 distinct focused passes, 39 commands, nine selected clean builds, 97 ordered captures and 115 engineering artifacts, and passed eleven unavailable-mode refusals. Each of the thirteen findings below received an individual verdict before grouping. No same-location/same-claim unchanged prior row is carried. The full parent stays in-progress; source review is recorded separately.
 
@@ -1737,13 +1737,13 @@ All three context-free final reports arrived before classification. Root verifie
 
 The four non-frozen protocol omissions B5/B6/B7/B10 require engineering revision 4. The nine direct corrections/regressions remain mandatory in that re-derivation. Shared coding patterns alone do not merge distinct faulty protocols. No rejection, prior carry or deferred entry is recorded. Full root Local verification remains pending the stable corrected source and review.
 
-### Spec Change Log — engineering revision 4
+###### Spec Change Log — engineering revision 4
 
 The triggering findings are engineering-revision-3 B5/B6 (three physical custody actors keep their non-reentrant turn through an unbounded effect/lookup), B7 (each changed current head vector restarts a partial reconciliation, requiring repeated quiescence), and B10 (the guard conflates distinct original owners sharing an operation ID). These are non-frozen technical protocol omissions within full recoverable owner delivery. Revision is 4. Existing human approval, baseline and frozen intent remain unchanged; no new runtime grant or acceptance is inferred.
 
 KEEP: every positive correction and constraint recorded in revisions 1–3, including independently retained admitted-original transition bytes and separate recovery permission, read-only denial, exact original request/outcome/acceptance/resource/facts/target correlation, fixed source positions and authenticated actor-free expiry certificates, fair durable spool scheduling and separate aged-original recovery without enlarging H, exact canary carrier and ownership proof before destruction with original exclusive authority, single-use abandonment cleanup and completed input-buffer ownership, unique original physical receipt vectors, same-owner block/reserve/activate ordering, canonical ID-sensitive transport, immutable publication offsets/sticky poison/complete certified source prefixes and independently authenticated acknowledgement/reconciliation progress, final current worker/source authority and cancellation precedence. Preserve Branch B, fixed 365-day effective-at/exclusive expiry/no renewal, L/S/O/H/R, the dedicated Conversations Party and accepted catalogue predicate, named accepted policy/approver, normal Debug/analyzers/XML/local references, original story/sprint/register/policy/frozen intent, every user/concurrent edit and default-unavailable production ports. Prior rejected B3/B4 universal guard-proof requests, B6 durable canary cleanup/expired authority relaxation, E2 worker interval expansion and B12 raw command hashing remain rejected. No blanket rollback/reset: re-derive only demonstrated faulty fragments in place from fresh captured bytes.
 
-#### Required engineering revision 4
+###### Required engineering revision 4
 
 The same sole source engineer remains owner_rederivation. Read all three final reports and current-review-triage.json under tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision3-current-review-20261009T003112Z. All thirteen independently classified outcomes remain required. Work sequentially in dependency order.
 
@@ -1766,7 +1766,7 @@ Start from the exact 97-entry list in tests/owner-delivery-2026-10-08/resumed-20
 Retain exact focused argv/cwd/timestamps/exit codes, clean normal builds, actual XML names/results and failed-before evidence only where actually demonstrated. Maintain honest distinct selected counts and current source/artifact hashes; new actual public test classes require explicit owner Local map coverage. Update all four packets with archived old bytes and truthful source/runtime claims. A stable final handoff is required; no source or packaged-evidence edits after it. The complete parent/tasks stay in-progress/open; original Story 5.4 stays draft/backlog, all four dependencies Uncommitted, complete target/accepted command TBD. Root full matrix, next independent review and actual backend/replica/anchor/isolation/all-copy/restore/current worker/signer/issuer/role qualification remain pending until demonstrated. Do not reask accepted approvals or the unknown runtime configuration location. No Git mutations, submodule operations, deployment, external messages or unavailable consuming Live seams.
 
 
-## Review Triage Log — Current frozen revision 4
+##### Review Triage Log — Current frozen revision 4
 
 All three fresh context-free layers reviewed the same cumulative diff (SHA256 bdf041b164095a262853bb28517f04d29da39560f112dcac6e1ba7cea6e85254). All three final reports arrived before individual triage. [Reports and individual verdicts](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision4-current-review-20261009T014502Z/current-review-triage.md) preserve all thirteen findings; no entries were grouped or deferred.
 
@@ -1786,13 +1786,13 @@ All three fresh context-free layers reviewed the same cumulative diff (SHA256 bd
 | E2 | high | patch | ActivateSuccessor only excludes current EpochId, appends retired repair epochs to RepairHistory, and AppendWrite then accepts the new current epoch. The complete original guard history is available but never checked here; DirectoryMigrationBoundaryActor already excludes its prior epochs. Deny reuse of retained repair epochs at the same owning guard transition, with actual two-repair/restart/old-writer tests. Independent current evidence does not replace the reducer's epoch invariant. |
 | V1 | medium | patch | Accepted as filed: symbol searches and isolated mutation deleting both terminal method-authorization checks still yield 20 passing actor tests. Existing denial changes credentials before another invocation, and physical-authority withdrawal tests a different permission. Add actually suspended in-flight Deliver/Lookup withdrawal tests preserving durable original outcomes and denying response evidence; production terminal checks already exist. |
 
-## Spec Change Log — Revision 5 technical recovery and ownership correction
+##### Spec Change Log — Revision 5 technical recovery and ownership correction
 
 Current revision-4 B7 identifies unowned transient/late retained-history plaintext; E1 identifies a durably Unknown signing request for which the provider was never invoked. Both are technical omissions outside frozen intent, within approved full owner delivery. Amend the non-frozen implementation/verification requirements below; avoid sensitive abandoned buffers and permanently ambiguous known-nonissue originals. Review iteration is 5, with the approved baseline, frozen intent and accepted decisions preserved. Eight individually classified direct corrections also remain mandatory.
 
 KEEP: every positive correction and constraint from revisions 1–4. In particular preserve all thirteen revision-4 corrections and 492 selected focused passes, exact finite-cut/protected-prefix continuation with unchanged original expiry and independent final permission, complete owner+operation repair/drain identity, bounded physical provider invocation with late work strictly local, restrictive Unknown reservations/pins and lookup-only recovery after a genuinely uncertain effect, canonical target ordering and I-JSON attempt bounds, active event/snapshot final Read withdrawal, all twelve Parties Local lanes and required class checks, compatibility-only legacy authority hooks plus mandatory admitted-original transition journal, and current independent original/anchor/permission proof. Preserve original source/ciphertext and intentionally returned detached closed history. Prior rejected universal guard-proof requests, durable canary cleanup/expired-authority relaxation, worker interval expansion and raw command hashing remain rejected. Preserve all user/concurrent edits, accepted Branch B/365-day/effective-at/exclusive expiry/L-S-O-H-R/catalogue/service-Party/approver inputs and unavailable runtime gates. No blanket rollback/reset: re-derive only demonstrated faulty fragments in place from fresh captured before bytes; earlier working owner corrections must survive.
 
-### Required engineering revision 5
+###### Required engineering revision 5
 
 The same sole source engineer remains owner_rederivation. Read the three final reports and current-review-triage.json in tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision4-current-review-20261009T014502Z. Work sequentially. Ten findings survive; B4 and B9 are disproved, and B10 carries the prior low-complexity rejection. Do not patch or defer any of those rejected findings.
 
@@ -1813,12 +1813,12 @@ Run only focused checks covering edited files and clean normal Debug/local-refer
 
 The full parent/tasks remain in-progress/open. Original Story 5.4 stays draft/backlog, four dependencies Uncommitted, complete target/accepted compatibility command TBD. Root full Local matrix has never yet run and remains required; focused successes cannot complete it. Actual current worker/signer/issuer/role enrollment, qualified providers/backends/replicas/nonrollback anchors/isolation/all-copy destruction/restore/Live acceptance remain unestablished. Do not reask accepted decisions or the unknown runtime configuration location. No Git mutations, submodule operations, deployment, external messages or unavailable consuming Live seams.
 
-### Revision-5 concrete caller correction — 2026-10-09
+###### Revision-5 concrete caller correction — 2026-10-09
 
 Root rechecked revision-4 B4 against the actual CommandEnvelope and frozen DirectoryAtomicAppendClient. The earlier triage incorrectly called Extensions an IReadOnlyDictionary; it is a concrete Dictionary and the claimed custom blocked Count/MoveNext cannot occur. B4 is false/rejected, with no source correction or test seam authorized. Ten findings survive: two technical omissions plus eight direct corrections. B5 remains a real bounded-capture defect through caller-supplied GetEnumerator/MoveNext/Current; its Count-only scenario is unreachable, so the required tests exercise actual traversal and keep Count unused. This corrects review evidence and the non-frozen requirements within iteration 5; it introduces no new protocol, review loop, public surface or policy. Original before-triage/spec bytes and concrete source evidence are archived in tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision4-current-review-20261009T014502Z/triage-correction-concrete-extensions. KEEP every other revision-5 requirement, all earlier positive work and the mandatory full root Local matrix.
 
 
-## Review Triage Log — Current frozen revision 5
+##### Review Triage Log — Current frozen revision 5
 
 All three final review reports were received before individual verdicts. Root traced every new claim through the cited source, contracts and actual callers; carried claims retain their earlier verdict/route without repeat verification. No new counterexample execution is claimed.
 
@@ -1840,7 +1840,7 @@ All three final review reports were received before individual verdicts. Root tr
 
 
 
-## Revision 5 full Local verification and mandatory review-limit checkpoint — 2026-10-09
+##### Revision 5 full Local verification and mandatory review-limit checkpoint — 2026-10-09
 
 The first mandatory full Local matrix completed 13 zero-exit commands and 4,607 passing executions in21 XML files; all44 required owner classes executed, with22 clean normal build logs after supplemental Host diagnostics. Exact commands, XML, source hashes and protected-state audits are archived in [the root review handoff](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision5-current-review-20261009T024940Z/README.md). This is historical source evidence: concurrent unowned snapshot changes occurred during verification, and the later Server refresh failed with two CS0246 errors in the newly added rewitness tests. Current complete workspace verification is incomplete.
 
@@ -1851,7 +1851,7 @@ KEEP: Preserve every positive revision-1 through revision-5 correction and all l
 The full parent remains accepted/in-progress under the existing override. Original Story5.4 remains draft/backlog; the four owner dependencies remain Uncommitted, complete targets and accepted commands remain TBD, and live worker/signer/backend qualification is unestablished. No source/runtime/owner acceptance is inferred from tests. The user does not know the runtime configuration location; no repeat request is required.
 
 
-## Spec Change Log — Authorized engineering revision 6, 2026-10-09
+##### Spec Change Log — Authorized engineering revision 6, 2026-10-09
 
 The user answered "yes" to the concrete revision-5 handoff's request for one additional implementation-and-review cycle. This explicitly overrides the five-loop checkpoint for revision6 only. Preserve the truthful accumulated review_loop_iteration:6; do not reset it, rerender the skill, repeat this approval request, or infer unlimited further loopbacks. This authorizes the nine source fixes already prepared for review; it grants no runtime enrollment, live execution, retention change, new owner acceptance or full parent completion. Historical review-halt.json remains an immutable record of the checkpoint; this section and the new authorization record supersede its pending decision.
 
@@ -1859,7 +1859,7 @@ Revision-5 B2/B4/B5/B8/E1 exposed technical omissions in whole-operation admissi
 
 KEEP: every positive correction and constraint in revisions1–5 and the complete prior Spec Change Log. Keep the independently conditional admitted-original journal and retained prospective bytes, read-only denial, immutable Unknown/terminal results and original receipts/signatures/dispatch, same-tenant reservation and immediate compromised-key refusal, conditional source/outbox transactions, exact canonical owner+operation identity, finite complete namespace and independently authenticated resumable reconciliation/acknowledgement progress. Keep actor-free expired continuity, detached immediate unprotect ownership, single-use safe abandonment cleanup, v2 protection bytes and cumulative carrier bound, retired-epoch refusal, final post-registration execution fence, spool recorder/capacity readiness and independently retained never-invoked signing denial. Preserve normal Debug/local references/analyzers/XML; every user/concurrent edit; accepted Branch B/365-day effective-at/exclusive expiry/no renewal/L-S-O-H-R/catalogue/service Party/named approver inputs; original Story5.4/sprint/register/policy/frozen intent; and disabled runtime defaults. Preserve prior rejected universal phase proofs, durable canary cleanup/fresh expired-grant authorization, worker interval expansion, invented Extensions collection callbacks and raw command hashes. No blanket reset, Git mutation, submodule operation, deployment, external message or unavailable consuming live seam.
 
-### Required engineering revision 6
+###### Required engineering revision 6
 
 Read the three final reports and individual current-review-triage.json at tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision5-current-review-20261009T024940Z. The sole source engineer remains owner_rederivation if it can be continued; if unavailable, step03's context-free implementation handoff provides the replacement sole source engineer. Work sequentially in dependency order, applying these nine independently classified outcomes. The latest requirements supersede only the faulty fragments described here; previous positive requirements remain in force. Do not implement B6/B10/E2 (carried rejected claims) or B11 (unverified operational-diagnostics claim, moot at loopback).
 
@@ -1873,7 +1873,7 @@ Read the three final reports and individual current-review-triage.json at tests/
 - B7: in ../eventstore/src/Hexalith.EventStore.Client/Streams/DirectoryAtomicAppendClient.cs, validate a non-null Command.CausationId with the existing strict ValidText2048-byte guard before copying/releasing the captured request. Null remains optional; non-whitespace/ULID-safe identifier rules remain unchanged. Execute oversized, malformed UTF-16, null and valid maximum-bound causation through actual client admission/owner call counts and preserved caller request. No Guid parsing or unkeyed metadata/content digest.
 - B9: in ../eventstore/src/Hexalith.EventStore.Server/Security/RetainedIdentityHistorySourceReader.cs, retain ownership of newly serialized closed event Payload arrays until a successful stream result actually transfers them to its caller. Clear every accumulated owned array on all unsuccessful/canceled exits, including later source/head/current authority/custody/certificate/expiry/response-bound denial. Clear any temporary serialized response-bound probe after measuring it; do not clear successful returned closed event arrays, original actor ciphertext or borrowed provider inputs. Keep the existing immediate readable-buffer and abandoned-unprotect cleanup. Given at least one closed attribution event has been accumulated before final denial/cancellation, then its discarded owned bytes clear while the caller receives no stream; successful closed history and stored originals remain exact. Execute final authority/custody withdrawal, source change, exclusive expiry and cancellation with actual array ownership observation, plus successful transfer.
 
-### Revision 6 source tasks and acceptance
+###### Revision 6 source tasks and acceptance
 
 These checked source units do not complete or narrow the full parent Tasks & Acceptance above. Root will mark them only from its own diff and actual executed evidence.
 
@@ -1894,7 +1894,7 @@ Start from the exact125-entry tests/owner-delivery-2026-10-08/resumed-20261008T1
 
 Concurrent unrelated EventStore logical-snapshot/rewitness changes caused the last root Server refresh to fail with twoCS0246 errors at DaprLogicalSnapshotRewitnessTests.cs:606/611. Preserve all that external work; freshly check the current owning build after it settles, do not silently reuse previous binaries or take ownership of unrelated edits. Required source mappings include the entire previously covered44 owner test classes plus any newly added actual classes. Root owns full verification and source review; engineering runs only focused affected checks. Existing Aspire CLI resources=[] baseline is already captured; no AppHost source change or new live invocation is required for these units. Original Story5.4 remains draft/backlog; four dependencies stay Uncommitted with complete targets/accepted commandsTBD. Accepted authorizations persist; the worker/signer runtime configuration location is unknown, so do not reask it or invent enrollment/trust/backend qualification.
 
-## Review Triage Log — Current frozen revision 6, 2026-10-09
+##### Review Triage Log — Current frozen revision 6, 2026-10-09
 
 All three fresh context-free reviewers returned FINAL before root classification. Every finding has its own verdict before grouping. Carried claims retain their earlier route without repeat verification. The catalogue test gap is preverified; root traced all other new claims through actual callers and contracts. Reviewer probes were read and archived; no independent root counterexample or mutation execution is claimed.
 
@@ -1916,7 +1916,7 @@ All three fresh context-free reviewers returned FINAL before root classification
 | E4 | medium | bad_spec | ../eventstore/src/Hexalith.EventStore.Server/Security/RetainedIdentityHistorySourceReader.cs:48-52 — After bounded AdmitAsync, ReadAsync calls ValidGrant directly. RetainedIdentityHistoryGrant.EventTypes/ExcludedEventTypeNames are provider-owned IReadOnlyLists: Count, Distinct/All and later SingleOrDefault/Contains traversals can suspend outside the deadline. An invalid carrier released after cancellation takes the direct history-denied return without another caller check. The reviewer reproduced that exact Count schedule; root read the probe and source. This directly undermines the checked bounded retained-history source surface. |
 | V1 | medium | patch | ../conversations/src/Hexalith.Conversations.Server/Agents/EventStoreConversationTenantCatalogue.cs:36 — Preverified regression gap: concrete EventStoreConversationTenantCatalogueTests exercise creation/closed/window streams, while SixSeam count fixtures supply precomputed Active. Deletion approval can leave Lifecycle Open with IsDeleted true, so removing the adapter's deletion predicate passes those tests and violates the accepted denominator. Trust the layer's filed complete-test/read-search evidence; no root mutation execution is claimed. |
 
-## Revision 6 full Local verification and mandatory review-limit checkpoint — 2026-10-09
+##### Revision 6 full Local verification and mandatory review-limit checkpoint — 2026-10-09
 
 The authorized revision6 source handoff implemented the nine saved revision5 corrections. Root audited575 distinct current focused passes, four clean affected normal Debug/local-reference builds,142 ordered captures with the exact125-entry prior prefix,51 explicitly captured current source/test/packet paths and289 packaged artifacts. Root read the entire2791-line preliminary C# delta, the final100-line declaration-layout delta and all four complete updated owner packets. Seven new types are in their own named files; all44 existing owning test classes remain required. The original engineering package and failures remain immutable historical evidence.
 
@@ -1933,7 +1933,7 @@ KEEP: preserve all positive revision1–6 corrections and logged constraints. Re
 Full parent remains accepted/in-progress. Original Story5.4 remains draft/backlog; all four owner dependencies remain Uncommitted, complete targets and accepted full compatibility commands remain TBD, and real worker/signer/provider/backend qualification remains unestablished. The user does not know the runtime configuration location; do not repeat that question or reopen accepted decisions.
 
 
-## Spec Change Log — Authorized engineering revision 7, 2026-10-09
+##### Spec Change Log — Authorized engineering revision 7, 2026-10-09
 
 The user answered "yes" to the concrete revision-6 handoff's request for one additional implementation-and-review cycle. This resolves the saved five-loop checkpoint for revision7 only. Retain review_loop_iteration:7, the original baseline, accepted approval and in-progress full parent. Do not reset the counter, rerender the skill, repeat this approval or infer unlimited further revisions. The prior halt is historical evidence; this amendment and the new authorization record supersede its pending decision. No runtime enrollment, live execution, new authority policy, owner acceptance or full parent completion is granted.
 
@@ -1943,7 +1943,7 @@ KEEP: preserve all positive revision1–6 corrections and every prior change-log
 
 Do not implement rejected revision6 B2/B7/B9/B10 or earlier rejected universal guard proofs, raw content/Extensions hashing, fabricated concrete Dictionary callbacks, durable canary cleanup/fresh expired-original authority or expanded worker-interval policy. B8 is an unverified actual zero-target consumer-contract question, moot at loopback; do not fabricate complete absence proof, targets, capabilities or destruction receipts and do not append to the deferred ledger in this revision.
 
-### Required engineering revision 7
+###### Required engineering revision 7
 
 - E4 — In ../eventstore/src/Hexalith.EventStore.Server/Security/RetainedIdentityHistorySourceReader.cs, validate and detach both initial and final grant collections inside the original SDK operation deadline, before any outside Count/traversal/type selection/exclusion comparison. RetainedIdentityHistoryGrant.EventTypes and ExcludedEventTypeNames are provider-owned IReadOnlyLists; internal loop token checks cannot bound blocked getters/enumerators. Reuse existing32/512/name limits and owned immutable carriers for all later comparisons, preserving exact grant identity, purpose, current authority, expiry, retained types, exclusions and source/custody/certificate rules. Do not add authority policy or broaden accepted types. Check original caller/budget before early denials and final release, including an invalid carrier completing after cancellation; a late pure capture cannot continue the reader or release history. Given initial or final grant Count/enumeration is actually suspended, when cancellation or the original budget expires, then caller completion is bounded and no history is returned; releasing an invalid collection afterward does not produce a normal denial for a canceled caller. Exercise final capture and successful detached comparison as well as existing readable/closed buffer clearing, persisted ciphertext, actor-free expired certificates and successful output transfer.
 - B3 — In ../eventstore/src/Hexalith.EventStore.Server/Streams/SourcePublicationNamespaceActor.cs, require revision-one captured InitialSources and Sources to be equal, including restored revision-one state. Preserve revision>1 registered growth with the smaller immutable original initial vector and successful original installation retry after registration. Given two revision-one requests share InitialSources but differ in complete Sources, then inconsistent shape denies and cannot report idempotent installation success. Execute mismatched initial install and restored state denial, legitimate post-registration growth/retry, and actual persisted roster assertions in the existing SourcePublicationNamespaceTests class.
@@ -1956,7 +1956,7 @@ Do not implement rejected revision6 B2/B7/B9/B10 or earlier rejected universal g
 - B1 — In ../conversations/src/Hexalith.Conversations.Server/Agents/ConfiguredConversationDeletionReceiptVerifier.cs, apply one existing30-second whole-entry SDK budget covering worker authorization, receiver lookup/current-target invocation and Tasks, final authorization and final evidence release. Preserve existing caller construction with only a narrow optional clock seam if necessary; nested dependencies cannot reset this verifier's budget. Keep exact worker/current Party/source/receipt/target rollover rules and original caller cancellation. Only pure external invocation/result acquisition may be abandoned; no whole mutable admission continuation may resume from a late result. Given initial/final authorization, acknowledgement lookup or target invocation/Task is actually suspended, then cancellation/expiry returns the existing unavailable form promptly and late results cannot release Available. Include cumulative budget/final-check and normal positive receipt admission; inspect ConversationAgentAdmissionStage so its actual caller receives the repaired standalone behavior without duplicate hosting infrastructure.
 - V1 — In ../conversations/tests/Hexalith.Conversations.Server.Tests/Agents/EventStoreConversationTenantCatalogueTests.cs, add DeletedOpenConversationIsExcludedFromCompleteActiveCount using a serialized creation+deletion-approval stream. Assert the reconstructed Open-but-IsDeleted conversation is Active=false and excluded from complete QueryService CountAsync under the accepted creation window. Keep the correct production predicate !state.IsDeleted && Lifecycle==Open unchanged, prior closed/boundary/zero-Calls assertions and complete namespace proof. Use the existing test class and actual source mapping rather than precomputed Active fixtures; no new test class or runner lane is needed.
 
-### Revision 7 source tasks and acceptance
+###### Revision 7 source tasks and acceptance
 
 These source corrections do not complete or narrow the full parent Tasks & Acceptance. Root checks the final source delta and actual execution before marking units.
 
@@ -1981,17 +1981,17 @@ Package under tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-
 Full parent remains accepted/in-progress; original Story5.4 remains draft/backlog; four dependencies remain Uncommitted, complete targets and accepted full compatibility commandsTBD. Current worker/signer/issuer/role enrollment, qualified provider/backend/replica/isolation/nonrollback/all-copy destruction/restore and full Live acceptance remain unestablished. The unknown runtime configuration location is already answered; do not ask again or reopen accepted decisions. No Git mutation, branch/submodule operation, deployment, external message, consuming unavailable Live seam, deferred-ledger amendment or invented runtime/owner acceptance.
 
 
-### Revision7 authorization-time preservation follow-up
+###### Revision7 authorization-time preservation follow-up
 
 After the initial preservation capture and before engineer re-engagement, five further owned EventStore paths changed line endings only: Hexalith.EventStore.Client.csproj, DeletionBlockedReplacementReconciliation.cs, DeletionBlockedReplacementResult.cs, DeletionConsumptionActor.cs and DeletionConsumptionOperation.cs. Root archived exact current bytes, read the complete240-line combined formatting delta and independently confirmed normalized bytes are identical for all five; the prior Conversations fixture differs only by documented blank/trailing whitespace. Preserve all current bytes without reverting or assigning them to the engineer. Exact paths/hashes/copies and classifications are in tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision7-authorization/concurrent-drift-classification.json. Fresh before captures must use these current bytes.
 
 
-### Revision7 B6 demonstrated entry-path clarification
+###### Revision7 B6 demonstrated entry-path clarification
 
 Root read the complete current GovernanceScopeGuardOwner and DaprGuardedStateTransaction before revision7 source edits. The same absent-authority normal-return path also occurs in GovernanceScopeGuardOwner.ReadNoIssueAsync and DaprGuardedStateTransaction.ReadGuardAsync, preceding their first bounded call. Apply B6's existing caller/budget entry check there as well, with precanceled original-token and active-default coverage in the existing owning classes. This closes the same direct cancellation inconsistency across the actually demonstrated read entries; it adds no policy, protocol, authority, class, review iteration or implementation cycle. Preserve all other revision7 requirements and existing default denial.
 
 
-## Review Triage Log — Revision 7 current cumulative source, 2026-10-09
+##### Review Triage Log — Revision 7 current cumulative source, 2026-10-09
 
 The root froze all402 owned paths from148 ordered captures, read the complete new source delta and all four owner packets, independently checked the sealed engineering package, and launched all three fresh context-free same-capability review layers before handling any result. All three returned FINAL before individual verdicts. Each finding was checked against prior same-location/same-claim rows first; no unchanged exact prior claim matched. Related prior spool readiness, FR34 expired-original cleanup and fabricated Dictionary callback claims were read and distinguished. The verification-gap claim was accepted as filed without re-verification.
 
@@ -2016,7 +2016,7 @@ Individual verdicts were recorded in current-review-individual-verdicts.json bef
 | R7-V1 | medium | patch — moot at loopback | Preverified as filed: catalogue tests construct adapters/query services directly, so losing the opt-in Replace registration can leave the default unavailable catalogue while tests stay green. Add composition through both real registration methods and a scoped complete-count assertion in the existing actual test class/mapping. |
 | R7-R1 | low | patch — moot at loopback | All four packets' revision7 evidence links contain spaces in the timestamp directory and point to a nonexistent path. Correct only their link targets to resumed-20261008T171001Z/revision-7/README.md in an authorized re-derivation, retaining archived bytes and history. |
 
-### Revision 7 completed source units and exact execution evidence
+###### Revision 7 completed source units and exact execution evidence
 
 The revision7 source/package units were verified against the sealed engineer source by the root's complete read and independently audited actual focused execution; they do not promote any remaining full-parent task. E4 is now reopened because its source/test paths changed concurrently after the final matrix snapshot and latest bytes need fresh verification; the other ten source/package checkboxes retain their individually verified completion. The sealed engineer package contains148 ordered captures with the exact142-entry prior prefix,559 verified supplied before copies,21 changed handoff paths at sealing,100 verified packaged artifacts and25 exact command records. Four selected normal Debug/local-reference builds are clean and400 distinct selected cases pass across Server173,Platform89,Client24 andConversations114. Seven historical nonpassing commands remain retained. The private helper old-state watchdog run includes eight already-safe cases; do not represent those eight as genuine red results. The strengthened final helper and meaningful actual actor schedules pass.
 
@@ -2024,7 +2024,7 @@ The root executed the complete mandatory fourteen-command Local matrix, all22 no
 
 The final full-source audit still fails freshness: seven unowned shared production/test files changed during its run. Three are shared production inputs (DomainServiceWireResult,BoundedV1DomainResultProducer andEventPersister); they are consumed changes and are not classified as unused. Exact before/after hashes, current copies and the unresolved current-graph limitation are in final-concurrent-drift-classification.json. After that snapshot, the closing integrity audit also found concurrent changes to RetainedIdentityHistorySourceReader.cs and its owning tests. Root archived exact current bytes and read the complete42-line normalized delta: history metadata now admits null or bounded payload versions and replaces two rejection inline cases with one positive versioned-carrier case; no new C# type is declared. Those changes are unattributed, preserved and unqualified by this build; do not revert them to obtain matching hashes or infer acceptance. The failed root-final-integrity-audit.json remains retained with closing-owned-concurrent-drift-classification.json. All402 frozen source copies,148 capture inputs,100 revision7 artifacts and289 prior revision6 artifacts remain exact;400 current owned paths match and two differ. Do not certify a stable current complete consuming graph from the passing test executions, discard failed freshness/integrity gates, alter concurrent work or invent owner/runtime acceptance. After upstream work stabilizes, current captures, review and affected compatibility checks need refreshing in any expressly authorized next cycle.
 
-### Revision 7 mandatory checkpoint — metadata/evidence only
+###### Revision 7 mandatory checkpoint — metadata/evidence only
 
 This completed review has six independent bad_spec groups (R7-B3,B4,B5,B6,B7,B10), five lower direct patches (R7-B9,B11,E2,V1,R1), two unverified medium moot defers (R7-B1,B12), and three rejected claims (R7-B2,B8,E1). The bad_spec loopback makes the lower patches/defers moot in this halted cycle: no source patch, deferred-ledger append, rollback or new technical spec amendment has been applied. Preserve their individual evidence and direct corrections for a separately authorized re-derivation.
 
@@ -2032,19 +2032,19 @@ Increment review_loop_iteration from7 to8 exactly once for this completed review
 
 Keep parent status accepted/in-progress and the original baseline. Original Story5.4 remains draft/backlog; the four dependencies remain Uncommitted with complete targets and accepted full compatibility commandsTBD. Accepted BranchB/365-day binding-effective-at/exclusive-expiry/no-renewal/L-S-O-H-R/catalogue/service Party/named decisions remain unchanged. Real worker/signer/issuer/role enrollment and qualified provider/backend/replica/isolation/nonrollback/all-copy destruction/restore/Live acceptance remain unestablished. The runtime configuration location was already answered unknown; do not ask again.
 
-## Spec Change Log — Authorized engineering revision 8, 2026-10-09
+##### Spec Change Log — Authorized engineering revision 8, 2026-10-09
 
 The user's latest “do recommended” instruction accepts the concrete revision 8 handoff for one additional implementation-and-review cycle. This resolves the revision 7 review-limit checkpoint for revision 8 only. Keep `review_loop_iteration: 8`, the original baseline, the accepted full-parent approval, and the frozen block unchanged; do not infer unlimited loopbacks, runtime enrollment, live qualification, owner acceptance, or completion. The user also directed pragmatic corrections without over-engineering, while preserving the existing evidence and acceptance gates.
 
 The six independently identified protocol defects R7-B3/B4/B5/B6/B7/B10 and five direct corrections R7-B9/B11/E2/V1/R1 in the [revision 8 handoff](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision7-current-review-20261009T094345Z/revision8-handoff.md) are the authorized technical scope. Preserve all positive prior work, exact original receipts and history, current independent authority, caller-first whole-operation bounds, immutable source/custody evidence, disabled production defaults, every concurrent edit, and prior rejected or unverified verdicts. Re-derive only demonstrated faulty fragments from fresh exact before captures. Original Story 5.4 remains draft/backlog and the four dependencies remain Uncommitted with complete targets and accepted commands TBD.
 
-### Revision 8 engineering handoff — source and focused Local evidence
+###### Revision 8 engineering handoff — source and focused Local evidence
 
 The authorized one-cycle source re-derivation implements R7-B3/B4/B5/B6/B7/B10 and direct R7-B9/B11/E2/V1/R1 in the exact owner files. The [revision 8 engineering packet](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-8/README.md) retains ordered before copies, 26 explicit after-source hashes/copies (25 changed), exact final commands, five selected xUnit XML reports, and historical failed attempts. The five selected affected lanes execute 445 distinct cases with 445 passed, no failed/errors/skipped, and clean final normal Debug/XML/analyzer builds. These are engineer-focused Local results; root's fresh complete Local matrix, source freshness audit and three independent review layers remain outstanding and may identify further corrections. Do not advance the review counter or claim final owner acceptance from this handoff.
 
 The spool's bounded immutable archive pages preserve original receipts/routing and current-head authority, while historical lookup/readiness traverse the authenticated archive chain within the existing 30-second budget. At very large cumulative history they fail closed rather than claiming capacity. The actor's anchored serializer/capture remains subject to the existing record/byte limits but lacks a separate noncooperative collection schedule. R7-B1/B12 remain unverified medium defers and R7-B2/B8/E1 remain rejected. All runtime enrollment, provider/backend/replica/isolation/nonrollback/all-copy destruction/restore and Live qualifications remain unestablished. The original Story 5.4 stays draft/backlog, parent in-progress, four dependencies Uncommitted, complete target versions and accepted compatibility commands TBD. The accepted Branch B/365-day/L-S-O-H-R/catalogue/service Party/named decisions and frozen block are unchanged.
 
-## Review Triage Log — Revision 8 source slice, 2026-10-09
+##### Review Triage Log — Revision 8 source slice, 2026-10-09
 
 Root reviewed the exact 26-file revision-8 source slice with three independent, same-capability, context-free layers. No finding matched an unchanged prior row at the same location and with the same claim. The [review and matrix evidence](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/root-revision8-review-20261009/README.md) records the bounded diff, individual verdicts, full Local result and current source hashes. This is a review of the authorized revision slice, not a certification of the full dirty EventStore graph.
 
@@ -2075,13 +2075,13 @@ Root ran all 14 full Local commands: 12 XML reports recorded 4,014 passes and fi
 
 Increment review_loop_iteration from 8 to 9 exactly once and HALT before any engineering re-engagement. The rendered bmad-build step 04 requires human escalation when the review loop count exceeds five; the latest “do recommended” authorized revision 8 only. The proposed pragmatic next corrections are in the linked review handoff. Preserve the accepted parent in-progress, original Story 5.4 draft/backlog and four Uncommitted dependency records. Do not infer runtime or owner acceptance.
 
-## Spec Change Log — Authorized engineering revision 9, 2026-10-09
+##### Spec Change Log — Authorized engineering revision 9, 2026-10-09
 
 The user's subsequent “do recommended” accepts the concrete [revision 9 review handoff](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/root-revision8-review-20261009/README.md) for **one** additional implementation-and-review cycle. It resolves the preceding checkpoint for revision 9 only. Keep `review_loop_iteration: 9`, the original baseline, accepted full-parent approval and frozen block unchanged. The root separately owns the full Local matrix and independent review after engineering returns. Do not infer more loopbacks, complete owner acceptance, runtime enrollment or Live qualification.
 
 The triggering defects are R8-B1 (count-only rollover before a 32 MiB transition limit), R8-B2/E3 (unbounded historical page scans under one 30-second budget), R8-B5/E1 (accepted attribution vectors later rejected at violation), and R8-B6/E2 (serialized zero-fence deletion state survives earlier operations then blocks later original attribution). Avoid the known-bad state by amending this technical scope only; do not alter the frozen intent. The accepted practical resolution is a **finite local spool operating envelope**, not an unqualified infinite-history promise: no more than 16 immutable archive pages per installation in this source model, with explicit fail-closed refusal before exceeding it. Each admitted operation may read at most those 16 pages under the existing 30-second budget. This is a source safety bound, not a qualified backend throughput or production capacity claim. If a real accepted target requires more, a separately designed authenticated keyed lookup/checkpoint and backend evidence are needed. Do not add an index now.
 
-### Revision 9 source corrections and checks
+###### Revision 9 source corrections and checks
 
 - [x] **Spool byte and count capacity (R8-B1/B2/B3/B4/E3):** Preserve every original, receipt, pending operation, authority check, current head and conditional transition. Before accepting a new observation, calculate the exact candidate pending transition byte size. If count or bytes would exceed the respective limit, archive a wholly acknowledged current head under the immutable page key, then retry against the new head; otherwise fail closed without changing the original. Permit pages with 1–10,000 acknowledged records and authenticate their actual count, cumulative observed/acknowledged totals, sequence continuity and linked digest. Bound page count and every historical scan to 16. A full acknowledged head with rollover capacity is ready; final drain acknowledgement may archive immediately without losing a proven receipt. No purge, reset, new retention policy or invented backend qualification.
 - [x] **Guard attribution and prior-state boundary (R8-B5/B6/E1/E2):** The exact accepted attribution vector must satisfy the same count, serialized-length, canonical ordering and validation constraints as later OriginalAttribution, *before* AppendWrite returns Accepted. Reject an oversized write at that boundary without changing the underlying deletion scopes or accepted original history. On guard state ingress, explicitly refuse a deletion with missing/nonpositive admission-fence revision rather than letting it participate in earlier operations and fail only at a later violation. Do not fabricate a historical fence or acceptance identity. Make the actual before-fence append/coordinator fixture create a valid installed revision and retain its post-seal recut assertion. A real deployed legacy state/migration contract is unestablished; continue to fail closed.
@@ -2092,7 +2092,7 @@ The triggering defects are R8-B1 (count-only rollover before a 32 MiB transition
 
 KEEP: all positive revision 1–8 corrections, exact accepted-write identities/per-request ordinals, immutable original receipts, archive history and fail-closed missing-page behavior, whole-entry actor budgets and unfinished StateManager exclusion, detached bytes, one owned FR34 snapshot, Branch B, 365-day effective-at/exclusive-expiry/no-renewal, L/S/O/H/R, dedicated service Party/catalogue/named approvals, frozen original Story 5.4/sprint/register/policy, prior captures and failed evidence, every concurrent edit, and disabled production defaults. Re-derive only demonstrated faulty fragments in place from fresh exact before captures; the accepted preservation rule rules out a blanket Git rollback. No staging, commit, push, submodule update, deployment, unavailable Live seam or external message. This change log supersedes the preceding revision-8 review halt for this one cycle only; parent status stays in-progress, Story 5.4 draft/backlog, and all four dependencies Uncommitted with complete targets/accepted compatibility commands TBD.
 
-## Review Triage Log — Revision 9 source slice, 2026-10-09
+##### Review Triage Log — Revision 9 source slice, 2026-10-09
 
 Root independently checked all 18 sealed after-path hashes, read the exact current before/after owner diff, and launched all three context-free same-capability review layers before handling any result. All three returned FINAL. Each of the 20 findings was checked against prior same-location/same-claim rows first; none was an unchanged exact carry. The verification-gap layer's five filed gaps are preverified. [Review handoff and exact diff](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/root-revision9-review-20261009/README.md) and [fresh complete Local matrix](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/root-revision9-full-local-20261009T141430Z/summary.json) preserve the evidence. This is revision-9 source-slice review, not full dirty sibling-repository certification.
 
@@ -2125,11 +2125,11 @@ Root's completed second 14-command Local matrix had 12 XML reports with **4,285 
 
 Increment review_loop_iteration from 9 to 10 exactly once and HALT before another engineering re-engagement. Rendered bmad-build step 04 requires human escalation above five, and the latest “do recommended” authorized revision 9 only. Keep this parent in-progress, original Story 5.4 draft/backlog, four dependency records Uncommitted, and complete targets/accepted compatibility commands TBD.
 
-## Code Review — Revisions 8+9 cumulative owner slice, 2026-10-09
+##### Code Review — Revisions 8+9 cumulative owner slice, 2026-10-09
 
 `/bmad-code-review 5.4` reviewed the cumulative revision 8+9 owner source (30 files, +976/−104) from the revision-8 before captures to current bytes, in full mode against this spec. The revision-9 source hashes still matched the sealed handoff. All four layers completed: Blind Hunter, Edge Case Hunter, Verification Gap and Acceptance Auditor. This records findings only; `review_loop_iteration`, status, frozen intent and dependency records are unchanged.
 
-### Review Findings
+###### Review Findings
 
 Decisions resolved by the user on 2026-10-09: all four decision groups take the recommended option and become patches. This includes authorizing one revision-10 cycle for the R9-B1/R9-B2 spool corrections. `review_loop_iteration` stays 10 until that revision completes its review.
 
@@ -2154,7 +2154,7 @@ Decisions resolved by the user on 2026-10-09: all four decision groups take the 
 - [x] [Review][Defer] R9-B8 carry — pre-bound persisted EventId over 2,048 bytes makes head/page unreadable [../platform/src/Hexalith.Platform.Custody/ReplicatedSecurityObservationSpool.cs:425] — deferred: unverified medium; settle with an actual retained pre-revision-9 receipt or migration contract
 - [x] [Review][Defer] R8-B7 carry — legacy violation with empty `AcceptanceReceiptId` blocks later RecordViolation [../eventstore/src/Hexalith.EventStore.Server/Security/GovernanceScopeGuardReducer.cs:98] — deferred: unverified medium; settle with actual persisted legacy violation state or an accepted migration contract
 
-#### Rejected
+###### Rejected
 
 - Blind Hunter diff header — false: artifact of the root-built review diff, not repository code.
 - `DeadlineDeletionConsumptionAuthority` ignores caller token — false: `RecoverableAnchoredState` never supplies one; every caller passes default.
@@ -2177,7 +2177,7 @@ Decisions resolved by the user on 2026-10-09: all four decision groups take the 
 - Eager `Unavailable` sentinel null-deref — low: exception-type change only; the fix adds a guard.
 - Authenticator pre-start budget check untested — low: one extra, disposed provider call on regression; needs a new clock harness.
 
-## Revision 10 engineering and root Local verification — 2026-10-09
+##### Revision 10 engineering and root Local verification — 2026-10-09
 
 The authorized revision-10 engineering pass addressed the 17 open review patch items above across shared EventStore, Platform custody and the Parties query vector. Its [focused evidence](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-10/README.md) records exact current source and packet hashes, command logs and XML: seven focused lanes passed 312/312, and four affected normal Debug test-project builds had zero warnings or errors. The four owner packets retain `Uncommitted`/`TBD` and distinguish source behavior from missing runtime and Live qualification. The review patch checkboxes remain open until independent revision-10 review; this paragraph does not promote the parent acceptance criteria.
 
@@ -2185,11 +2185,11 @@ Root then ran the [complete revision-10 Local matrix](../../../../implementation
 
 Independent revision-10 review, complete owner targets and accepted compatibility commands, current production authority and credentials, qualified custody/backend/replica/restore behavior, and full Live qualification remain outstanding. Keep this parent `in-progress`, the original Story 5.4 `draft`/backlog, and all four external dependencies `Uncommitted`.
 
-## Revision 10 scoped source audit — 2026-10-10
+##### Revision 10 scoped source audit — 2026-10-10
 
 The resumed implementation pass rechecked all 19 revision-10 captured source and packet paths against their recorded hashes and inspected the spool, FR34 caller-release cleanup, actor state-I/O exclusion, ordinal documentation and anchored-byte corrections. No new source defect was verified, and no source files were changed. This was a scoped audit of the existing [revision-10 Local evidence](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/root-revision10-full-local-20261009T165530Z/README.md), not a fresh matrix run or the required full independent review; leave the 17 review patch checkboxes open. Production enrollment, backend/custody/restore qualification, accepted complete targets and commands, and Live evidence remain outstanding, with all four external records `Uncommitted`.
 
-## Revision 10 independent review findings — 2026-10-10
+##### Revision 10 independent review findings — 2026-10-10
 
 An independent read-only reviewer verified all 17 revision-10 source corrections and the 19 captured source/packet hashes against their recorded evidence. It found three issues requiring triage before the review checkboxes can close:
 
@@ -2199,7 +2199,7 @@ An independent read-only reviewer verified all 17 revision-10 source corrections
 
 This is one independent review, not the complete three-layer workflow review. No source correction or new test was run. The approved revision-10 cycle has reached its review boundary at `review_loop_iteration: 10`; another engineering loop requires human escalation under the rendered bmad-build review step. Keep all statuses and dependency gates unchanged.
 
-## Revision 11 authorization — 2026-10-10
+##### Revision 11 authorization — 2026-10-10
 
 The user authorized exactly one implementation-and-review cycle, revision 11, past the review-loop limit. Keep `review_loop_iteration: 10` until this cycle's review records its increment; do not reset it. This authorization does not cover a later cycle.
 
@@ -2211,7 +2211,7 @@ Apply only the three 2026-10-10 independent-review findings above, and leave the
 
 Keep Story 5.4 draft/backlog, this parent in-progress, and EXT-PARTIES-1, EXT-CONV-AI-1, EXT-SECRETS-1, and EXT-HOST-1 Uncommitted. Do not invent a target, command, enrollment, or Live result. Do not commit, push, or invoke Live or Full.
 
-## Revision 11 engineering delivery — 2026-10-10
+##### Revision 11 engineering delivery — 2026-10-10
 
 The authorized revision-11 source slice is implemented and locally verified. `review_loop_iteration` stays 10 until this cycle's review records its increment. Independent three-layer review and the full Local matrix were not run. Story 5.4 stays draft/backlog, this parent stays in-progress, and EXT-PARTIES-1, EXT-CONV-AI-1, EXT-SECRETS-1, and EXT-HOST-1 stay Uncommitted. No target, command, enrollment, or Live result was invented. No commit, push, deploy, or Live/Full invocation was performed.
 
@@ -2224,11 +2224,11 @@ The positive page-ceiling fixture estimates a near-limit acknowledged head, then
 
 Revision 11 review is complete. `review_loop_iteration` is 11. This authorization does not cover another cycle. The parent stays in-progress, Story 5.4 stays draft/backlog, and EXT-PARTIES-1, EXT-CONV-AI-1, EXT-SECRETS-1, and EXT-HOST-1 stay Uncommitted. One deferred note records that a retained revision-10 spool head or archive page would be needed before treating the new reservation fields as a digest-compatibility break.
 
-## Story 5.4 entry reconciliation — 2026-10-10
+##### Story 5.4 entry reconciliation — 2026-10-10
 
 The [authoritative dependency register](../../../external-dependency-register.md) subsequently accepted `EXT-PARTIES-1`, `EXT-CONV-AI-1`, `EXT-SECRETS-1`, and `EXT-HOST-1` as `Committed` at immutable owner targets with pinned executable compatibility commands. Earlier `Uncommitted`/`TBD` and draft/backlog statements in this owner-prerequisite log describe their historical state. The original approved Story 5.4 is now `ready-for-dev`; this separate owner-prerequisite parent remains `in-progress`, with its open review findings and production qualification work unchanged. No record is `Available`, so only the accepted owner command may execute a Committed seam to establish availability; consuming live paths remain blocked pending passing exact-target evidence.
 
-## Revision 12 authorization and exact-target gate — 2026-10-10
+##### Revision 12 authorization and exact-target gate — 2026-10-10
 
 The user approved one further implementation-and-review cycle for the concrete revision 12 scope: reconcile stale owner packet status and the Local EventStore version pin; inventory actual retained spool state before deciding whether older-byte compatibility is needed; complete the four production bindings and Live/Full qualification where actual owner runtime inputs permit; and run the register's commands from clean exact targets. Preserve the accepted Branch B, retention, timing and service-Party decisions. This authorization does not imply another review loop. Keep `review_loop_iteration: 11` until this cycle's review is complete.
 
@@ -2236,7 +2236,7 @@ The four current packet headers now reflect the register's immutable targets and
 
 The user identified `Hexalith.Platform` as the manifest location. The tracked/current Platform AppHost, development launch profile, Dapr components and deployment files were searched. They do not expose a deployable Agents/Parties/Conversations composition or application credential-reference map; the local Redis component excludes Agents. The [remaining-gap map](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/root-revision12-exact-20261010T1212Z/remaining-gaps.md) records each required engineering lane and installed runtime reference. An exact Platform file/directory path has been requested. The revision 12 cycle remains open at `review_loop_iteration: 11` until actual runtime inputs allow the approved production work and its review; no revision 13 implementation has started.
 
-## Dependency-ordered owner continuation — 2026-10-27
+##### Dependency-ordered owner continuation — 2026-10-27
 
 The user requested autonomous implementation of the earliest actionable protection/custody prerequisite in its root-declared owner submodule, preserving all accepted contracts and gates. The current [registration-publication execution slice](../../../archive-v6/spec-5-4-custody-registration-publication.md) implements the previously missing production writer for Platform's complete registration-original index and component-side recovery without another native wrap. It remains in review: initial diagnostic checks passed 33 Runtime tests and nine component scenarios, while normal analyzer gates failed in unchanged code. Three review layers completed and seven grouped corrections/coverage additions are being applied. No full owner task above is newly marked complete, and this parent's review counter remains unchanged.
 
@@ -2250,7 +2250,7 @@ Continuation result: the registration-publication source slice is reviewed and r
 
 The fresh [read-only infrastructure metadata](../../../../implementation-artifacts/tests/owner-prerequisite-2026-10-27/current-infrastructure-metadata.json) still shows one node at 192.168.1.30. Existing isolated HMAC authority is an operational resource on that cluster, with no supplied qualifying erasure-backend or independent authority/archive return. Complete local source/review evidence is preserved under the adjacent root archives, while original user artifacts, accepted register and frozen Story 5.4 remain intact. Manifest publication and broader owner integration remain open. The next installation requires actual non-AWS custody service/appliance identity, scoped credential references and independently administered authority/archive targets; no permission, resource or physical guarantee is invented.
 
-## Recommended reuse approach adopted — 2026-10-28
+##### Recommended reuse approach adopted — 2026-10-28
 
 The user said “apply recommended.” Platform's [installation decision](../../../../../references/Hexalith.Platform/docs/implementation/story-5-4-coupled-delivery-2026-10-25/installation-decision.md) and [owner returns](../../../../../references/Hexalith.Platform/docs/implementation/story-5-4-coupled-delivery-2026-10-25/owner-decisions.json) now select MVP-1: reuse a qualifying independently administered non-AWS custodian through a thin adapter, retaining OpenBao for operational secrets. This is an approach selection, not identification or qualification of an actual backend. The current instruction authorizes implementing/installing that route within approved scope; the missing actual installation and access are technical blockers, not another permission checkpoint.
 
@@ -2264,15 +2264,15 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-parties-revi
 
 <frozen-after-approval reason="authorized prerequisite review fixes">
 
-## Intent
+##### Intent
 
 Ensure current and retained historical Parties identity queries respect caller cancellation even when injected readers/custody/authority return normally after cancelling the caller. Preserve original source sequences, Branch B Organization, historical expiry and authority invariants. No production policy/provider or complete P-01–P-10 acceptance exists.
 
-## Constraints
+##### Constraints
 
 Edit only our query service, its identity tests and owner evidence in sibling Parties. Preserve six pre-existing modified documents and concurrent edits. No staging, commits, remote calls, deployments, nested submodules or analyzer suppression. This is the already-rendered bmad-build handoff; do not render again. One documented type per file, owning Allman/CRLF conventions; Debug isolated source builds. Do not fix or weaken the unrelated existing json-redacted strict replay compatibility test.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Input | Expected |
 | --- | --- |
@@ -2284,25 +2284,25 @@ Edit only our query service, its identity tests and owner evidence in sibling Pa
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs: ResolveAsync and ResolveAtAsync lack entry, post-await and terminal token checks. Add checks before admission, after each awaited external operation, after synchronous final authority and certificate work, and before every result where cancellation may have occurred. Bound Task/ValueTask awaits against the caller token if injected providers ignore it. Caller cancellation must not become Unavailable through generic catch. No new arbitrary timeout/profile.
 - tests/Hexalith.Parties.Tests/Queries: extend our identity/history tests with meaningful pre-cancelled and noncooperative reader/custody/authority cases. Use a short watchdog for never-completing fixtures, not blocking sleeps. Test cancellation source belongs to the test and is passed explicitly.
 - _bmad-output/implementation-artifacts/ext-parties-1-owner-prerequisites-2026-10-06.md and tests/ext-parties-1-owner-source-evidence-2026-10-06.json: refresh exact query/test hashes, current observed base head, commands/logs/XML and focused totals; preserve existing blockers and immutable initial baseline.
 - Previous focused total 59 = 38 domain/admission + 18 client + 3 contract tests. Unchanged Client/Contract evidence may be reused explicitly. Full Local stopped at 489/490 with unchanged PartyDomainProcessorValidationTests.ProcessAsync_ProtectedHistoricalPayloadWithDestroyedKey_RedactsAndContinuesRehydration; keep it reported.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] Enforce entry, bounded outstanding waits, post-await and terminal caller cancellation.
 - [x] Run all affected identity query tests and meaningful regressions with normal warning-free builds.
 - [x] Refresh exact source/evidence inventory and report full qualification/policy/provider/cleanup/restore gaps.
 
-## Verification
+##### Verification
 
 Artifacts /tmp/hexalith-agents54-parties-artifacts, optional Memories pin /tmp/parties-no-memories-source to avoid missing nested McpCli; no nested init. Build -c Debug -m:1 -p:NuGetAudit=false -p:MinVerVersionOverride=1.0.0, with existing source flags. Execute built xUnit assemblies with single-dash class filters after successful builds. Preserve prior logs; use reviewfix names.
 
 
-## Implementation Notes
+##### Implementation Notes
 
 Direct implementation because a fresh subagent thread was unavailable. Reviewed both entry points and executed the normal Debug source build (0 warnings/errors) and 52/52 domain/admission tests, including 14 new cancellation cases. Client 18 and Contracts 3 results are explicitly reused, yielding 73 focused tests. Owner evidence preserves immutable baseline and the broad 489/490 failure. Full parent scope and external acceptance remain incomplete.
 
@@ -2312,17 +2312,17 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-platform-hos
 
 <frozen-after-approval reason="authorized prerequisite safety/verification work">
 
-## Intent
+##### Intent
 
 Stop a Release build of an empty Platform scaffold from reporting EXT-HOST-1 compatibility PASS. Give the existing script a truthful local Debug scaffold mode and reject requested Agents activation while the full owner composition and current accepted prerequisites are absent. Preserve Works/Identity/admin work. Full H1–H4 remain undelivered.
 
-## Constraints
+##### Constraints
 
 Only apphost.cs, eng/verify-agents-host.sh, existing docs/ext-host-1-agents-composition.md and separate owner evidence. No new database/service/framework, made-up replicated spool, fake credentials/providers or fixtures presented as production. No domain persistence/Agents aggregate implementation before original entry commitments. No live external consumption, deployment, staging, commits, remote ops or submodule initialization. This is the already-rendered bmad-build handoff; do not render again.
 
 The explicit Agents enabled flag must throw a clear unavailable-composition error before resource creation. Default scaffold and explicit Works lane remain as before. Do not change existing Works profile or insert Identity into unrelated lanes.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Input | Expected |
 | --- | --- |
@@ -2335,25 +2335,25 @@ The explicit Agents enabled flag must throw a clear unavailable-composition erro
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - eng/verify-agents-host.sh currently prints EXT-HOST-1 PASS after apphost.cs Release build and defers full live composition. Default Full mode must deny until actual H1–H4 and acceptance delivered; an explicit --mode LocalScaffold is allowed to build Debug with isolated caller-selectable artifacts path, no arbitrary success wording. No staged fake register may unlock the missing implementation. Preserve ownership checks.
 - apphost.cs: add narrow explicit Platform:Agents:Enabled guard immediately after builder creation before Works composition. Full unavailable error is content-free. Do not wire missing providers or rely on default-empty resource success.
 - docs/ext-host-1-agents-composition.md: exact runnable modes, partial evidence limits and full prerequisites; do not say S2/key-profile or scaffold alone supplies full H1–H4.
 - Separate owner source/evidence notes: source hashes, immutable original baseline/current observed base HEAD, exact commands/logs/outcomes, productionReady=false. List missing replicated spool technology/failure model/retention, private exact replay/recorder/worker credentials, production protection attestation/FR-34, S3/S4 and H3/H4 migration/guard/compromise, owner acceptance.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] Truthful default Full gate and isolated local Debug scaffold build.
 - [x] Early explicit Agents activation guard, preserving unrelated composition.
 - [x] Execute script syntax, unknown/default Full zero-call checks, LocalScaffold build, and owned isolated AppHost default/enabled startup checks.
 - [x] Record exact source/evidence with full owner gaps.
 
-## Verification
+##### Verification
 
 Use /tmp/hexalith-agents54-host-artifacts and owned isolated runtime paths. Aspire baseline was already run by root: default resources [], exact owned host safely stopped. Read /home/administrator/.agents/skills/aspire/SKILL.md and routed orchestration skill before lifecycle work. Changes require restarting only an exact owned host, never stopping another user's app. Use CLI resources/status output without dashboard tokens; verify absence/default and refusal/enabled. Do not print secrets. Tests must execute script behavior rather than weaken assertions. Set -e for build-before-run. Build is reversible and authorized; no approval needed. Record environment blocker separately if startup cannot execute; do not claim runtime proof from a text search.
 
-## Implementation Notes
+##### Implementation Notes
 
 Direct implementation completed local gate tasks: warning-free Debug scaffold build, six zero-invocation negative cases, exact-source isolated default startup with zero application resources, explicit Agents+Works refusal before resource composition and exact owned cleanup. The original Works/Identity block is unchanged. CLI runtime ASPIRE010/developer-certificate warnings are recorded separately. Full H1–H4, production providers, persisted qualification and owner acceptance remain incomplete.
 
@@ -2365,17 +2365,17 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-platform-sig
 
 <frozen-after-approval reason="authorized owner prerequisites; production policy remains human-owned">
 
-## Intent
+##### Intent
 
 Implement the smallest reusable Platform signing/digest prerequisite library and runnable local verification within the complete S1–S4 owner plan. The user authorized prerequisite implementation and requested pragmatic solutions without over-engineering. This child implements the independently testable S1/S2 cryptographic behavior; it does not shrink the parent scope or establish EXT-SECRETS-1 readiness. Keep real custody, independently governed decision authority, export/migration/destruction protocols and numeric production policy explicitly required and unavailable where absent.
 
-## Constraints
+##### Constraints
 
 Work in the sibling Platform repository. Preserve existing Identity, Works and concurrently edited admin work. Extend the existing new Hexalith.Platform.Custody skeleton. One documented type per C# file, repository conventions, Debug, individual xUnit assemblies and isolated outputs. Do not implement a vault, new database, new service, generic policy framework, custom RFC 8785 approximation, or raw domain persistence. No live dependency consumption, remote operations, stage/commit/push, deployment or nested submodules. This is a handoff in the already-rendered parent bmad-build workflow; do not render/start a second workflow.
 
 No approved numeric profile or production key backend was supplied. Missing/invalid/stale profile or missing provider denies issuance and verification. Provider authorization must be current and exact tenant/purpose/version; no arbitrary tenant-to-secret naming or cached revoked state. Never log, serialize, return or persist key material. An independently issued decision approval cannot be created by custody or the recorder. Cryptographic validity is not domain authorization or replay registration.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Input | Expected |
 | --- | --- |
@@ -2393,7 +2393,7 @@ No approved numeric profile or production key backend was supplied. Missing/inva
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - src/Hexalith.Platform.Custody existing key scope, purpose, lifecycle, disposable snapshot, provider/result files: harden exact scope/lifecycle behavior and use a fail-closed default provider. A narrow injectable provider contract is acceptable; fixtures are not a production backend. Do not invent a backend data format or claim Dapr alone establishes current atomic custody/restore guarantees.
 - Add only these two new Custody projects to Hexalith.Platform.slnx for normal discovery if needed; preserve every existing entry. Remove an unused Dapr package from our new skeleton rather than inventing a backend to justify it.
@@ -2406,7 +2406,7 @@ No approved numeric profile or production key backend was supplied. Missing/inva
 - eng/verify-ext-secrets-1.ps1: Local builds the exact library/tests with isolated artifacts, runs every required class and checks XML pass/no skip; full Live first checks complete accepted targets/commands/providers/prerequisites, and remains unavailable if S3/S4/exact persisted qualification are missing. Never print EXT-SECRETS-1 PASS from a subset.
 - Separate owner note/evidence packet: immutable initial baseline above, current base head observation, source file hashes, exact executed commands/logs/XML, partial scope and full S1–S4/v23/host gaps. Parent original Story 5.4 and register stay unchanged.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] Complete reusable configured S1/S2 scope, lifecycle, profile, canonical-byte and HMAC issuance/verification services without production defaults.
 - [x] Implement tenant content digest and reserved-system observation digest with exact retained-version recomputation; use only owned opaque/provider material.
@@ -2415,11 +2415,11 @@ No approved numeric profile or production key backend was supplied. Missing/inva
 - [x] Add truthful Local and full gated owner verification, including missing-input zero-call checks.
 - [x] Produce source/evidence notes distinguishing tested cryptographic behavior from real backend/authority/replay/export/migration/destruction delivery and acceptance.
 
-## Verification
+##### Verification
 
 Use /tmp/hexalith-agents54-custody-artifacts. Build and test sequentially with set -e and source-reference flags where needed. No production keys; deterministic fixture bytes are test-only. Keep exact test names/results and logs.
 
-## Implementation Notes
+##### Implementation Notes
 
 Full parent work remains required. No real production retention policy, numeric signing profile, secretstore, independent decision issuer, export store or protection-owner protocol is currently accepted. Implement safe independent code and report those exact missing dependencies; do not fabricate all-or-none destruction receipts or offline acceptance.
 
@@ -2433,19 +2433,19 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-prepare-owne
 
 <frozen-after-approval reason="user authorized preparation now and will validate the concrete result">
 
-## Intent
+##### Intent
 
 Prepare the missing Story 5.4 owner deliveries for human validation. Close the verified ordinary Conversations source-composition gap, record the actual nominated business approver, and replace stale protection/source descriptions with current evidence. Produce concrete next implementation and installation actions while preserving the complete qualification contracts.
 
 The user nominated `jpiquot` as the person who should issue business approval evidence. An authenticated Teams directory lookup resolves Jerome Piquot, `jpiquot@itaneo.com`, directory object `b054ec7b-1145-4e87-a50d-112b82c154f4`. This establishes a nomination and directory identity only, not an enrolled OIDC subject, Party/Human binding, signed approval or independent service.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 Preserve unrelated concurrent edits in every repository. Work in the owning sibling Platform checkout. Use source/Debug builds and individually executed focused tests. Ordinary Conversations composition must retain its real declaration identities and explicit configuration. The OQ receiver remains a separately installed, bounded component.
 
 Never fabricate installed identities, acceptance, dates, profile hashes or Live success. Do not reuse expired operational profiles, create approval evidence for the nominated human, renew credentials, deploy placeholders, run unavailable consuming seams, reserve a cohort, change register availability, weaken the production static-ELF launch boundary, stage, commit or push. Existing installation authorization remains valid but cannot supply absent production providers or independent evidence.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input | Expected behavior |
 | --- | --- | --- |
@@ -2457,7 +2457,7 @@ Never fabricate installed identities, acceptance, dates, profile hashes or Live 
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - `../platform/src/Hexalith.Platform.Composition/PlatformServerBindings.cs`: add the actual owner project to `ReferenceProjects`; do not add an unverified image or change defaults.
 - `../platform/tests/Hexalith.Platform.Composition.Tests/PartiesAdoptionTests.cs`, `DomainEnrollmentBindingTests.cs`, `PlatformOwnerFixture.cs`: reuse real owner/declaration/source containment and explicit-configuration tests.
@@ -2466,7 +2466,7 @@ Never fabricate installed identities, acceptance, dates, profile hashes or Live 
 - `../platform/docs/implementation/ext-protection-1-loop10/deferred-rows-af01b493fa91/README.md`: current 96 Platform/370 EventStore focused results; explicitly missing fresh native and production unissued-authority coverage.
 - `../platform/src/Hexalith.Platform.Composition/AcceptedLaunchArtifactLease.cs`, `AgentsHostComposition.cs`: static ELF closure and missing owning-process caller; a .NET startup hook cannot satisfy that production protocol.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] `../platform/src/Hexalith.Platform.Composition/PlatformServerBindings.cs`: enroll the real Conversations domain project.
 - [x] `../platform/tests/Hexalith.Platform.Composition.Tests/ConversationsEnrollmentTests.cs`: exercise real declaration/source/config success and failure boundaries; run the focused suite and retain logs/XML.
@@ -2475,7 +2475,7 @@ Never fabricate installed identities, acceptance, dates, profile hashes or Live 
 
 Given the real mapped source and configuration, when ordinary Conversations enrollment resolves, then it selects the owning project with the exact declaration identities. Given missing production inputs, when the validation package is prepared, then it states the exact remaining work and leaves all runtime, acceptance and availability gates unchanged.
 
-## Implementation Notes
+##### Implementation Notes
 
 User authorization: "do those actions and I will validate"; subsequent nomination: "jpiquot". No intermediate implementation approval is required. Full external dependency acceptance and the single Live cohort remain separate later steps.
 
@@ -2485,9 +2485,9 @@ Read-only installed Keycloak discovery and exact nominated UPN/email lookup esta
 
 The validation package is at `../platform/docs/implementation/story-5-4-owner-validation-2026-11-02/README.md`. It states the unimplemented catalog inventory/adapter, launched owning-process integration, fresh native/production-authority coverage and actual independent installation prerequisites. Source prep is partial; no complete replacement, receiver installation, native run or Live/OQ attempt is claimed. The pinned disposable-native-test image was acquired locally; its presence is not protection qualification. The post-edit Aspire observation refused pre-existing nested dependency state before resources and preserved the unrelated running EventStore application.
 
-## Spec Change Log
+##### Spec Change Log
 
-## Review Triage Log
+##### Review Triage Log
 
 Review 1 collected all three independent layers before triage. The verification-gap reviewer returned no findings. Every blind-hunter and edge-case finding is recorded below; the finding-floor arithmetic is not a defect. All changes route to direct source-test or evidence corrections, with no acceptance/runtime-scope change.
 
@@ -2513,11 +2513,11 @@ The final fresh Debug/source build and 37 focused cases pass without warning/ana
 
 Preparation remains in review for the user's validation; full owner delivery and Story 5.4 are not complete. No complete replacement acceptance, receiver installation, native/Live/OQ attempt, authority grant or availability change is claimed. The installed Live manifest remains absent and the attempt journal contains zero files. Agents register/sprint hashes equal the pushed baseline. Task changes remain unstaged/uncommitted, preserving the preparation constraints and unrelated staged Platform work.
 
-## Verification
+##### Verification
 
 Build the affected Platform Composition test project in Debug with the repository's existing source mapping, then execute the built test assembly directly with the `ConversationsEnrollmentTests` class selection. Retain any broader environmental failure separately. Check JSON, local links, exact nomination-only owner-form delta and unchanged Agents register/sprint status.
 
-## Subsequent continuation
+##### Subsequent continuation
 
 This bounded preparation phase is implemented, reviewed and verified. Its earlier unstaged/in-review statements describe the capture at that time; parallel Platform commits subsequently recorded the preparation. The user has already requested pushing all task changes and authorized continuing the implementation before validation, so the parent will record and push the reviewed task work in its owning repositories. No additional general permission is required.
 
@@ -2529,13 +2529,13 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-read-only-re
 
 <frozen-after-approval reason="execution decomposition of approved owner intent; no new product or infrastructure decision">
 
-## Intent
+##### Intent
 
 **Problem:** A complete custody manifest index must authenticate its input against the protection owner's retained original. EventStore stores that request, but offers no private read-only accessor. Existing LookupAsync may call physical recovery and ConsumeAsync, making it unsuitable for verification.
 
 **Approach:** Expose the exact retained reservation request through the existing privately authenticated owner/actor transport, with exact tenant, batch and reservation selection. This precedes manifest-index publication; it grants no destructive authority.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Work only in root-declared `references/Hexalith.EventStore/`. Preserve complete signed request/JWS, capability, guard dispatch/issue facts and target order unchanged. Return only actual retained ConsumptionReserved or Consumed entries carrying the exact reservation receipt. Use the reserved batch's Current request (which may reflect an earlier legitimate re-attestation), never reconstruct or re-sign it. Missing authority, state, permission, changed head or mismatched identity fails closed. Apply existing whole-operation bounds, owner anchoring, before/after operation authorization and immutable owned output capture.
 
@@ -2543,7 +2543,7 @@ Preserve Branch B, 365 fixed days, host 192.168.1.30, numeric timing 300/30/600/
 
 **Never:** Call RecoverAsync, any provider method, append/save/repair/enroll owner state, allocate a reservation, activate an attestation, or perform native work from this read. Do not return Unconsumed/Blocked/AlreadyDestroyedByBatch as an original reservation. Do not expose a public endpoint, Workflow/general actor capability or production registration. No siblings, nested initialization, commits, pushes, deployment, Live/Full/cohort/consuming execution, fabricated installation or availability.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 | --- | --- | --- | --- |
@@ -2555,7 +2555,7 @@ Preserve Branch B, 365 fixed days, host 192.168.1.30, numeric timing 300/30/600/
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 Owner paths below are under `references/Hexalith.EventStore/`.
 
@@ -2566,7 +2566,7 @@ Owner paths below are under `references/Hexalith.EventStore/`.
 - `DeletionConsumptionIdentity.cs`: reuse owned request capture/validation, unchanged order and signed bytes.
 - `tests/Hexalith.EventStore.Server.Tests/Security/DeletionConsumptionFixture.cs` and `DeletionConsumptionActorTests.cs`: reuse durable fixture and independent owner authority, adding focused read tests in their own file.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] Owner Contracts record/interface: expose nullable exact reservation-original read; omitted implementations remain unavailable.
 - [x] Owner Server actor/transport: implement exact selection with current private authorization and non-recovering anchored reads; no provider or durable mutation.
@@ -2575,15 +2575,15 @@ Owner paths below are under `references/Hexalith.EventStore/`.
 
 Acceptance: Given a genuine retained reservation, when an independently authorized verifier reads its original, then it obtains the unchanged complete request without starting physical work. Given uncertain state/authority or an unreserved batch, when queried, then it returns no usable original and makes no durable change.
 
-## Implementation Notes
+##### Implementation Notes
 
 Parent owns the rendered bmad-build workflow/review. This child executes only the approved source handoff after the preceding unit's correction/verification stage. Read EventStore AGENTS.md and root Hexalith instructions before editing. Preserve unrelated edits and package locks. Normal Debug source builds use root-declared Builds/Commons/serialization dependencies and isolated artifact paths; no nested submodules. The prior Platform Aspire baseline timed out and showed no running AppHost; do not replace it with installed services or claim readiness.
 
 Handoff: the additive Contracts record/optional port, actor and private adapter are implemented. The actor bypasses the reconciling ReadAsync helper and refuses pending transitions. Normal Debug build passed with zero warnings/errors, with no suppressions. All 246 selected cases passed: 29 new read-only tests, 58 actor, 19 owner-state authority, 42 consumption authority and 98 replacement-authority cases. No package locks existed in the affected graph and none were created. The [owner delivery note](../../../../../references/Hexalith.EventStore/docs/implementation/reserved-manifest-original-delivery-2026-10-27.md) and its adjacent linked evidence identify exact commands, source/binaries and limits. Independent review is pending; installed qualification and manifest publication are not delivered by this slice.
 
-## Spec Change Log
+##### Spec Change Log
 
-## Review Triage Log
+##### Review Triage Log
 
 All three independent layers reviewed `/tmp/story54-reserved-original-review-jenytgxb.diff`; the edge-case layer returned no findings. Individual verdicts below precede grouping.
 
@@ -2609,7 +2609,7 @@ The [parent verification receipt](../../../../../references/Hexalith.EventStore/
 
 Done denotes this private source accessor, required serializer compatibility and reviewed local behavior. Manifest publication, installed permission/trust, complete accepted owner deliveries, physical proof and qualification remain outstanding. Parent and original Story 5.4 remain in-progress, all accepted records and gates unchanged. No cohort or consuming path ran. The explicit approved no-commit/no-push constraint overrides the workflow's generic commit step.
 
-## Verification
+##### Verification
 
 Build affected owning test projects individually with Debug/source references. Execute built xUnit assemblies with focused single-dash class/method selectors, retain commands/exit/results and source hashes, and audit the matrix against actual executions. Record normal-gate blockers separately from diagnostic evidence; do not suppress gates persistently. No qualification or physical effect.
 
@@ -2619,19 +2619,19 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-reconcile-ow
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 **Problem:** Story 5.4 remains incomplete because its four accepted owner records are unavailable. New source deliveries and acceptance packets must be reconciled against the complete contracts before they can replace the accepted targets.
 
 **Approach:** Inventory every new owner packet and canonical source target. Prepare complete replacement records with executable exact-target commands, actual installed profile/configuration/plan/trust hashes and explicit integration dates. Present only complete commitments for owner acceptance. After acceptance and prerequisite installation, run the bounded qualification sequence and resume Story 5.4 only when its relevant records are Available.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Preserve all nine commitment fields and full contract extensions. Preserve Branch B, 365-day history, host 192.168.1.30, envelope bounds 300/30/600/86400/604800, independent decision authority and the adopted Dapr-only custody architecture. Follow OQ-5.4-1: one attempt per accepted target set; shared Platform target; immutable profile/configuration/plan/anchor bindings; retained attempt directories, recovery journals and original outcomes. Establish Available only from passing required exact-target Level 4 evidence; Level 5 remains assigned to consuming qualification/RQ-1. Treat missing installations and owner implementations as delivery blockers, not intent questions.
 
 **Never:** Execute a consuming seam before Available, run an unaccepted replacement command, fabricate public trust or installed references, accept the hash of a null-anchor map as trust, substitute component tests for persisted qualification, overwrite journals, or reset an attempt. The Conversations qualification receiver must be independently authenticated and contain no Agents package/runtime. Architecture adoption does not authorize new physical experiments or resource spending.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 | --- | --- | --- | --- |
@@ -2642,11 +2642,11 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-reconcile-ow
 
 </frozen-after-approval>
 
-## EXT-PARTIES-1 execution direction — 2026-10-25
+##### EXT-PARTIES-1 execution direction — 2026-10-25
 
 The user applied the [custody feasibility recommendation](../../../../../../platform/docs/implementation/ext-parties-1-custody-direction-2026-10-25.md): the custom Luna/FM path and further production actor-history backend implementation are stopped under the unchanged contract. No complete non-AWS backend is verified. OpenBao remains conditional on an explicit guarantee amendment; it supplies no accepted replacement or Available evidence. Preserve the complete EXT-PARTIES-1 record, October 25 reconciliation and original attempts. Its accepted October 8 date stays historical/missed; no replacement date is accepted and the proposed December 14 target is not an active commitment. No consuming Story 5.4 execution or qualification follows from this direction. Other owner work is unaffected.
 
-## Code Map
+##### Code Map
 
 - `external-dependency-register.md` in planning artifacts — complete contracts and OQ-5.4-1; preserve accepted bytes.
 - `../evidence-v6/story-5-4-dependency-reconciliation-2026-10-25-resumed.md` and `../../../../implementation-artifacts/tests/story-5-4-reconciliation-2026-10-25/resume-20261025T204744Z` — current canonical source, all fields/dates/commands, installed-hash gaps and preservation evidence. Earlier reports remain historical.
@@ -2655,7 +2655,7 @@ The user applied the [custody feasibility recommendation](../../../../../../plat
 - Sibling EventStore `docs/implementation/ext-protection-1-delivery-2026-10-25-resumed.json` — full field transcription repaired and single-target snapshots hardened; G1–G7 remain open, 2026-11-02 only proposed.
 - `story-prove-trusted-principal-tenant-party-and-approver-readiness-plan.md` and `eng/verify-story-5.4.ps1` — approved consumer work; resume after exact-target availability.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 **Execution:**
 - [x] `../evidence-v6/story-5-4-dependency-reconciliation-2026-10-25.md` and reports — reconcile current packets; zero complete replacements.
@@ -2670,17 +2670,17 @@ The user applied the [custody feasibility recommendation](../../../../../../plat
 - Given incomplete prerequisites, when this run ends, then accepted records, original attempts/journals and consuming runtime remain unchanged.
 - Given complete accepted passing qualification, when availability advances, then installed targets and persisted evidence match every binding; Story 5.4 still needs its own verification.
 
-## Implementation Notes
+##### Implementation Notes
 
 2026-10-25: Static reconciliation completed. No intent gap; missing owner deliveries block readiness. Footprint: this spec and new reports. Irreversible qualification stays conditional on acceptance and installation. No runtime, installation, owner command or attempt ran. Retain draft and blocked status.
 
 2026-10-25 evening resume: Reconciled new Platform, Parties, Conversations and protection deliveries with fresh remote-main checks and actual public-file hashes. Canonical runner/locator source supersedes earlier absence findings; complete installed targets/dates/commands and independent trust remain missing. Preserve frozen intent, custody stop, accepted records, earlier reports and attempts. No intent gap; footprint remains this spec plus new audit artifacts. Qualification remains irreversible and gated; no incomplete commitment or spec approval is requested. Story 5.4 stays blocked pending Available records.
 
-## Spec Change Log
+##### Spec Change Log
 
-## Review Triage Log
+##### Review Triage Log
 
-## Verification
+##### Verification
 
 Compare packet/raw/canonical hashes, exact commands, local canonical ancestry, exhaustive missing-field lists and original evidence bytes. Preserve register, sprint/story gates and frozen intent. Reports and verification receipt distinguish static inspection from qualification; no application tests for documentation-only work.
 
@@ -2690,15 +2690,15 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-sdk-history-
 
 <frozen-after-approval reason="authorized owner prerequisite review fixes">
 
-## Intent
+##### Intent
 
 Finish the retained-history SDK review by enforcing its existing 30-second deadline even if an admission, custody or transport operation ignores cancellation. Preserve all existing history certificates, scope, retention, source positions and fail-closed behavior. No production policy/provider is approved or installed.
 
-## Constraints
+##### Constraints
 
 Work only in the sibling EventStore checkout and our retained-history files. Preserve the extensive unrelated staged/unstaged/committed 6.1/6.6 work. No remote, staging, commit, deployment, nested submodules or live calls. This is the already-rendered bmad-build implementation handoff; do not render again. Use documented one-type files and owning Allman/CRLF conventions, Debug, isolated outputs, individual xUnit assemblies and set -e.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | State | Expected |
 | --- | --- |
@@ -2710,7 +2710,7 @@ Work only in the sibling EventStore checkout and our retained-history files. Pre
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - src/Hexalith.EventStore.Server/Security/RetainedIdentityHistorySourceReader.cs: actor metadata/page awaits already use WaitAsync(readToken), but admission and custody Task awaits do not. Bound first/final admission, unprotect, first/final CanRead and any other outstanding work using the existing linked token. Keep final clock/validity and terminal token checks.
 - src/Hexalith.EventStore.Client/Streams/RetainedIdentityHistoryReader.cs: bound HTTP send, response/body acquisition and each Task/ValueTask body read against the existing deadline, including deliberately noncooperative test transports. Keep 32 MiB wire /16 MiB decoded and 10k position bounds, authenticated host-supplied credentials, certificate validation and content-free failures.
@@ -2718,18 +2718,18 @@ Work only in the sibling EventStore checkout and our retained-history files. Pre
 - All our 16 retained-history files are new/untracked. Do not modify unrelated existing SDK internals, domain replay or tests.
 - Source evidence: exact original baseline above plus current observed HEAD 785d58fc99ce4c2751c0546ca6368e993c654ed9 are base observations only. Capture the exact changed file hashes and executed build/test commands/logs/XML; no accepted target or live readiness.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 - [x] Enforce bounded outstanding SDK awaits and safe caller cancellation, including transports that ignore tokens.
 - [x] Add and execute negative regression cases and all affected focused history tests with warning-free normal builds.
 - [x] Produce a separate owner source/evidence note with exact source inventory and all current results; distinguish local fixtures from production provider/cleanup/restore and acceptance.
 
-## Verification
+##### Verification
 
 Use /tmp/hexalith-agents54-history-artifacts. Build -c Debug -m:1 -p:NuGetAudit=false -p:MinVerVersionOverride=1.0.0. Reuse unchanged contract evidence (11 passing tests in /tmp/hexalith-agents54-history-contracts-final-results.xml) and rerun changed Client/Server classes only after successful normal builds. New log/XML names should include reviewfix to preserve the prior evidence.
 
 
-## Root Verification
+##### Root Verification
 
 Reviewed all 23 selected SDK source hashes and 10 artifact hashes, plus executed XML: Client16, Server27 and reused Contracts11 =54 passes with zero failures/skips; normal Debug builds have zero warnings/errors. The full review-fix diff and actual cancellation/deadline cases were inspected. Production retained-history custody/provider/authority is still unavailable.
 
@@ -2739,7 +2739,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-update-event
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 **Problem:** Story 5.4 needs Hexalith.EventStore 3.119.0. The effective dependency version and checked-in source must be verified before making a redundant or regressive update.
 
@@ -2747,7 +2747,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-update-event
 
 </frozen-after-approval>
 
-## Implementation Notes
+##### Implementation Notes
 
 - The authoritative catalog at `references/Hexalith.Builds/Props/Directory.Packages.props` already sets `HexalithEventStoreVersion` to `3.119.0`; package-mode MSBuild evaluates that exact value.
 - The checked-in `references/Hexalith.EventStore` source is at `28c66fae56bc006d8fdde2bf76b1170154fa5b29`, three commits after tag `v3.119.0` (`f463442cca19e4199982a23a08bae4a490767d4a`). No dependency pointer change was needed.
@@ -2755,14 +2755,14 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-update-event
 - The package-mode gateway and provider-catalog integration test run had 105 cases, with three failures in `A_command_the_setup_adapter_rejects_fails_on_the_gateway_before_execution`: its package-only branch expects retryable HTTP 503, but EventStore 3.119.0 returns nonretryable HTTP 400 with `correct_request`. The existing source-mode branch already expects HTTP 400. The version update therefore needs a small test compatibility fix before completion.
 - Debug source-reference restore succeeded. The Debug server test project build is blocked in sibling `references/Hexalith.Conversations/src/Hexalith.Conversations.Client` by nine CA1062 errors. The EventStore source projects compiled before that blocker. Do not weaken the build gate or change Conversations for this version task.
 
-## Code Map
+##### Code Map
 
 - `references/Hexalith.Builds/Props/Directory.Packages.props` — authoritative `HexalithEventStoreVersion` is already `3.119.0`; preserve this single version source.
 - `Directory.Packages.props` — imports the shared catalog without overriding the EventStore version; no change needed.
 - `references/Hexalith.EventStore` — checked-in source commit is three commits after the `v3.119.0` tag; avoid moving the pointer backward and losing subsequent fixes.
 - `test/Hexalith.Agents.Server.Tests/AgentsEventStoreGatewayIntegrationTests.cs` — remove the obsolete package-only 503 branch in `A_command_the_setup_adapter_rejects_fails_on_the_gateway_before_execution`; use its existing 400/nonretryable source assertion for both modes.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 **Execution:**
 - [x] `test/Hexalith.Agents.Server.Tests/AgentsEventStoreGatewayIntegrationTests.cs` — make all three invalid-command rows assert the EventStore 3.119.0 response (`400`, `retryable: false`, `clientAction: correct_request`) and preserve zero execution/ledger assertions.
@@ -2772,7 +2772,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-update-event
 - Given package-mode Release restore against the shared catalog, when the Agents solution builds, then every resolved EventStore package is `3.119.0` and the build succeeds without warnings or errors.
 - Given an invalid setup command in any of the three existing test rows, when the EventStore gateway rejects it, then it returns nonretryable HTTP 400 with `correct_request` and neither domain execution nor admission ledger execution occurs.
 
-## Verification
+##### Verification
 
 **Commands:**
 - `dotnet restore Hexalith.Agents.slnx -p:UseHexalithProjectReferences=false -p:NuGetAudit=false` — already passed.
@@ -2794,7 +2794,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-update-event
 
 The parent commit pins `references/Hexalith.EventStore` to `28c66fae56bc006d8fdde2bf76b1170154fa5b29`. During this run, its local worktree was already at `37451b529ab21869fa4e2806968b5143ddeea14b`; this implementation did not move the pointer.
 
-## Review Triage Log
+##### Review Triage Log
 
 - **false — Blind Hunter, EventStore gitlink:** The parent worktree contains an unstaged external move to `37451b52`; the implementation did not move or stage it, and it will not enter this change's commit.
 - **false — Blind Hunter, version floor:** `eng/verify-story-5.2.ps1` deliberately enforces Story 5.2's older minimum. The shared catalog currently selects `3.119.0`, and the gateway integration assertion detects the prior retryable response.

@@ -404,7 +404,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-configure-he
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 **Problem:** Story 5.2 must correlate every setup write with its exact EventStore outcome, but the current plan installs idempotency adapters in the Agents domain process while admission runs in the separate gateway process. It also revalidates activation against a projected configuration without fencing the aggregate version, so a concurrent setup change can invalidate the verdicts before execution.
 
@@ -416,13 +416,13 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-configure-he
 
 **Decision (2026-09-14):** Deliver exact write/outcome/projection correlation as the current slice. Defer `ProvisionHexa` and legacy Party link/replace retirement together until Platform authority and `EXT-PARTIES-1` are concrete; do not retire the only current identity path before its replacement exists.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Authorize before dispatch/read access; use canonical uppercase ULIDs and the EventStore receipt/result; bind idempotency to target, semantic payload, administrator authorization, and applicable concurrency metadata; keep transient dependency verdicts outside activation's canonical intent; keep adapters and reserved-extension authorization in the gateway service provider; accept colon-namespaced metadata only through an exact registered policy and the authenticated configured Dapr caller; read dependencies only from an exact identity/version-N activation projection; make the newer-projection replay lane fail closed without dependency reads; keep aggregates pure and reads behind `IReadModelStore`; preserve API/client/UI parity, the 250 ms / 8 s catch-up contract, tolerant `Unknown = 0` contracts, English/French whole strings, and lifecycle-versus-callability separation. Missing or ambiguous evidence is unverifiable.
 
 **Never:** Register admission adapters only in `Hexalith.Agents.Server`; trust a header without Dapr authentication and allow-list validation; let public callers supply `actor:agentsAdmin`, dependency verdicts, or the internal activation-version extension (the public expected-version precondition is allowed and must be validated); compute activation dependency verdicts from an absent, foreign, older, or newer projection; dispatch an absent, not-created, foreign, or older projection; dynamically load plugins, call a remote canonicalizer, move admission out of EventStore, add an Agents retry store, or add an Agents-owned AppHost; collapse gateway and domain service into one DI container in the decisive test; confirm from a locally predicted version; mint a new key or change the activation precondition while an outcome is unresolved; change Party identity behavior; initialize nested submodules.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|---------------|----------------------------|----------------|
@@ -437,7 +437,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-configure-he
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - `references/Hexalith.EventStore/src/Hexalith.EventStore.Gateway` source-linked controller/validation code -- add a small generic trusted-command-extension policy seam; sanitizer permits colon syntax, but the controller rejects every colon key unless exactly one registered policy accepts the authenticated caller, command, key, and value. Preserve gateway-owned `actor:globalAdmin` minting.
 - `references/Hexalith.EventStore/tests/Hexalith.EventStore.Server.Tests` -- prove public/other-Dapr forgery, missing policy, overlapping policy, malformed value, and legitimate internal passage without logging values.
@@ -451,7 +451,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-configure-he
 - `test/Hexalith.Agents.EventStore.Tests` or the nearest existing server test project -- build distinct gateway and Agents service providers and send the command through the real gateway HTTP/admission path; prove replay/conflict and prove removing gateway registration fails closed.
 - Preserve the already-reviewed receipt/result, tolerant enum, UI recovery, status validation, and readiness changes identified by the round-5 KEEP list; reapply only those task-owned patches, not the obsolete Agents-server adapter registration.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 **Execution:**
 - [x] Restore the round-5 KEEP implementation -- retain the exact result payload, canonical receipt/ULID validation, fail-closed status handling, tolerant contracts, accessible retained-attempt UI, and hardened verification without restoring obsolete server-local adapters.
@@ -473,7 +473,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-configure-he
 - Given activation retains projected version N, when revalidation loads no projection or a not-created, foreign, or older projection, then no dependency resolver or dispatcher is called and `Unavailable` retains the exact retry attempt.
 - Given activation retains projected version N and the same-Agent projection is newer, when the exact attempt is retried, then no dependency resolver is called and a fail-closed envelope with the retained key/payload/N reaches EventStore; an admitted equivalent replays its original receipt without a second domain execution, while a never-admitted command cannot activate.
 
-### Review Findings
+###### Review Findings
 
 Code review of Group 1 (Domain + Contracts), 2026-09-14. Four layers, none failed.
 
@@ -619,7 +619,7 @@ Code review of the whole story (`599208d..HEAD`, plus EventStore submodule commi
 - `AgentSetupFreshness` changed its wire encoding from ordinal to name undisclosed — `low`. Real, but the same response already breaks a V1 consumer through the `AgentSetupTruthState` change the spec adjudicated and approved by name, so incremental harm is nil and the fix is a spec edit.
 - The story frontmatter says `done` while `../../../archive-v6/sprint-status.yaml` says `review` — not a finding: this workflow's own final step sets both.
 
-### Review Findings
+###### Review Findings
 
 Code review of the whole story (`599208d..HEAD` working tree, plus EventStore submodule `e8886ec4..ba7ac196` narrowed to the Story 5.2 seam), 2026-09-19, round 9. Twenty layer runs across five file groups (A Contracts, B Domain+Server+EventStore, C UI+Client, D tooling+docs, E EventStore submodule); none failed. The generated readiness evidence passed and the File List was reconciled.
 
@@ -655,7 +655,7 @@ Code review of the whole story (`599208d..HEAD` working tree, plus EventStore su
 
 - [x] [Review][Defer] `-p:NuGetAudit=false` is a permanent pin across all three story verifiers [eng/verify-story.ps1:128] — deferred: pre-existing repo-wide convention, not introduced by this change. The pin also sits in `eng/verify-story.ps1` (4 sites) and `eng/verify-story-5.3.ps1`, so it predates and outlives this story. Round 4 already adjudicated the 5.2 half (triage row at `:183` → patch at `:176`, marked done: keep the pin, record the advisory). New fact for the ledger: the advisory it was scoped to, `GHSA-pgww-w46g-26qg`, is now remediated in the shared catalog (`AngleSharp 1.8.2`), so the suppression is merely unnecessary rather than concealing a known blocker — revisit repo-wide rather than in this story. Tracked as DW-27.
 
-#### Rejected
+###### Rejected
 
 - Only 5 of 12 setup write routes carry retry identities — `false`, and round 2's refutation stands. Verified this round: `EventStoreAgentAdministrationOperations` maps all seven remaining write operations (lines 183-209) to `OutOfScope`, which returns `AgentOperationResult.Unavailable(...)` without dispatching anything. The aggregate answering those commands is irrelevant because the operations surface never reaches it, so binding `Idempotency-Key`/`X-Correlation-ID` to those routes would carry no meaning. I filed this as a decision in error; withdrawn.
 
@@ -686,7 +686,7 @@ Code review of the whole story (`599208d..HEAD` working tree, plus EventStore su
 - `AggregateActor`'s no-op `resultPayload` forwarding is untested and unbounded — `false`/`low`. `ProcessCommand_NoOp_WithResultPayload_PreservesTerminalPayload` exists in `StateMachineIntegrationTests` outside the narrowed diff, and the payload is the aggregate's own two-field JSON.
 - `AgentSetupDomainResult.Validate` throws from inside `Handle` when `ConfigurationVersion` is 0 — `maybe-false` at `low`. No handler reaches a no-op on a zero-version aggregate in any demonstrated path, and the no-op factories are only called after a create has advanced the version.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **chunk 1** (production source only: `src/Hexalith.Agents*`, UI, and submodule gitlinks) against `baseline_commit` `599208d`, 2026-09-20. Four layers, none failed. Tests, tooling, and nested EventStore content were out of this pass.
 
@@ -718,7 +718,7 @@ Code review of Story 5.2 **chunk 1** (production source only: `src/Hexalith.Agen
 - `AlreadyApplied` releases the attempt without `RefreshAfterWriteAsync` — `false`. The frozen matrix no-op row forbids polling for a version that was not appended.
 - `AlreadyApplied` releases without restoring the instructions draft — `false`. The instructions field is write-only and starts empty by design; a no-op means the submitted values were already present.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **group A** (`src/Hexalith.Agents.Contracts/**` only, `599208d` → working tree), 2026-09-20. Four layers, none failed. Remaining groups: B Domain+EventStore package+Server, C UI, D Tests, E Tooling/docs/gitlinks.
 
@@ -745,7 +745,7 @@ Code review of Story 5.2 **group A** (`src/Hexalith.Agents.Contracts/**` only, `
 - `AwaitingProjection` does not require `Applied` plus a positive target — `false`. The only production caller is the configuration page, which passes a previously accepted identity that already had a target version.
 - `AgentActivationConfigurationVersionMismatchRejection` can be constructed with equal or non-positive versions — `false`. The aggregate emits it only after a canonical positive expected version that differs from current state. Event constructors must not throw, or replay of a stored payload would fail.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **group A** (`src/Hexalith.Agents.Contracts/**` only, `599208d` → working tree), 2026-09-20, second pass. Four layers, none failed. Remaining groups: B Domain+Application+Server+EventStore, C UI+Client, D Tests, E Tooling/docs/gitlinks.
 
@@ -768,7 +768,7 @@ Code review of Story 5.2 **group A** (`src/Hexalith.Agents.Contracts/**` only, `
 - `AgentSetupTruthState` / `AgentSetupFreshness` changed wire encoding from numbers to names — `false`. This is the adopted `Unknown = 0` name encoding: tests pin name writes and still read the numeric legacy form. The converter remarks already document that an older throwing consumer cannot be repaired by a newer producer.
 - `AgentSetupTrustedExtensions` publishes reserved EventStore keys as public constants — `false`. Contracts is the shared packable source for the gateway policy and the aggregate. Public callers asserting those keys are rejected by `AgentsTrustedCommandExtensionPolicy`; hiding the strings would duplicate them.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **group A** (Contracts source and `test/Hexalith.Agents.Contracts.Tests/**`, `599208d` → working tree), 2026-09-20, third pass, story-file diffs only. Four layers, none failed. Remaining groups: B Domain+EventStore+Server, C UI+related gitlinks, D Tests, E Tooling/docs.
 
@@ -796,7 +796,7 @@ Code review of Story 5.2 **group A** (Contracts source and `test/Hexalith.Agents
 - `AgentActivationConfigurationVersionMismatchRejection` lacks a Web round-trip, a `Stale` mapping, and equal/non-positive version guards — `false`. Reproduced: `JsonSerializerDefaults.Web` round-trips the retained versions. The aggregate emits the event only after a canonical positive expected version that differs from state; event constructors must not throw on replay. Public `Stale` mapping is the dispatch/HTTP layer, not this type. Same claim from Blind Hunter and Edge Case Hunter.
 - The four-value V1 `Deconstruct` is unaccompanied by a six-value deconstruct test — `false`. The six-value shape is the compiler-generated primary-constructor deconstruct; dropping `Effect` or `TargetConfigurationVersion` would fail the existing JSON compatibility properties.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **group A** (Contracts source and `test/Hexalith.Agents.Contracts.Tests/**`, `599208d` → working tree), 2026-09-20, fourth pass. Four layers launched; Verification Gap Reviewer returned empty results and is recorded as a failed layer. Remaining groups: B Domain+EventStore+Server, C UI+related gitlinks, D Tests, E Tooling/docs.
 
@@ -825,7 +825,7 @@ Code review of Story 5.2 **group A** (Contracts source and `test/Hexalith.Agents
 - `AgentActivationConfigurationVersionMismatchRejection` lacks remarks, positivity/inequality guards, and a Web round-trip — `false`. The aggregate emits it only after a canonical positive expected version that differs from state; event constructors must not throw on replay. Prior Group A pass reproduced the Web round-trip.
 - `AgentSetupWriteStatus` still uses `Submitted = 0` with no fallback converter — `low`. Duplicate of DW-11. The type is UI-internal and is not HTTP-deserialized; inserting `Unknown = 0` would shift ordinals.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **group B** (Domain + Application/Server + `Hexalith.Agents.EventStore`, `599208d..HEAD`), 2026-09-20. Four layers, none failed. Remaining groups: C UI+Client+related gitlinks, D Tests, E Tooling/docs.
 
@@ -851,7 +851,7 @@ Code review of Story 5.2 **group B** (Domain + Application/Server + `Hexalith.Ag
 
 Acceptance Auditor: no AC violations, spec-intent deviations, missing behavior, or spec/code contradictions found in Group B (full line-by-line trace against every AC/constraint plus `dotnet build -warnaserror` and the two real test suites).
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **group C** (UI + related gitlinks: `src/Hexalith.Agents.UI`, `references/Hexalith.EventStore`, `references/Hexalith.Conversations`, `references/Hexalith.FrontComposer`; `599208d..HEAD`), 2026-09-20. Four layers, none failed. Remaining groups: D Tests, E Tooling/docs.
 
@@ -880,7 +880,7 @@ Code review of Story 5.2 **group C** (UI + related gitlinks: `src/Hexalith.Agent
 
 Acceptance Auditor: one finding (above, resolved and patched); no other AC violations, spec-intent deviations, missing behavior, or spec/code contradictions found.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **group D1** (`test/Hexalith.Agents.Server.Tests/**` only, `599208d` → working tree), 2026-09-21. Four layers, none failed. Remaining groups: D2 UI.Tests, D3 Agents.Tests + Contracts.Tests + readiness tests, E Tooling/docs/gitlinks.
 
@@ -901,7 +901,7 @@ Readiness gate: `python3 tools/check-story-review-readiness.py _bmad-output/init
 - [x] [Review][Defer] Typed `Rejected` is proven only against a substitute; the composed host still registers `DeferredAgentCommandStatusReader` [test/Hexalith.Agents.Server.Tests/EventStoreAgentAdministrationOperationsTests.cs:565] — deferred: pre-existing, carried. `A_domain_rejection_is_reported_as_rejected_rather_than_retryable_unverifiable` injects `_statusReader.WasRejectedAsync → true`. No composition test resolves `IAgentCommandStatusReader`; `AddAgentSetupServices` `TryAddSingleton`s `DeferredAgentCommandStatusReader`, which cannot produce `Rejected`. Owned by DW-7, DW-19, DW-24, and DW-25.
 - [x] [Review][Defer] Never-admitted stale/newer activation is unproven on the HTTP split-provider fabric [test/Hexalith.Agents.Server.Tests/AgentsEventStoreGatewayIntegrationTests.cs:452] — deferred: the stub `BuildDomainApp` always returns `Accepted` + `Applied` at version 8, so a first execution against newer state stays green. Aggregate fence proof already lives in `AgentLifecycleConfigurationVersionTests` (Group D3). A real never-admitted HTTP proof needs the platform-owned domain processor, owned by Story 5.6 / DW-21.
 
-#### Rejected
+###### Rejected
 
 - HTTP test swallows `IdempotencyConflictException` into a bare 409 instead of EventStore `ProblemDetails` — `low`. The test already fails if admission does not conflict; wiring `IdempotencyConflictExceptionHandler` is EventStore host complexity, not an Agents D1 pin.
 - `AddAgentsEventStore` silently keeps the first AppId on a second call with a different id — `false`. `TryAddEnumerable` idempotence for identical composition is what the test claims; Group B already rejected multi-app registration as undemonstrated misuse.
@@ -928,7 +928,7 @@ Readiness gate: `python3 tools/check-story-review-readiness.py _bmad-output/init
 - AC4 aggregate fence, AC6 retained retry attempt, and AC3 8 s UI exhaustion are unproven in D1 — `false` as D1 defects. Aggregate fence is `AgentLifecycleConfigurationVersionTests` (D3). Retry retention and catch-up UX are UI tests (D2).
 - Several `CaptureDispatch` helpers still return hardcoded `"corr-1"`/`"msg-1"` — `low`. Pre-existing orchestrator fixtures; provider-selection tests already bind envelope identities. Not introduced as a D1 behavior bug.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **group D2** (`test/Hexalith.Agents.UI.Tests/**` only, `599208d` → working tree), 2026-09-21. Four layers, none failed. Remaining groups: D3 Agents.Tests + Contracts.Tests + readiness tests, E Tooling/docs/gitlinks.
 
@@ -949,7 +949,7 @@ Readiness gate: `python3 tools/check-story-review-readiness.py _bmad-output/init
 - [x] [Review][Patch] `LegacyGatewayImplementationsFailClosedForRetainedMetadataOverloads` is PascalCase [test/Hexalith.Agents.UI.Tests/AgentsClientSetupGatewayTests.cs:278] — the rest of the UI tests are snake_case. Blind Hunter.
 - [x] [Review][Patch] `An_accepted_write_carries_the_servers_acceptance_and_the_submitted_stage` still says submitted [test/Hexalith.Agents.UI.Tests/AgentsClientSetupGatewayTests.cs:102] — the body now asserts `AuthoritativePending`. Blind Hunter.
 
-#### Rejected
+###### Rejected
 
 - `DidNotReceive().GetSetupAsync(Arg.Any<int>(), …)` does not match `int?`, so no-op and unverifiable tests still pass if catch-up runs — `false`. Empirically `Arg.Any<int>()` matches `GetSetupAsync(3)`/`GetSetupAsync(4)` and fails `DidNotReceive`; only a null-version read slips through, and production catch-up always passes the receipt `int`. Same claim from Blind Hunter, Edge Case Hunter, and Acceptance Auditor.
 - `An_unresolved_attempt_disables_every_mutable_configuration_control` never asserts Activate/Disable/Save/Retry — `false`. Sibling tests (`Unable_to_verify_…`, `A_gateway_that_throws_…`) already pin those controls; this test owns the four draft fields.
@@ -965,7 +965,7 @@ Readiness gate: `python3 tools/check-story-review-readiness.py _bmad-output/init
 - `Activation_is_disabled_when_the_displayed_configuration_version_is_not_positive` only uses version `0`, not negative — `false`. Production uses `configurationVersion <= 0`; zero is already in that branch. Edge Case Hunter.
 - That same test never asserts a click does not call `ActivateAsync` — `false`. The user-facing contract is the disabled attribute; a click on a disabled Fluent button is not the everyday path.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **group D3** (`test/Hexalith.Agents.Tests/**`, `tests/tooling/story_review_readiness/**`, and `tools/check-story-review-readiness.py`; `599208d` → working tree), 2026-09-21. Four layers, none failed. Remaining group: E Tooling/docs/gitlinks. Contracts.Tests was already reviewed with group A.
 
@@ -980,7 +980,7 @@ Readiness gate: `python3 tools/check-story-review-readiness.py _bmad-output/init
 - [x] [Review][Patch] Unmanaged-count failures still say they were found in Dev Agent Record [tools/check-story-review-readiness.py:834] — `unmanaged_count_claims` now scans every line except the generated block and File List, but `execute_gate` still raises `Unmanaged numeric test-count claims found in Dev Agent Record`. `test_unmanaged_claim_fails_before_build_and_preserves_story` only matches `Unmanaged numeric`. Blind Hunter, Verification Gap, and Acceptance Auditor.
 - [x] [Review][Patch] A git error on the forward ancestry probe is reported as a non-ancestor baseline [tools/check-story-review-readiness.py:776] — `if ancestry.returncode != 0` maps 128 to "not an ancestor of HEAD", while the reverse probe maps any code other than 0/1 to "Unable to verify". Blind Hunter and Edge Case Hunter.
 
-#### Rejected
+###### Rejected
 
 - Envelope / `SelectEnvelope` / `ActivateEnvelope` stamp magic defaults (`1` / `5` / `1`) and several `ActivateAgent` call sites omit N — `low`. Current fixtures match those defaults (`StateWith` is version 1; `StateWithSelectedProvider` is version 5), so a composition drift fails loudly. Dedicated fence tests already pass `state.ConfigurationVersion`. Updating every omitted call site is churn without a demonstrated fence hole. Same claim from Blind Hunter and Acceptance Auditor (the AC4 production framing is false: those envelopes still send an exact match).
 - `WithCurrentActivationVersion` overwrites retained N on every `ProcessAndApplyAsync` path, so E2E cannot represent a stale fence — `false` as an AC4 production defect. The helper is test-only; `Handle` mismatch tests retain N. `ProcessAsync` is reflection dispatch already exercised by happy-path `ProcessAndApplyAsync`; the aggregate decision under review is `Handle`. Acceptance Auditor and Blind Hunter.
@@ -999,7 +999,7 @@ Readiness gate: `python3 tools/check-story-review-readiness.py _bmad-output/init
 - Quoted `baseline_commit` followed by another token silently drops the rest — `low`. Malformed frontmatter is not everyday; the fix adds a trailing-token guard. Edge Case Hunter.
 - `FakeRunner` answers every `git rev-parse` with the same SHA — `low`. `test_committed_baseline_changes_join_the_working_tree_change_set` already requires the resolved full SHA on the two-dot `git diff` range, so skipping resolve still fails. Blind Hunter.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **core domain/contracts/EventStore chunk** (`src/Hexalith.Agents/**`,
 `src/Hexalith.Agents.Contracts/**`, `src/Hexalith.Agents.EventStore/**`, and direct domain/contract tests;
@@ -1016,7 +1016,7 @@ Readiness gate: `python3 tools/check-story-review-readiness.py _bmad-output/init
 - [x] [Review][Patch] `AddAgentsEventStore` accepts a whitespace-padded app id that can never match the canonical Dapr caller claim [src/Hexalith.Agents.EventStore/AgentsEventStoreServiceCollectionExtensions.cs:20]
 - [x] [Review][Patch] Re-registering `AddAgentsEventStore` with a different app id silently keeps the first trusted policy instead of rejecting conflicting gateway configuration [src/Hexalith.Agents.EventStore/AgentsEventStoreServiceCollectionExtensions.cs:30]
 
-#### Rejected
+###### Rejected
 
 - `AgentSetupWriteStatus.Submitted = 0` makes a default status look successful — `false`. This is a pre-existing in-process UI result enum, not part of the Story 5.2 serialized transport graph; production keeps pending state nullable and creates every result explicitly.
 - `AgentSetupWriteResult` permits inconsistent status/acceptance combinations — `false`. The record explicitly assigns verification to the gateway, and every production gateway path either supplies verified effect/version evidence or returns `UnableToVerify`; no current caller constructs the claimed inconsistent state.
@@ -1032,7 +1032,7 @@ Readiness gate: `python3 tools/check-story-review-readiness.py _bmad-output/init
 - The edge-case report independently claims inconsistent `AgentSetupWriteResult` combinations can reach the UI — `false`. Production reaches this record only through the validating gateway or retained verified acceptance, so the reported bad outcome is not reachable.
 - Configuration version overflows after `Int32.MaxValue` mutations — `low`. The arithmetic can eventually fail, but reaching more than two billion changes to one Agent is not an everyday path, and defining a new version-exhaustion domain policy is disproportionate to this story.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **group E1** (build/CI/release configuration and submodule gitlinks:
 `.github/**`, `.releaserc.json`, `Directory.Build.props`, `Directory.Packages.props`,
@@ -1064,7 +1064,7 @@ Readiness gate: `python3 tools/check-story-review-readiness.py _bmad-output/init
 - [x] [Review][Defer] The new commit, release, and test toolchain has no contributor documentation [README.md:1] -- deferred: this change enforces Conventional Commits on pull-request titles and on pushes to `main`, adds a Node toolchain and semantic-release, gates publication behind a repository variable, and switches the test runner, while `README.md` and `AGENTS.md` mention none of it and no `CONTRIBUTING.md` exists. Part of the fix edits agent-context files. Blind Hunter.
 - [x] [Review][Defer] The `references/Hexalith.EventStore` gitlink is twenty commits past the `v3.106.0` tag the package floor and the story record as matching [references/Hexalith.EventStore] -- deferred: `git describe --tags` on the gitlink returns `v3.106.0-20-g4bc61d9a`. Debug source mode therefore compiles unreleased EventStore code while Release consumes the published `3.106.0`, so a green source-mode lane does not prove the package-mode lane. Moving the gitlink changes the File List and invalidates the chunk evidence already recorded for this story, so it needs its own run. Edge Case Hunter.
 
-#### Rejected
+###### Rejected
 
 - `eng/verify-story-5.3.ps1` was edited here but left on the VSTest `--filter` pattern this story replaced -- `low`. The filter is now routed through Microsoft.Testing.Platform, but that is not fail-open: a non-matching filter exits with the zero-tests-ran code, as Acceptance Auditor verified. Converting Story 5.3's loops to the direct-assembly pattern rewrites another story's verifier, and no workflow runs that script.
 - Deleting the local `PackageVersion` block silently majors the test stack -- `low`. The shared catalog does carry newer xUnit, test-SDK, NSubstitute, and bunit rows than the removed local ones, but that is the intended consequence of delegating to the single package authority, the whole suite is green on those versions, and the fix is documentation churn in the spec under review.
@@ -1079,13 +1079,13 @@ Readiness gate: `python3 tools/check-story-review-readiness.py _bmad-output/init
 - A Dependabot nuget pull request would be rejected by the consumer package-authority validator -- `maybe-false`. The validator does reject any consumer `PackageVersion` declaration, but Dependabot updates existing rows rather than adding them, and this change leaves none, so no such pull request is raised. A Dependabot run against this configuration would settle it. The useful half -- that the nuget entry is now inert while submodules are uncovered -- is filed as a patch above.
 - The new floor constants carry no explanatory comment, and the shared test props still reference the VSTest SDK and adapter after the runner switch -- `low`. Both are comment or dependency-hygiene churn; removing the adapter packages is not a demonstrated defect and would change how the projects run outside the new runner.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **product chunk 1** (EventStore integration, Agents contracts, and the domain aggregate; 39 files, +842 / −104, baseline `599208dd` → working tree), 2026-09-22. Four layers, none failed. Remaining chunks: server API and orchestration, UI, tests, EventStore pin and story verifier, planning artifacts, and build/CI/release (group E1 findings above are still open).
 
 ✅ Clean review — all layers passed for this chunk. No decision-needed, patch, or defer items.
 
-#### Rejected
+###### Rejected
 
 - `AgentSetupWriteStatus` uses `Submitted = 0` and has no `Unknown` sentinel — `low`. The public HTTP status is `AgentOperationStatus`, which already degrades to `Unknown = 0`. This enum is set by factories and the UI gateway, not default-initialized on a user path, and inserting `Unknown = 0` would renumber a status callers already treat as accepted.
 - `AgentSetupWriteResult.Submitted` treats an unknown effect or missing version as accepted progress — `false`. The only caller, `AgentsClientSetupGateway.WriteAsync`, maps `Effect == Unknown` or a non-positive target version to `UnableToVerify` before `Submitted`. The server success path builds `AgentCommandAcceptance` only after `TryParseSetupResult` requires `Applied` or `AlreadyApplied` and a positive version.
@@ -1100,7 +1100,7 @@ Code review of Story 5.2 **product chunk 1** (EventStore integration, Agents con
 - `AddAgentsEventStore` keeps the first app id when called again with a different one — `low`. `TryAddEnumerable` is idempotent for one documented Agents app. A second app id is undemonstrated host misuse, and a multi-app registry would add state this story does not have. Group B already rejected it.
 - `AgentSetupDomainResult.Applied` could carry only rejection events — `false`. Rejections go through `DomainResult.Rejection`. `Applied` is only constructed with setup events, and `Validate` already requires a positive version and at least one event.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **EventStore integration chunk** (`src/Hexalith.Agents.EventStore/` and `references/` gitlinks; 15 files, +251 / −6, baseline `599208dd` → working tree), 2026-09-22. Four layers, none failed. Readiness gate passed earlier (5 projects, 3043/3043, File List 193/193) and is only a floor. Remaining chunks: server orchestration, aggregate and contracts, UI, tests, packaging/tooling/docs.
 
@@ -1114,7 +1114,7 @@ Code review of Story 5.2 **EventStore integration chunk** (`src/Hexalith.Agents.
 - [x] [Review][Patch] The domain host's ban on gateway registration is only a source-text scan [src/Hexalith.Agents.EventStore/AgentsEventStoreServiceCollectionExtensions.cs:20]
 - [x] [Review][Defer] Five submodule pins besides EventStore are not shown to be required by this integration [references/Hexalith.Builds] — deferred: maybe-false, medium if true. Settle by rebuilding `Hexalith.Agents.EventStore` against the previous Builds, Commons, Conversations, FrontComposer, and PolymorphicSerializations pins.
 
-#### Rejected
+###### Rejected
 
 - Accepted activation verdicts are omitted, so a valid activation and a blocked one share a replay — `false`. `ActivationSemanticExtensionKeys` returns only the administrator flag and the expected version. The frozen 2026-09-16 decision and the acceptance criterion require a verdict-only retry to replay.
 - `CreateAgent.TenantId` can disagree with the envelope tenant and still be stored — `false` at the adapter. `CreateIntent` only builds the idempotency digest. The event tenant is written by `AgentAggregate.Handle` from the executed payload, which this method does not select.
@@ -1123,7 +1123,7 @@ Code review of Story 5.2 **EventStore integration chunk** (`src/Hexalith.Agents.
 - `AddAgentsEventStore` accepts a padded app id that matches no Dapr caller — `low`. A padded id fails closed. Trimming it is an extra guard, and everyday composition passes a single unpadded app id. An earlier round left the same item open; this pass does not promote it.
 - A second `AddAgentsEventStore` call with a different app id keeps the first policy — `low`. No owned host registers two app ids. Rejecting the second call would add a branch for undemonstrated misuse. The earlier product-chunk review already rejected this.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **server orchestration chunk** (`src/Hexalith.Agents.Server/**` only; 46 files, +992 / −404, baseline `599208dd` → working tree), 2026-09-23. Four layers, none failed. The readiness gate passed (5 projects, 3208/3208, File List 200/200); that is only a floor. Remaining chunks: aggregate and contracts, UI and UI tests, Server/Agents/Contracts tests, packaging/tooling/docs, and planning artifacts.
 
@@ -1132,7 +1132,7 @@ Code review of Story 5.2 **server orchestration chunk** (`src/Hexalith.Agents.Se
 - [x] [Review][Patch] No test shows that a non-canonical correlation id is dropped on a denied setup read or on an out-of-scope command (filed pre-verified by the verification-gap layer). Reverting either site to the raw `options?.CorrelationId` leaves the suite green. Pass `CorrelationId: "not-a-ulid"` and assert `CorrelationId` is null in `An_unauthorized_read_reveals_nothing_about_the_agent` and `Out_of_scope_administration_commands_stay_fail_closed` [test/Hexalith.Agents.Server.Tests/EventStoreAgentAdministrationOperationsTests.cs:428]
 - [x] [Review][Defer] The `Rejected` branch in `WriteAsync` cannot be reached, because every composition registers only `DeferredAgentCommandStatusReader`. A domain-rejected setup command, such as a stale or blocked activation, therefore returns a retryable `UnableToVerify` [src/Hexalith.Agents.Server/Composition/AgentSetupServiceCollectionExtensions.cs:52] — deferred: pre-existing and already tracked by DW-7, DW-12, DW-19, DW-24, and DW-25. Blind Hunter, Edge Case Hunter, and Verification Gap.
 
-#### Rejected
+###### Rejected
 
 - `AlreadyApplied` is reported as `ProjectionConfirmed` with no projection read — rejected: the fix edits the spec. The frozen matrix no-op row requires stopping without polling. The Group 1 review rejected the same claim.
 - A stale activation with no `Idempotency-Key` is dispatched with a freshly minted key that can never replay — `low`. The aggregate's N fence still prevents activation. The endless `UnableToVerify` retry is the DW-7 outcome and becomes `Rejected` once the live reader is bound. A no-dispatch short-circuit would add a branch, and only for API callers that omit the key; the UI always retains one.
@@ -1151,7 +1151,7 @@ Code review of Story 5.2 **server orchestration chunk** (`src/Hexalith.Agents.Se
 - Cancellation during the status read throws instead of returning `UnableToVerify` — `false`. The caller requested that cancellation, and the dispatch path propagates caller cancellation the same way.
 - `ExecuteAsync` enforces the exact-version projection rule only through its single caller — `low`. The only caller enforces it today. The method does not receive the projection, so adding a guard means restructuring it for a hypothetical caller.
 
-### Review Findings
+###### Review Findings
 
 Code review of Story 5.2 **aggregate and contracts chunk** (`src/Hexalith.Agents/**` and `src/Hexalith.Agents.Contracts/**` only; 31 files, +679 / −153, baseline `599208dd` → HEAD `db88b0f`), 2026-09-23. Four layers, none failed; the Verification Gap layer found no gaps and the Acceptance Auditor found no spec violations. The readiness gate passed (5 projects, 3211/3211, File List 200/200); that is only a floor. Remaining chunks: UI and UI tests, Server/Agents/Contracts tests, packaging/tooling/docs, and planning artifacts.
 
@@ -1162,7 +1162,7 @@ Code review of Story 5.2 **aggregate and contracts chunk** (`src/Hexalith.Agents
 - [x] [Review][Defer] `AgentActivationConfigurationVersionMismatchRejection` is not mapped to `Stale` or `Conflict`, so a stale activation reaches the administrator as retryable `UnableToVerify` [src/Hexalith.Agents/Agent/AgentAggregate.cs:1227] — deferred: pre-existing and carried on DW-7, DW-12, and DW-25. It becomes reachable only when the live command-status reader is bound
 - [x] [Review][Defer] Agent setup-event enums (`ContentSafetyFailureHandling`, `CostControlPosture`, `ApproverPolicySourceKind`, and siblings) still declare the throwing `JsonStringEnumConverter` [src/Hexalith.Agents.Contracts/Serialization/UnknownFallbackEnumConverterFactory.cs:1099] — deferred: pre-existing and carried on DW-23
 
-#### Rejected
+###### Rejected
 
 - `AgentSetupWriteResult.Failed` accepts `Submitted`, `AlreadyApplied`, or `AwaitingProjection` — `false`. Every caller passes `Unavailable`, `UnableToVerify`, or `ToWriteStatus`, and `ToWriteStatus` never returns a success-like status (`AgentsClientSetupGateway.cs:139-147`).
 - `Submitted` and `AwaitingProjection` do not check that the acceptance carries a known effect and a positive target — `false`. `AgentsClientSetupGateway.WriteAsync` maps an unknown effect or a non-positive target to `UnableToVerify` before it calls `Submitted`, and `AwaitingProjection` has no production caller. Earlier rounds rejected the same claim.
@@ -1179,7 +1179,7 @@ Code review of Story 5.2 **aggregate and contracts chunk** (`src/Hexalith.Agents
 - `ConfigurationVersion + 1` overflows at `int.MaxValue` — `low`. Two billion setup writes on one Agent cannot happen in practice. `Validate` fails loudly on a non-positive version, and a guard would add a branch.
 - Already-active activation and already-disabled disable changed from a rejection to `AlreadyApplied` — `false` as a defect. This is what the matrix no-op row specifies, and earlier triage accepted it.
 
-## Implementation Notes
+##### Implementation Notes
 
 - Added the canonical `## Dev Agent Record` and nested `### File List` this story was missing, so the
   fail-closed readiness gate can run at all.
@@ -1320,7 +1320,7 @@ submodule history is preserved. Reapply the round-5 KEEP behavior selectively. D
 - Hardened the readiness gate's baseline diagnostics and regression coverage for failed Git diffs, forward-ancestry
   probe errors, single-total green/pass claims, and whole-story unmanaged-count error wording.
 
-## Spec Change Log
+##### Spec Change Log
 
 - 2026-09-14: Added the mandatory Dev Agent Record and File List, and taught the readiness gate to include
   changes committed since `baseline_commit`. Intent and acceptance criteria are unchanged.
@@ -1362,7 +1362,7 @@ submodule history is preserved. Reapply the round-5 KEEP behavior selectively. D
 - 2026-09-21: Applied all six Group D3 review patches in the domain and readiness-tooling slices. Intent and
   acceptance criteria are unchanged.
 
-## Review Triage Log
+##### Review Triage Log
 
 | Reviewer | Finding | Verdict | Route | Evidence |
 | --- | --- | --- | --- | --- |
@@ -1782,7 +1782,7 @@ submodule history is preserved. Reapply the round-5 KEEP behavior selectively. D
 | edge-case-hunter-r18-claim | A payload-less rejection reaches only the deferred command-status reader. | false | reject | carried: the fallback is intentionally fail-closed and disclosed pending the tenant-scoped Story 5.6 reader; it returns unknown rather than inventing a terminal rejection. |
 | edge-case-hunter-r18 | A returned `Rejected` setup status remains retryable in the UI. | medium | defer | carried: the branch remains coupled to the deferred live status reader and is owned by DW-12. |
 
-## Design Notes
+##### Design Notes
 
 `DomainResult.ResultPayload` already crosses EventStore only for completed success/no-op results and participates in idempotency replay. Carry only effect and resulting version; the gateway response owns message/correlation identity.
 
@@ -1800,7 +1800,7 @@ the internal extension, writes the positive invariant-decimal value itself, and 
 can therefore replay with N even after its activation event projects N+1; a command not already admitted reaches
 the aggregate and is rejected when current state differs from N.
 
-## Verification
+##### Verification
 
 **Commands:**
 - `pwsh ./eng/verify-story-5.2.ps1` -- expected: every named Story 5.2 gate passes, including the EventStore
@@ -1811,10 +1811,10 @@ the aggregate and is rejected when current state differs from N.
 - `python3 -m unittest discover -s tests/tooling/story_review_readiness -p '*_test.py'` -- expected: readiness-gate regressions pass.
 - `git diff --check` in each owning repository -- expected: no whitespace errors.
 
-## Dev Agent Record
+##### Dev Agent Record
 
 <!-- dev-agent-test-evidence:start -->
-### Latest Release Test Evidence
+###### Latest Release Test Evidence
 
 Run (UTC): 2026-09-22T22:39:00Z
 
@@ -1829,9 +1829,9 @@ Run (UTC): 2026-09-22T22:39:00Z
 
 Result: PASS
 <!-- dev-agent-test-evidence:end -->
-### File List
+###### File List
 
-#### Follow-up -2 paths
+###### Follow-up -2 paths
 
 These paths contain follow-up -2 work. Some also contain later Story 5.1, CI/release, or follow-up -3 changes; the baseline gate compares whole paths, not individual changes within a path.
 
@@ -1980,7 +1980,7 @@ These paths contain follow-up -2 work. Some also contain later Story 5.1, CI/rel
 - `tests/tooling/story_review_readiness/story_review_readiness_test.py`
 - `tools/check-story-review-readiness.py`
 
-#### Other paths required by the baseline, outside follow-up -2
+###### Other paths required by the baseline, outside follow-up -2
 
 These paths entered the baseline diff through other Story 5.1, CI/release, follow-up -3, tooling, documentation, or submodule-pointer changes. They are included only for the gate's path reconciliation and are not claimed as follow-up -2 work.
 
@@ -2042,7 +2042,7 @@ These paths entered the baseline diff through other Story 5.1, CI/release, follo
 - `tests/tooling/verify_nuget_publication_test.py`
 
 
-## Current audit policy reconciliation (2026-10-24)
+##### Current audit policy reconciliation (2026-10-24)
 
 The historical advisory exceptions in this completed specification do not describe
 current verification policy. `../../../../implementation-artifacts/spec-five-deferred-build-verification-items.md`
@@ -2059,7 +2059,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-configure-he
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 **Problem:** The historical Story 5.2 delivered live administration and setup projection, but lifecycle events do not advance `ConfigurationVersion`, so read-your-writes polling can confirm pre-transition lifecycle truth.
 
@@ -2069,7 +2069,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-configure-he
 
 </frozen-after-approval>
 
-## Implementation Notes
+##### Implementation Notes
 
 - Preserved the one-argument lifecycle-event constructors and added an init-only `ConfigurationVersion`; zero is the legacy sentinel and never causes a synthetic replay increment.
 - Updated aggregate emission, state replay, setup projection evidence, UI N+1 catch-up, and interaction-snapshot passthrough evidence. Added the named `AgentLifecycleConfigurationVersionTests` focused suite.
@@ -2077,7 +2077,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-configure-he
 - Verification passed: warning-as-error solution build, 100 directly affected tests, and the complete `eng/verify-story-5.2.ps1` gate including all five owning regression projects.
 - Treated this scoped remediation as non-epic work for sprint synchronization: the canonical 5.2 tracker remains `in-progress`, and the full Party/correlation gaps stay deferred.
 
-## Review Triage Log
+##### Review Triage Log
 
 Blind Hunter floor: `(41,324-byte diff + 6,716 untracked bytes) / 1,000 = 48.04 kB`; `N = min(floor(sqrt(48.04) + 1), 10) = 7`. Thirteen findings were triaged:
 
@@ -2101,13 +2101,13 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-enforce-comp
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 **Problem:** Agent configure, response-mode, and lifecycle mutations still hit deferred/unavailable seams, so administrators cannot change durable Agent state through authorized live EventStore commands and see the same current projected truth on API/client and FrontComposer.
 
 **Approach:** Bind the existing public administration surface to a live DomainService/EventStore command-query-projection path for configure, response-mode, and lifecycle; publish one authoritative setup read model with version/freshness; and prove replay, conflict, authorization, and no-disclosure with persisted end-state evidence. Do not claim callability or activation readiness.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Treat `_bmad-output/initiative-agents/archive-v6/epics.md` Story 5.2 as executable authority. Authorize tenant Agent-administration before mutation or lookup-dependent disclosure. Keep aggregate handlers pure; impure work stays in application adapters. Preserve submitted → authoritative-pending → projection-confirmed truth. Keep lifecycle `active` distinct from callability. Reuse Parties/Tenants EventStore Client/projection patterns and existing Agents contracts/orchestrator trusted-extension style. Return structured accepted identities only — no stream, aggregate, workflow, or Provider SDK leakage.
 
@@ -2115,7 +2115,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-enforce-comp
 
 **Never:** Do not implement archived launch-readiness Story 5.2 outcomes, nor Stories 5.3–5.7 Provider/Party/readiness/host/activation work. Do not treat lifecycle active, optimistic UI, or partial configuration as callable. Do not disclose another tenant's existence, instructions, counts, diagnostics, or audit summaries. Do not leave deferred dispatcher/gateway as the production administration path for in-scope commands/queries.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
@@ -2126,7 +2126,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-enforce-comp
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - `_bmad-output/initiative-agents/archive-v6/epics.md:1213-1260` -- authoritative Story 5.2 scope, ACs, evidence manifest, dependency on 5.1.
 - `src/Hexalith.Agents.Contracts/Agent/Commands/{UpdateAgentConfiguration,ConfigureAgentResponseMode,ActivateAgent,DisableAgent,CreateAgent}.cs` -- public write payloads already defined.
@@ -2144,7 +2144,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-enforce-comp
 - Reuse (read-only examples): `references/Hexalith.Parties/.../PartyDetailSdkProjectionHandler.cs`, `HttpPartiesCommandClient`, `references/Hexalith.Tenants/.../TenantQueryHandlerBase.cs`, `references/Hexalith.EventStore/.../EventStoreDomainServiceExtensions.cs`.
 - Tests to extend/add: `test/Hexalith.Agents.Tests/AgentStateReplayTests.cs`; new EventStore integration + setup-query + auth/disclosure + UI truth-flow tests; `eng/verify-story.ps1` currently 5.1-only — add `eng/verify-story-5.2.ps1` (or extend parametric verifier) per evidence manifest.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 **Execution:**
 - [x] `src/Hexalith.Agents.Server/Ports/` + `Program.cs` -- bind live `IAgentCommandDispatcher` to EventStore DomainService/gateway submit; keep fail-closed only for out-of-scope seams -- replace deferred throw for in-scope administration.
@@ -2160,16 +2160,16 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-2-enforce-comp
 - Given duplicate commands, stale expected revisions, invalid fields, or replayed projection deliveries, when focused tests execute, then duplicates are idempotent, failures are typed, prior state is preserved, and the persisted read-model end state remains deterministic with no partial or optimistic success accepted as evidence.
 - Given an unauthorized caller or a caller from another tenant, when configuration commands or queries execute, then authorization denies before mutation or lookup-dependent disclosure, produces no Provider/Party/Conversation/secret side effect, and reveals no target-tenant existence or sensitive instructions.
 
-## Spec Change Log
+##### Spec Change Log
 
 - 2026-08-05: Human selected current canonical Story 5.2. Replaced the archived launch-readiness collision with the bounded configure-through-EventStore intent.
 - 2026-08-09: Re-planned after clean-tree unblock; drained live-binding investigation into Code Map/Tasks (deferred dispatcher, empty projections, unavailable client/UI gateway, missing verify-story-5.2).
 
-## Design Notes
+##### Design Notes
 
 Filename slug still reflects the archived title; numeric Story 5.2 in `epics.md` is authority. Story 5.1 is `awaiting-operator` for EXT-HOST-1 register updates — treat package/host baseline as already landed unless verify proves otherwise. Mirror Parties projection freshness (`IReadModelFreshness`) rather than inventing Agents-only metadata. Keep `IAgentConfigurationSnapshotReader` consistent with the new setup read model only as needed for non-contradiction; call-path callability remains later stories.
 
-## Verification
+##### Verification
 
 **Commands:**
 - `pwsh ./eng/verify-story-5.2.ps1` -- expected: exit 0; focused Story 5.2 tests pass including negative auth/disclosure and persisted read-model assertions.
@@ -2178,7 +2178,7 @@ Filename slug still reflects the archived title; numeric Story 5.2 in `epics.md`
 **Manual checks (if no CLI):**
 - After an authorized configure command, API/client and `/agents/configuration` show identical projection-confirmed state; lifecycle Success is not shown as callable.
 
-## Suggested Review Order
+##### Suggested Review Order
 
 **Live command path**
 

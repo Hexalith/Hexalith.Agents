@@ -717,7 +717,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-3-fix-review-r
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 **Problem:** Story 5.3 cannot enter adversarial review because its completed specification lacks the mandatory Dev Agent Record and nested File List required by the fail-closed readiness gate.
 
@@ -727,7 +727,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-3-fix-review-r
 
 </frozen-after-approval>
 
-## Implementation Notes
+##### Implementation Notes
 
 - Added the canonical `## Dev Agent Record` and nested `### File List` to Story 5.3.
 - Kept test counts out of hand-authored prose so the readiness command remains the sole owner of managed Release-test evidence.
@@ -735,7 +735,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-3-fix-review-r
 - 2026-10-10 continuation: Story 5.3 already contains the record and File List, and the worktree was clean. Commit `2e3fd00ccc07f88e00824e5dfbca059e452af6a0` deliberately removed `tools/check-story-review-readiness.py`, its tests, and the code-review override on 2026-09-23 because Git and CI already covered the checks. The approved intent still requires running that retired command, so implementation stopped for replanning.
 - 2026-10-10 resolution: The human chose to close this repair as superseded. No gate was restored and no fresh gate evidence was generated.
 
-## Code Map
+##### Code Map
 
 - `_bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md` already has `## Dev Agent Record`, a managed Release-test evidence block dated 2026-09-08, and `### File List` naming both repair artifacts.
 - `tools/check-story-review-readiness.py` was deleted in commit `2e3fd00ccc07f88e00824e5dfbca059e452af6a0`; the same commit removed the code-review override and gate tests.
@@ -747,13 +747,13 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provi
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
-## Intent
+##### Intent
 
 **Problem:** Provider catalog create, update, enable, disable, and inspection still hit deferred or unavailable seams, and catalog records have no versioned pricing. Administrators cannot persist safe capability and pricing truth through EventStore or see the same current projection on the API, client, and Provider catalog UI.
 
 **Approach:** Bind the existing `ProviderCatalog` aggregate and public catalog surface to a live DomainService/EventStore command-query-projection path; add administrator-supplied versioned pricing units and currency; publish one authoritative catalog read model with CapabilityVersion, projection version, and freshness; and prove replay, eligibility, authorization, and secret non-disclosure with persisted end-state evidence. Do not invoke a Provider or claim adapter availability.
 
-## Boundaries & Constraints
+##### Boundaries & Constraints
 
 **Always:** Treat `_bmad-output/initiative-agents/archive-v6/epics.md` Story 5.3 as executable authority. Authorize provider-catalog administration (`actor:agentsProviderAdmin`, trusted-extension style from Story 5.2) before mutation or lookup-dependent disclosure. Keep aggregate handlers pure; impure work stays in application adapters. Persist only through Hexalith.EventStore (`IReadModelStore` + freshness). Reuse `EventStoreAgentCommandDispatcher`, the Agent-setup projection/query/truth-flow, and existing `IProviderCatalogOperations` / `MapProviderCatalog` routes. CapabilityVersion stays monotonic and non-reusable (1 on create, +1 on metadata or pricing updates, unchanged by enable/disable). Disabled, unconfigured, unpriced, invalid-limit, regressed, or unknown entries are not eligible for a new active selection. Public types expose secret reference and configured/not-configured state only. UI uses FrontComposer and Fluent UI V5; writes follow submitted → authoritative-pending → projection-confirmed; Success is never inferred callability.
 
@@ -761,7 +761,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provi
 
 **Never:** Do not implement `IAgentGenerationProvider`, prepared-attempt execution, or Provider SDK types. Do not mark EXT-PROVIDER-1 Committed or Available, and do not claim production enablement. Do not bind live Agent provider-selection writes, Party or approver readiness, launch-readiness, host topology, or activation (Stories 5.4–5.7). Do not treat host configuration, lifecycle active, or optimistic UI as catalog truth or callability. Do not disclose another tenant's existence, catalog rows, counts, diagnostics, secret values, or configuration references in browser or accessible output. Do not leave Deferred or Unavailable as the production catalog path when EventStore is configured.
 
-## I/O & Edge-Case Matrix
+##### I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
@@ -772,7 +772,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provi
 
 </frozen-after-approval>
 
-## Code Map
+##### Code Map
 
 - `_bmad-output/initiative-agents/archive-v6/epics.md:1262-1309` -- authoritative Story 5.3 ACs and evidence manifest. EXT-PROVIDER-1 Uncommitted does not authorize inventing an adapter.
 - `src/Hexalith.Agents/ProviderCatalog/{ProviderCatalogAggregate,ProviderCatalogState,ProviderModelEntryState,ProviderCatalogInspection}.cs` -- pure handlers and replay; `[EventStoreDomain("provider-catalog")]`; `actor:agentsProviderAdmin`; CapabilityVersion already 1 then +1; add pricing; tighten `IsSelectableForNewActiveUse` beyond enabled-only (`ProviderCatalogInspection.cs:97`).
@@ -788,7 +788,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provi
 - Read-only reuse: `references/Hexalith.Parties/.../PartyDetailSdkProjectionHandler.cs`; `references/Hexalith.EventStore/.../IReadModelStore.cs`; `IReadModelFreshness.cs`.
 - Tests to extend or add: existing `ProviderCatalog*Tests`; clone `EventStoreAgentAdministrationOperationsTests`, `AgentSetupProjectionTests`, `AgentSetupQueryHandlerTests`, `AgentSetupCompositionTests`; add EventStore integration, query, authorization, version-regression, and secret-leak suites; `eng/verify-story-5.3.ps1` cloned from `eng/verify-story-5.2.ps1`.
 
-## Tasks & Acceptance
+##### Tasks & Acceptance
 
 **Execution:**
 - [x] `src/Hexalith.Agents/` + `src/Hexalith.Agents.Contracts/ProviderCatalog/` -- add versioned pricing units and currency to commands, events, state, and views; reject invalid or missing pricing and CapabilityVersion regression; eligibility includes configured, text-generation, limits, and pricing; add projection version and freshness on catalog reads.
@@ -803,15 +803,15 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provi
 - Given duplicate, stale, invalid-pricing, invalid-limit, or regressed-version input, when focused tests run, then duplicates are idempotent, failures are typed, and the persisted read model is unchanged except for exact duplicates.
 - Given unauthorized, cross-tenant, or poison-secret input, when commands, queries, selection reads, logs, or UI markup are inspected, then the operation fails before mutation or secret resolution and no secret value or other-tenant existence is present.
 
-## Spec Change Log
+##### Spec Change Log
 
 - 2026-09-10: Product ruled that Story 5.3 executed no `EXT-PROVIDER-1` seam. Substituted or deferred generation-provider ports did not constitute execution of a live external Provider adapter; Branch B is recorded in the external dependency register without changing the dependency's `Uncommitted` status.
 
-## Design Notes
+##### Design Notes
 
 Sprint-status slug `5-3-bind-eventstore-operations-and-setup-read-models` is archived Agent-setup numbering; numeric Story 5.3 in `epics.md` is authority. EXT-PROVIDER-1 stays Uncommitted: this story publishes catalog truth only and must not invent or invoke the generation adapter. Pricing is administrator-supplied catalog truth, not a Provider SDK quote. Mirror Agent-setup freshness (`IReadModelFreshness`) rather than inventing catalog-only metadata.
 
-## Verification
+##### Verification
 
 **Commands:**
 - `pwsh ./eng/verify-story-5.3.ps1` -- expected: exit 0; focused catalog suites plus composition DI prove the live seams.
@@ -819,7 +819,7 @@ Sprint-status slug `5-3-bind-eventstore-operations-and-setup-read-models` is arc
 **Manual checks (if no CLI):**
 - After an authorized catalog create, API, client, and `/agents/providers` show identical projection-confirmed safe state; the secret reference is absent from the grid; Success is not shown as callable.
 
-## Suggested Review Order
+##### Suggested Review Order
 
 **Live command path**
 
@@ -881,10 +881,10 @@ Sprint-status slug `5-3-bind-eventstore-operations-and-setup-read-models` is arc
 - Story verifier gates focused suites, owning projects, and live-seam anchors.
   [`verify-story-5.3.ps1:33`](../../../../../eng/verify-story-5.3.ps1#L33)
 
-## Dev Agent Record
+##### Dev Agent Record
 
 <!-- dev-agent-test-evidence:start -->
-### Latest Release Test Evidence
+###### Latest Release Test Evidence
 
 Run (UTC): 2026-09-08T15:32:15Z
 
@@ -900,7 +900,7 @@ Run (UTC): 2026-09-08T15:32:15Z
 Result: PASS
 <!-- dev-agent-test-evidence:end -->
 
-### File List
+###### File List
 
 - `_bmad-output/initiative-agents/archive-v6/spec-5-3-fix-review-readiness-gate.md`
 - `_bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md`
