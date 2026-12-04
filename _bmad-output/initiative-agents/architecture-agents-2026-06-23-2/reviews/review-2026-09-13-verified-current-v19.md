@@ -40,7 +40,7 @@ The required deterministic check passed:
 
 ```text
 uv run .agents/skills/bmad-architecture/scripts/lint_spine.py \
-  --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+  --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 
 ok: true
 total_findings: 0

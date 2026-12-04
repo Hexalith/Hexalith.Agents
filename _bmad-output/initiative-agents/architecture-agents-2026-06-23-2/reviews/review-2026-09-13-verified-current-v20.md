@@ -40,7 +40,7 @@ I read the repository instructions, complete BMad architecture reviewer-gate ins
 The deterministic linter command was:
 
 ```text
-python3 .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+python3 .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: **PASS**, `ok: true`, zero findings.

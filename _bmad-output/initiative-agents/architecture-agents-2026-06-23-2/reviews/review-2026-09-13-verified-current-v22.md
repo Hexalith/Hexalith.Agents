@@ -46,7 +46,7 @@ The same eight hashes were recomputed after the report write and remained byte-f
 Command:
 
 ```text
-uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: **PASS**, `ok: true`, zero findings. A separate heading scan found exactly one each of AD-1 through AD-31, in ascending order, with no gap, duplicate, deletion, reuse, or renumbering.

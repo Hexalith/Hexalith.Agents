@@ -1,5 +1,9 @@
 ---
 baseline_commit: b2056da122d4bc3475404081139c5ffdea704609
+ticket: 6
+status: "done"
+type: "feature"
+baseline_revision: "b2056da122d4bc3475404081139c5ffdea704609"
 ---
 
 # Story 2.6: Conversation Invocation UX And Call Status Feedback
@@ -44,7 +48,7 @@ so that I understand whether the request is pending, blocked, failed, or posted 
 **Then** the action is **unavailable with a visible, accessible reason** (exposed through focusable text or `aria-describedby`, not a bare disabled control) **or** downgraded to **safe review-only** behavior, while review-only status remains available (UX-DR40)
 **And** state changes remain **perceivable without relying on animation** (UX-DR38): status is conveyed by the color+icon+text swap in a reserved, stable slot and announced through a polite live region.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-2.6; prd FR8, FR12, FR22, FR23, FR25, NFR2, NFR4, NFR6; UX-DR1, UX-DR11, UX-DR12, UX-DR13, UX-DR14, UX-DR17, UX-DR22, UX-DR24, UX-DR27, UX-DR32, UX-DR33, UX-DR36, UX-DR37, UX-DR38, UX-DR40, UX-DR41; ARCHITECTURE-SPINE.md#AD-2, #AD-3, #AD-6, #AD-9, #AD-11, #AD-12, #AD-14, #AD-15, #AD-17; prd OQ-1]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.6; prd FR8, FR12, FR22, FR23, FR25, NFR2, NFR4, NFR6; UX-DR1, UX-DR11, UX-DR12, UX-DR13, UX-DR14, UX-DR17, UX-DR22, UX-DR24, UX-DR27, UX-DR32, UX-DR33, UX-DR36, UX-DR37, UX-DR38, UX-DR40, UX-DR41; ARCHITECTURE-SPINE.md#AD-2, #AD-3, #AD-6, #AD-9, #AD-11, #AD-12, #AD-14, #AD-15, #AD-17; prd OQ-1]
 
 ## Tasks / Subtasks
 
@@ -183,16 +187,16 @@ For Epic 2 the **automatic** branch is in primary scope; the confirmation branch
 ### Current Code State To Preserve / Mirror
 
 Read these completely — they are the exact templates:
-- `src/Hexalith.Agents.UI/Components/Shared/AgentReadinessBadge.razor` — the **badge template**: `<FluentBadge Appearance="Tint" Color=ColorFor(State) IconStart=Icon role="status" aria-label=@Label data-testid=@TestId>@Label</FluentBadge>`; label = `Localizer[LabelKeyFor(State)]`; icon = enum `switch` over `FcFluentIcons.*`.
-- `src/Hexalith.Agents.UI/Components/Shared/AgentReadiness.cs` — the **pure mapping template**: state enum (with a UI-only transient member doc'd like `Checking`), `MapState`, `ColorFor` (Success only for the proven-complete state), `LabelKeyFor`/`BlockerKeyFor` (`$"Agents.…{state}"`). `AgentCallStatusPresentation` mirrors this shape.
-- `src/Hexalith.Agents.UI/Components/Shared/AgentSurfaceState.razor` + `AgentSurfaceKind.cs` — the **surface-state + live-region template**: `role`/`aria-live` = `alert`/`assertive` for Error/PermissionDenied else `status`/`polite`; reuse for Loading/Empty/PermissionDenied/Stale and the feedback live-region politeness.
-- `src/Hexalith.Agents.UI/Components/Shared/ResponseModeToggle.razor` — the **response-mode display** (Fluent `RadioGroup` in a `fieldset`/`legend`, future-only note); reuse its semantics for the panel's response-mode implication (read-only is fine — the panel does not change the mode).
-- `src/Hexalith.Agents.UI/Components/Pages/AgentsOverview.razor` — the **page template**: `@page` + `[Authorize(Policy=…)]`, inject gateway, `FcPageLayout`/`FcPageHeader`/`FcContentLabel`, `OnInitializedAsync` reads the gateway, `_result.Status` branches to `AgentSurfaceState` surfaces, `FocusHeadingAsync` focus management.
-- `src/Hexalith.Agents.UI/Services/Gateways/IAgentSetupGateway.cs` + `DeferredAgentSetupGateway.cs` + `AgentsUiServiceCollectionExtensions.cs` — the **gateway seam**: interface + deferred fail-closed impl returning `…Result.NotAuthorized()` + `TryAddScoped` DI.
-- `src/Hexalith.Agents.UI/Composition/AgentsFrontComposerRegistration.cs` — the **nav registration**: `AgentsAdministratorPolicy` const, `FrontComposerNavEntry(category, invariantTitle, route, Icon, Order, RequiredPolicy, TitleKey, Resource)`; add the 5th entry.
-- `src/Hexalith.Agents.Contracts/Agent/AgentInspectionResult.cs` + `AgentInspectionStatus.cs` — the **result-wrapper template** (status enum + record with `Success/NotAuthorized/NotFound` factories; data non-null only on success).
-- `src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionStatusView.cs`, `AgentInteractionReference.cs`, `Queries/GetAgentInteractionStatusQuery.cs` — the **safe read contracts** the gateway returns (status + safe refs; no prompt/content/stream name).
-- `src/Hexalith.Agents.UI/Components/_Imports.razor` — add `@using Hexalith.Agents.Contracts.AgentInteraction`.
+- 35 — the **badge template**: `<FluentBadge Appearance="Tint" Color=ColorFor(State) IconStart=Icon role="status" aria-label=@Label data-testid=@TestId>@Label</FluentBadge>`; label = `Localizer[LabelKeyFor(State)]`; icon = enum `switch` over `FcFluentIcons.*`.
+- 36 — the **pure mapping template**: state enum (with a UI-only transient member doc'd like `Checking`), `MapState`, `ColorFor` (Success only for the proven-complete state), `LabelKeyFor`/`BlockerKeyFor` (`$"Agents.…{state}"`). `AgentCallStatusPresentation` mirrors this shape.
+- 37 + `AgentSurfaceKind.cs` — the **surface-state + live-region template**: `role`/`aria-live` = `alert`/`assertive` for Error/PermissionDenied else `status`/`polite`; reuse for Loading/Empty/PermissionDenied/Stale and the feedback live-region politeness.
+- 38 — the **response-mode display** (Fluent `RadioGroup` in a `fieldset`/`legend`, future-only note); reuse its semantics for the panel's response-mode implication (read-only is fine — the panel does not change the mode).
+- 39 — the **page template**: `@page` + `[Authorize(Policy=…)]`, inject gateway, `FcPageLayout`/`FcPageHeader`/`FcContentLabel`, `OnInitializedAsync` reads the gateway, `_result.Status` branches to `AgentSurfaceState` surfaces, `FocusHeadingAsync` focus management.
+- 40 + `DeferredAgentSetupGateway.cs` + `AgentsUiServiceCollectionExtensions.cs` — the **gateway seam**: interface + deferred fail-closed impl returning `…Result.NotAuthorized()` + `TryAddScoped` DI.
+- 41 — the **nav registration**: `AgentsAdministratorPolicy` const, `FrontComposerNavEntry(category, invariantTitle, route, Icon, Order, RequiredPolicy, TitleKey, Resource)`; add the 5th entry.
+- 42 + `AgentInspectionStatus.cs` — the **result-wrapper template** (status enum + record with `Success/NotAuthorized/NotFound` factories; data non-null only on success).
+- 44, `AgentInteractionReference.cs`, 45 — the **safe read contracts** the gateway returns (status + safe refs; no prompt/content/stream name).
+- 46 — add `@using Hexalith.Agents.Contracts.AgentInteraction`.
 - Tests: `tests/Hexalith.Agents.UI.Tests/BadgeConformanceTests.cs`, `AccessibilityTests.cs`, `LocalizationResourceTests.cs`, `DeferredGatewayTests.cs`, `AgentsUiCompositionTests.cs`, `AgentsNavigationTests.cs`, `AgentsTestContext.cs` (bUnit base over `FrontComposerTestBase`; substitutes gateways with NSubstitute; `StubAgentsLocalizer` returns the key as the label so assertions compare against the key; `RenderedFragmentTextExtensions.VisibleText()`).
 
 What must be preserved:
@@ -210,7 +214,7 @@ What must be preserved:
 
 - **`Hexalith.Agents.UI.Tests` (bUnit + xUnit v3 + Shouldly + NSubstitute):** pure mapping tests for `AgentCallStatusPresentation` (full table, Success-only-for-Posted, failure→Danger, blocked→Severe, in-flight→Informative, reason→safe-key, no-leak); badge conformance (color+icon+text+accessible-name, no-hex regex); panel (names `hexa`, captures prompt/context, response-mode implication, never implies posted, focus/Esc, prompt not echoed); feedback (safe reason, live-region politeness matrix, constrained-viewport unavailable-with-accessible-reason + review-only, stale≠fresh); deferred-gateway fail-closed; composition/nav policy-gating; localization en/fr key parity; accessibility (named live region, reduced-motion perceivability, focusable unavailable reason). Substitute the gateway with NSubstitute via `AgentsTestContext`; `StubAgentsLocalizer` returns the key so assertions compare keys.
 - **`Hexalith.Agents.Contracts.Tests`:** round-trip the four new wrappers; no-content-leak serialization; auto-coverage includes the new types; `Hexalith`-scoped "no attribute" assertions.
-- Build/test loop is in Task 9. Require 0 warnings / 0 errors; test each project individually; write `tests/2-6-test-summary.md`.
+- Build/test loop is in Task 9. Require 0 warnings / 0 errors; test each project individually; write `../../../../implementation-artifacts/tests/2-6-test-summary.md`.
 
 ### Project Structure Notes
 
@@ -226,12 +230,12 @@ Discovery loaded: epics.md (Epic 2 full, Story 2.6 ACs + cross-story boundaries,
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-2.6-Conversation-Invocation-UX-And-Call-Status-Feedback]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.6-Conversation-Invocation-UX-And-Call-Status-Feedback]
 - [Source: _bmad-output/planning-artifacts/epics.md#Story-2.1 (structured status reference, not raw streams), #Story-2.2/#Story-2.3/#Story-2.4/#Story-2.5 (the durable statuses the UI mirrors), #Story-3.1/#Story-3.x (confirmation-mode proposal UI — out of scope)]
 - [Source: prd FR8 (call hexa from conversation), FR12 (failure visible via authorized status, no leak), FR22 (admin UI distinguishes states incl. failed call), FR23 (structured API/client contracts, not raw EventStore/SDK), FR25 (operational status taxonomy); NFR2 (privacy/no cross-tenant leak), NFR4 (observability), NFR6 (provider secrets never in UI/status); OQ-1 (invocation pattern open)]
-- [Source: _bmad-output/planning-artifacts/epics.md UX-DR1 (conversation invocation nav entry), UX-DR11 (semantic status roles; Brand never a status; Success only when complete), UX-DR12 (color+icon+text; color-only forbidden; accessible names no secrets), UX-DR13 (typography: body for previews, mono for ids), UX-DR14 (localizable whole strings; no runtime fragments), UX-DR17 (reserve stable space; no row jump), UX-DR22 (approved/generated ≠ posted), UX-DR24 (pattern-agnostic invocation captures hexa name/source/caller/agent/prompt/mode/auth/timestamp before provider invocation; never renders unapproved content as a message), UX-DR27 (canonical Agent Call states), UX-DR28 (posting tail states), UX-DR32/UX-DR37 (keyboard/focus; Esc non-committing; focus returns to trigger), UX-DR33/UX-DR36 (FC-A11Y live regions; announce failed/posted/denied; no assertive for ordinary pending), UX-DR38 (reduced motion: no animation dependence), UX-DR40 (fail closed on constrained viewports: unavailable with visible reason; review-only remains), UX-DR41 (FrontComposer FC-LYT/FC-A11Y/FC-L10N; pending status without promoting to success)]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md UX-DR1 (conversation invocation nav entry), UX-DR11 (semantic status roles; Brand never a status; Success only when complete), UX-DR12 (color+icon+text; color-only forbidden; accessible names no secrets), UX-DR13 (typography: body for previews, mono for ids), UX-DR14 (localizable whole strings; no runtime fragments), UX-DR17 (reserve stable space; no row jump), UX-DR22 (approved/generated ≠ posted), UX-DR24 (pattern-agnostic invocation captures hexa name/source/caller/agent/prompt/mode/auth/timestamp before provider invocation; never renders unapproved content as a message), UX-DR27 (canonical Agent Call states), UX-DR28 (posting tail states), UX-DR32/UX-DR37 (keyboard/focus; Esc non-committing; focus returns to trigger), UX-DR33/UX-DR36 (FC-A11Y live regions; announce failed/posted/denied; no assertive for ordinary pending), UX-DR38 (reduced motion: no animation dependence), UX-DR40 (fail closed on constrained viewports: unavailable with visible reason; review-only remains), UX-DR41 (FrontComposer FC-LYT/FC-A11Y/FC-L10N; pending status without promoting to success)]
 - [Source: ARCHITECTURE-SPINE.md#AD-2 (AgentInteraction status model), #AD-3 (pure aggregates; transient states are UI derivations), #AD-6 (proposal ≠ Conversation Message), #AD-9 (safe error classes; no provider SDK detail), #AD-11 (context bounds; context-blocked is a distinct state), #AD-12 (fail closed on dependency uncertainty), #AD-14 (no raw content/payload/secret in status/UI), #AD-15 (FrontComposer UI parity; call Client/API not streams/SDK/internals), #AD-17 (UI/contract conformance + fail-closed test gates), #AD-19 (interaction lifecycle sequence); #Deferred (exact invocation affordance normalized to one Agents command; live read-model/BFF); #Consistency-Conventions (no raw content in status badges; stale must not render as fresh; proposed replies distinct from messages); #Stack]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#Colors, #Typography, #Layout, conversation-agent-call / proposal-state-badge / response-mode-toggle / operational-status-panel / audit-evidence-panel tokens; EXPERIENCE.md#Voice-and-Tone, #Accessibility-Floor, #Responsive, #Component-Patterns, #State-Patterns, UJ-2, OQ-1; review-accessibility.md (focus-fallback, live-region matrix, focusable unavailable reason, invocation a11y), review-governance.md (OQ-1 blocking gate, no-leak notifications)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#Colors, #Typography, #Layout, conversation-agent-call / proposal-state-badge / response-mode-toggle / operational-status-panel / audit-evidence-panel tokens; EXPERIENCE.md#Voice-and-Tone, #Accessibility-Floor, #Responsive, #Component-Patterns, #State-Patterns, UJ-2, OQ-1; review-accessibility.md (focus-fallback, live-region matrix, focusable unavailable reason, invocation a11y), review-governance.md (OQ-1 blocking gate, no-leak notifications)]
 - [Source: src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionStatus.cs (12 durable statuses), AgentInteractionStatusView.cs + Queries/GetAgentInteractionStatusQuery.cs (safe status read — deferred binding), AgentInteractionReference.cs (safe status handle), Commands/RequestAgentInteraction.cs (invocation inputs; server-trusted AgentId/Snapshot; sensitive prompt), Agent/AgentResponseMode.cs (Automatic/Confirmation implication)]
 - [Source: src/Hexalith.Agents.Contracts/AgentInteraction/AgentInvocationGateVerdict.cs + AgentInteractionGateCheck.cs + AgentInteractionGateOutcome.cs, AgentInteractionContextBlockReason.cs, AgentOutputGenerationFailureReason.cs, AgentResponsePostingFailureReason.cs (the safe, coarse reason enums the UI maps to whole-string labels)]
 - [Source: src/Hexalith.Agents.Contracts/Agent/AgentInspectionResult.cs + AgentInspectionStatus.cs (result-wrapper template)]
@@ -336,7 +340,7 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 ### Verification performed (claims independently re-run, not trusted)
 - **Build:** `dotnet build Hexalith.Agents.slnx -c Release -m:1` → **0 warnings / 0 errors** (`TreatWarningsAsErrors`).
 - **Tests:** UI `352/0` (was 351; +1 review regression test), Contracts `186/0`. All governance guards green (`BadgeConformanceTests`, `AccessibilityTests`, `LocalizationResourceTests`, `AgentsUiCompositionTests`, `AgentsNavigationTests`).
-- **File List ↔ git:** every claimed new/modified file matches `git status`; no undocumented source changes, no false "changed" claims. (The extra `tests/2-6-qa-e2e-test-summary.md` is a `_bmad-output` artifact, out of review scope.)
+- **File List ↔ git:** every claimed new/modified file matches `git status`; no undocumented source changes, no false "changed" claims. (The extra `../../../../implementation-artifacts/tests/2-6-qa-e2e-test-summary.md` is a `_bmad-output` artifact, out of review scope.)
 - **AC coverage:** AC1 (names `hexa`, captures prompt+context, response-mode implication, never implies a post before `Posted`) — implemented + tested; AC2 (color+icon+text, no hex, no raw error) — implemented + no-hex regex test; AC3 (safe coarse reason, no leak) — implemented + poison-token tests; AC4 (constrained/reduced-motion fail-closed, perceivable without animation, polite/assertive live regions) — implemented + tested.
 - **Task audit:** all 9 tasks marked `[x]` verified against actual code (Contracts wrappers, pure `AgentCallStatusPresentation`, badge/panel/feedback, deferred fail-closed gateway + DI, nav entry + page, 78-key en/fr localization with full enum coverage, tests).
 - **Security (AD-14):** prompt/content never reach any badge label, `aria-label`, `data-testid`, tooltip, or `aria-live`; wrappers carry only safe ids/coarse status; serialization no-leak tests present.
@@ -349,4 +353,32 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 
 ### Notes
 - The `Rejected → Blocked` panel mapping (a rejected request shows "provider/dependency unavailable") is debatable but test-backed and there is no closer-fitting `AgentCallStatus`; acceptable by design.
-- Story Debug Log recorded UI `336/0`; actual is now `352/0` (more tests, all passing) — informational only.
+- Story Debug Log recorded UI 97; actual is now 98 (more tests, all passing) — informational only.
+
+## v6 epic acceptance and dependencies
+
+As a Conversation Participant,
+I want clear in-product feedback when I call `hexa`,
+So that I understand whether the request is pending, blocked, failed, or posted without mistaking drafts for Conversation Messages.
+
+**Acceptance Criteria:**
+
+**Given** Conversation-originated invocation is exposed through a mention, command, action, participant affordance, or approved combination
+**When** the participant starts an Agent Call
+**Then** the UI visibly names `hexa`, captures prompt and Source Conversation context, and shows the response-mode implication before provider invocation
+**And** the UI does not imply an automatic response has posted until Conversations confirms the final message.
+
+**Given** an Agent Call transitions through requested, authorized, denied, context loading, context blocked, generating, generation failed, generated, posting pending, posted, or posting failed states
+**When** the UI renders status
+**Then** semantic color, icon, visible text, and accessible names distinguish each state
+**And** color-only status and raw subsystem/provider error text are forbidden.
+
+**Given** the participant lacks permission or dependency state is uncertain
+**When** the call is denied or blocked
+**Then** the UI presents a safe reason such as permission denied, provider unavailable, context blocked, safety failed, or posting failed
+**And** it does not leak unauthorized Conversation, Party, tenant, provider, prompt, or generated content details.
+
+**Given** the UI runs on constrained viewports or reduced-motion settings
+**When** a high-impact automatic call action cannot show enough context or status
+**Then** the action is unavailable with a visible reason or downgraded to safe review-only behavior
+**And** state changes remain perceivable without relying on animation.

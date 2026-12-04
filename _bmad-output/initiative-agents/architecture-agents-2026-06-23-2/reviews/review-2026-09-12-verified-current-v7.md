@@ -149,7 +149,7 @@ No named version, root-authority, gitlink, package-exposure, or ecosystem-maturi
 The required architecture linter completed before semantic disposition:
 
 ```text
-uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ok: true
 total_findings: 0
 ```

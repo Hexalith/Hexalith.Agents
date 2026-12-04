@@ -11,6 +11,7 @@ approved_by: Administrator
 approved_on: 2026-06-26
 implemented_on: 2026-06-26
 approval_required: false
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: EventStore Security Initialization In Agents Aspire Host
@@ -136,7 +137,7 @@ Timeline impact: one focused implementation slice plus verification. No sprint r
 
 ### Architecture Change
 
-Artifact: `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md`
+Artifact: `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md`
 
 Section: `AD-16 - Module-Local Operational Topology`
 
@@ -156,7 +157,7 @@ Rationale: AD-16 already owns topology. The new sentence fixes the security wiri
 
 ### Backlog / Story Change
 
-Artifact: `_bmad-output/implementation-artifacts/sprint-status.yaml` or the next live-binding/AppHost topology story.
+Artifact: `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` or the next live-binding/AppHost topology story.
 
 OLD:
 
@@ -308,8 +309,8 @@ Changed files:
 - `src/Hexalith.Agents.AppHost/Hexalith.Agents.AppHost.csproj` now references `Hexalith.EventStore.Aspire` as an AppHost-only helper project with `IsAspireProjectResource="false"`.
 - `src/Hexalith.Agents.AppHost/Program.cs` imports `Hexalith.EventStore.Aspire` and calls `builder.AddHexalithEventStoreSecurity()`.
 - `test/Hexalith.Agents.Server.Tests/AppHostSecurityTopologyTests.cs` adds static topology guards for the security reference, initialization call, boundary placement, and no duplicate environment wiring.
-- `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` clarifies AD-16 with the shared EventStore security invariant.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` amends the live-binding/AppHost topology action item with the explicit security acceptance gate.
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md` clarifies AD-16 with the shared EventStore security invariant.
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` amends the live-binding/AppHost topology action item with the explicit security acceptance gate.
 
 Verification:
 

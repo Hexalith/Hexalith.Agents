@@ -43,7 +43,7 @@ The supplied hashes matched before review and were recomputed unchanged after re
 Command:
 
 ```text
-uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: **PASS**, `ok: true`, `total_findings: 0`.

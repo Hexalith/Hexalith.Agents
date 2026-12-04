@@ -8,7 +8,7 @@ Finding count: **0 Critical, 2 High, 3 Medium, 0 Low**.
 
 ## Review Scope And Evidence
 
-- Target: `../ARCHITECTURE-SPINE.md` (`status: final`, `updated: 2026-09-12`, initiative altitude).
+- Target: `../architecture-agents-2026-06-23-2.md` (`status: final`, `updated: 2026-09-12`, initiative altitude).
 - Authoritative prior findings: `../VALIDATION-REPORT-2026-09-12.md` (3 Critical, 12 High, 4 Medium, 1 Low).
 - Binding sources inspected: current PRD, external-dependency register, launch-readiness register, architecture memlog, implementation conventions, current epics/story ownership, root package/build reality, and the current spine.
 - Deterministic check: `lint_spine.py` reports `ok: true`, zero findings on the frozen current tree.

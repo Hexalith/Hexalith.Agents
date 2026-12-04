@@ -23,22 +23,23 @@ routed_to:
   - EventStore Maintainer
   - Test Architect
 trigger_artifacts:
-  - prds/prd-agents-2026-06-23/update-report-2026-09-09-2.md
-  - prds/prd-agents-2026-06-23/review-consistency.md
+  - ../prd-agents-2026-06-23/update-report-2026-09-09-2.md
+  - ../prd-agents-2026-06-23/review-consistency.md
 governing_authority:
-  - prds/prd-agents-2026-06-23/prd.md
+  - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
 amends_if_approved:
-  - launch-readiness-register.md
-  - external-dependency-register.md
-  - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-  - epics.md
-  - prds/prd-agents-2026-06-23/update-report-2026-09-09.md
+  - ../launch-readiness-register.md
+  - ../external-dependency-register.md
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - ../archive-v6/epics.md
+  - ../prd-agents-2026-06-23/update-report-2026-09-09.md
 preserves:
   - prd.md without amendment
   - FR-1 through FR-34 and OQ-1 through OQ-30 as governing Product authority
   - active Epics 5 through 8 and their 29-story structure
   - completed Epics 1 through 4 as historical evidence
   - RQ-1 as an operational release gate outside the story backlog
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Second 2026-09-09 PRD Downstream Reconciliation
@@ -87,14 +88,14 @@ Substantive acceptance-criteria changes are required in Stories 5.2–5.6, 5.8, 
 | Artifact | Conflict | Disposition |
 | --- | --- | --- |
 | `prd.md` | None for this correction; it is the governing authority | Preserve unchanged |
-| `launch-readiness-register.md` | Metric and blocker semantics predate OQ-24/OQ-27 | Direct amendment |
-| `external-dependency-register.md` | Conversations and protection/host commitments predate A-15/A-21 and FR-34 | Direct amendment; `EXT-HOST-1` becomes `Uncommitted` |
+| `../launch-readiness-register.md` | Metric and blocker semantics predate OQ-24/OQ-27 | Direct amendment |
+| `../external-dependency-register.md` | Conversations and protection/host commitments predate A-15/A-21 and FR-34 | Direct amendment; `EXT-HOST-1` becomes `Uncommitted` |
 | `ARCHITECTURE-SPINE.md` | Binding range, lifecycle, membership, suspension, compliance, and blocker rules lag FR-1..FR-34/OQ-1..OQ-30 | Direct amendment |
-| `epics.md` | Requirements inventory, coverage map, selected ACs, and code-debt ownership lag the PRD | Direct amendment without changing story count |
+| `../archive-v6/epics.md` | Requirements inventory, coverage map, selected ACs, and code-debt ownership lag the PRD | Direct amendment without changing story count |
 | `update-report-2026-09-09.md` | Applied-amendment trail is absent | Factual trail-line amendment |
 | `sprint-status.yaml` | Story IDs and current statuses already match the 29-story active set | No structural/status change |
 
-The UX spines were reviewed for impact because they are planning inputs. Their launch-readiness, suspension, proposal-lifecycle, and compliance wording also predates parts of OQ-24..OQ-30. They are not in the requested amendment set, so this proposal does not silently edit them; §6 records a UX reconciliation follow-up. Updating `epics.md` UX-DR45 remains in scope.
+The UX spines were reviewed for impact because they are planning inputs. Their launch-readiness, suspension, proposal-lifecycle, and compliance wording also predates parts of OQ-24..OQ-30. They are not in the requested amendment set, so this proposal does not silently edit them; §6 records a UX reconciliation follow-up. Updating `../archive-v6/epics.md` UX-DR45 remains in scope.
 
 ### Technical Impact
 
@@ -128,7 +129,7 @@ Use **Direct Adjustment**. Amend the five named planning/authority artifacts, di
 
 ## 4. Detailed Change Proposals
 
-### 4.1 `launch-readiness-register.md`
+### 4.1 `../launch-readiness-register.md`
 
 #### Authority and `RQ-1` rule
 
@@ -187,7 +188,7 @@ Add the SM-7 measurement contract beside the other product-metric contracts:
 - Classification: launch health only; reviewed at 30 days, 60 days, and monthly thereafter.
 - Insufficiency: missing authoritative decision/version events, incomplete window/cohort data, an empty denominator, or unmet contract-specific sample rules returns `InsufficientEvidence`; it never passes and never gates `RQ-1`.
 
-### 4.2 `external-dependency-register.md`
+### 4.2 `../external-dependency-register.md`
 
 #### Availability semantics
 
@@ -320,7 +321,7 @@ Replace the compliance clause with FR-24/OQ-30:
 
 Add `TargetRetirementDate` to the Architecture Assumptions table. Every unretired row whose `Owner` includes Architecture—currently ARCH-A-1, ARCH-A-2, ARCH-A-3, ARCH-A-4, ARCH-A-6, ARCH-A-7, and ARCH-A-8—must receive a date accepted by its named co-owners. ARCH-A-5 records `2026-09-09` as its actual retirement date. No date is invented by this proposal; the named owners must provide them before the Spine amendment is finalized.
 
-### 4.4 `epics.md`
+### 4.4 `../archive-v6/epics.md`
 
 #### Requirements inventory
 
@@ -427,7 +428,7 @@ All additions preserve existing enum ordinals and serialized names. A value alre
 
 Add this trail line under “What changed” or immediately before “Reviewer gate”:
 
-> **Proposal-amendment trail:** The two PRD amendments authorized by `sprint-change-proposal-2026-09-09.md` were applied: `EXT-PROTECTION-1` was added to §8 and the `ARCH-A` cross-index to §8.1. The second 2026-09-09 update then aligned FR-1/FR-33 to Spine AD-2/AD-30 under OQ-28 and brought `Unreconciled` into FR-28 from ARCH-A-6.
+> **Proposal-amendment trail:** The two PRD amendments authorized by `../sprint-change-proposal-2026-09-09/sprint-change-proposal-2026-09-09.md` were applied: `EXT-PROTECTION-1` was added to §8 and the `ARCH-A` cross-index to §8.1. The second 2026-09-09 update then aligned FR-1/FR-33 to Spine AD-2/AD-30 under OQ-28 and brought `Unreconciled` into FR-28 from ARCH-A-6.
 
 ### 4.6 Explicit Non-Changes
 
@@ -448,7 +449,7 @@ Add this trail line under “What changed” or immediately before “Reviewer g
 1. [x] Product resolved the Story 5.3 / `EXT-PROVIDER-1` historical-consumption fact as Branch B on 2026-09-10.
 2. Architecture owners provide target retirement dates and amend the Spine.
 3. Register owners amend both registers. `EXT-HOST-1` becomes `Uncommitted` immediately when its expanded artifact is recorded.
-4. Product Owner updates the requirements inventory, coverage/OQ maps, targeted ACs, UX-DR45, and debt ownership in `epics.md`.
+4. Product Owner updates the requirements inventory, coverage/OQ maps, targeted ACs, UX-DR45, and debt ownership in `../archive-v6/epics.md`.
 5. The PRD update report receives the provenance line.
 6. Agents Runtime Maintainer implements in story dependency order. External commands and targets remain gated by their owners.
 7. Test Architect runs document consistency checks, contract/API/UI parity tests, and the relevant live verification only after dependencies become `Available`.
@@ -473,7 +474,7 @@ Add this trail line under “What changed” or immediately before “Reviewer g
 3. `EXT-CONV-AI-1` contains all six amended seams and the exact consumer set; no transient outage is typed as deletion/removal.
 4. `EXT-HOST-1` is honestly `Uncommitted` after its artifact changes, and neither host nor protection records can become `Available` without the required executable attestations.
 5. Spine frontmatter, proposal lifecycle, membership state, suspension, compliance authorization, blocker vocabulary, and Architecture assumption dates match the PRD.
-6. `epics.md` contains aligned FR1..FR34 inventory/coverage, OQ-24..OQ-30 citations, targeted story criteria, and code-debt ownership while retaining 29 active stories.
+6. `../archive-v6/epics.md` contains aligned FR1..FR34 inventory/coverage, OQ-24..OQ-30 citations, targeted story criteria, and code-debt ownership while retaining 29 active stories.
 7. `ProposalDetail.razor` and API/UI contracts treat `PostingFailed` as non-terminal and can never abandon a confirmed post.
 8. The original update report carries the applied-amendment trail, and `prd.md` has no diff.
 9. No story becomes `ready-for-dev` or executes an external seam contrary to the register’s `Committed`/`Available` rules.

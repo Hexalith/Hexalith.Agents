@@ -1,5 +1,9 @@
 ---
 baseline_commit: 632d3b9b40aa2bf35c23f285b50afa81b2346e90
+ticket: 3
+status: "done"
+type: "feature"
+baseline_revision: "632d3b9b40aa2bf35c23f285b50afa81b2346e90"
 ---
 
 # Story 1.3: Configure And Manage `hexa` Lifecycle
@@ -40,7 +44,7 @@ so that the tenant has a durable governed Agent record before anyone can call it
 **Then** the system fails closed before mutation
 **And** authorization failure is auditable without leaking sensitive Agent instructions or unrelated tenant data.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-1.3-Configure-And-Manage-hexa-Lifecycle; _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-1-Configure-hexa; #FR-3-Manage-Agent-Lifecycle; _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.3-Configure-And-Manage-hexa-Lifecycle; _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-1-Configure-hexa; #FR-3-Manage-Agent-Lifecycle; _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries]
 
 ## Tasks / Subtasks
 
@@ -92,9 +96,9 @@ so that the tenant has a durable governed Agent record before anyone can call it
 
 ### Critical Guardrails
 
-- This story is **Agent identity + lifecycle only**. Do NOT implement Party identity linking (Story 1.4), provider/model selection (Story 1.5), response mode / approver policy (Story 1.6), content safety policy (Story 1.7), the FrontComposer setup UI (Story 1.8), invocation, generation, proposals, or Conversation posting (Epics 2–3). [Source: _bmad-output/planning-artifacts/epics.md#Epic-1-Tenant-Agent-Setup-And-Governance]
+- This story is **Agent identity + lifecycle only**. Do NOT implement Party identity linking (Story 1.4), provider/model selection (Story 1.5), response mode / approver policy (Story 1.6), content safety policy (Story 1.7), the FrontComposer setup UI (Story 1.8), invocation, generation, proposals, or Conversation posting (Epics 2–3). [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Epic-1-Tenant-Agent-Setup-And-Governance]
 - `Agent` is its own aggregate boundary (AD-2): identity link, lifecycle, instructions, response policy, and approver policy. Stories 1.4–1.7 layer Party/provider/response/approver/safety onto this same aggregate; build the lifecycle and activation-blocker model so those gates can be **added** later without reshaping events. [Source: ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
-- Activation is partial in V1. This story gates activation on **its own** required fields (identity metadata + valid instructions). Full readiness — Party identity (1.4), provider/model (1.5), response/approver (1.6), content safety (1.7) — accretes across the epic; Story 1.7 AC4 marks `hexa` active/callable only once every gate is valid. Do not hardcode activation as always-allowed, and do not pre-implement the later gates. [Source: _bmad-output/planning-artifacts/epics.md#Story-1.7-Configure-Content-Safety-Policy-And-Activation-Gate; ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- Activation is partial in V1. This story gates activation on **its own** required fields (identity metadata + valid instructions). Full readiness — Party identity (1.4), provider/model (1.5), response/approver (1.6), content safety (1.7) — accretes across the epic; Story 1.7 AC4 marks `hexa` active/callable only once every gate is valid. Do not hardcode activation as always-allowed, and do not pre-implement the later gates. [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.7-Configure-Content-Safety-Policy-And-Activation-Gate; ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
 - Aggregate logic stays pure and replay-safe (AD-3): no I/O, no dependency reads, no wall-clock reads, no direct state mutation outside `Apply`. [Source: ARCHITECTURE-SPINE.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
 - Authorization and dependency checks fail closed (AD-12, FR20, FR21): unauthorized administration is rejected before mutation, and the denial leaks nothing about existence, instructions, or other tenants. [Source: ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty; PRD FR-20, FR-21]
 
@@ -111,20 +115,20 @@ This is the first story to introduce sensitive Agent-authored content, so handle
 
 Read these files completely before editing — they are the exact patterns to mirror:
 
-- `Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs`: the canonical in-module aggregate shape — `[EventStoreDomain(...)]`, static `Handle(...) -> DomainResult`, `ArgumentNullException.ThrowIfNull`, server-populated admin extension gate, typed rejections, `NoOp()` for exact duplicates, `[NotNullWhen(true)]` on `TryGet*` validation helpers, and **no `DateTimeOffset.UtcNow`**.
+- 6: the canonical in-module aggregate shape — `[EventStoreDomain(...)]`, static `Handle(...) -> DomainResult`, `ArgumentNullException.ThrowIfNull`, server-populated admin extension gate, typed rejections, `NoOp()` for exact duplicates, `[NotNullWhen(true)]` on `TryGet*` validation helpers, and **no `DateTimeOffset.UtcNow`**.
 - `Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogState.cs` and `ProviderModelEntryState.cs`: replay state with `Apply(...)` per success event and no-op `Apply(...)` per rejection event; `MarkReplayOnlyEventHandled()` idiom.
-- `Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogInspection.cs`: pure, dependency-free read path returning structured results (`NotAuthorized`/`NotFound`/`Success`) — model `AgentInspection`/status on this.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/ProviderCatalog/Commands/CreateProviderModelEntry.cs`, `Events/ProviderModelEntryCreated.cs`, `Events/Rejections/ProviderCatalogAdministrationDeniedRejection.cs`: contract record shapes — XML docs, `IEventPayload` / `IRejectionEvent` markers, no wall-clock fields.
+- 8: pure, dependency-free read path returning structured results (`NotAuthorized`/`NotFound`/`Success`) — model `AgentInspection`/status on this.
+- 9, 10, 11: contract record shapes — XML docs, `IEventPayload` / `IRejectionEvent` markers, no wall-clock fields.
 - `Hexalith.Agents/src/Hexalith.Agents.Contracts/Hexalith.Agents.Contracts.csproj`: inward boundary; the only outward ref is EventStore **contracts** with a global `Using Include="Hexalith.EventStore.Contracts.Events"`. Keep it that way.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs`: canonical `AddEventStoreDomainService(typeof(AgentsAssemblyMarker).Assembly, typeof(ServerAssemblyMarker).Assembly)` host — already scans the domain assembly where the new aggregate lands.
+- 13: canonical `AddEventStoreDomainService(typeof(AgentsAssemblyMarker).Assembly, typeof(ServerAssemblyMarker).Assembly)` host — already scans the domain assembly where the new aggregate lands.
 - `Hexalith.Agents/tests/Hexalith.Agents.Contracts.Tests/ContractsSecretNonDisclosureTests.cs`: forbidden member-name tokens (`Secret`/`ApiKey`/`Credential`/`Password`/`ConnectionString`) and forbidden provider-SDK namespaces. Stays unweakened.
-- `Hexalith.Agents/tests/Hexalith.Agents.Server.Tests/StructuralSeedConformanceTests.cs`, `ProjectReferenceDirectionTests.cs`, `PublicContractPackageBoundaryTests.cs`, `ModuleLayout.cs`: structural/boundary guards. The required-projects/folders checks are subset checks, so adding `Agent/` contracts and domain code does not break them — but do not remove or rename seeded projects/folders.
+- 15, `ProjectReferenceDirectionTests.cs`, `PublicContractPackageBoundaryTests.cs`, `ModuleLayout.cs`: structural/boundary guards. The required-projects/folders checks are subset checks, so adding 16 contracts and domain code does not break them — but do not remove or rename seeded projects/folders.
 
 What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit usings, warnings as errors, Central Package Management, no inline package versions; provider-SDK-free and secret-value-free public contracts; pure replay-safe aggregates. [Source: 1-2-govern-provider-catalog-entries.md#Current-Code-State-To-Preserve; Hexalith.AI.Tools/CLAUDE.md]
 
 ### EventStore And Sibling Patterns
 
-- Lifecycle activate/disable + lifecycle-already-set rejection + authorization-gate ordering: follow `Hexalith.Tenants/src/Hexalith.Tenants.Server/Aggregates/TenantAggregate.cs` (`DisableTenant`/`EnableTenant`/`TenantLifecycleStateAlreadySetRejection`, `IsGlobalAdmin`, `GlobalAdminRequired`). **Exception:** Tenants passes `DateTimeOffset.UtcNow` into events; the Agents module does NOT — leave occurrence time to EventStore metadata (see ProviderCatalog). [Source: Hexalith.Tenants/src/Hexalith.Tenants.Server/Aggregates/TenantAggregate.cs; Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs]
+- Lifecycle activate/disable + lifecycle-already-set rejection + authorization-gate ordering: follow 17 (`DisableTenant`/`EnableTenant`/`TenantLifecycleStateAlreadySetRejection`, `IsGlobalAdmin`, `GlobalAdminRequired`). **Exception:** Tenants passes `DateTimeOffset.UtcNow` into events; the Agents module does NOT — leave occurrence time to EventStore metadata (see ProviderCatalog). [Source: Hexalith.Tenants/src/Hexalith.Tenants.Server/Aggregates/TenantAggregate.cs; Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs]
 - Replay state with no-op rejection `Apply` methods: follow `Hexalith.Tenants/src/Hexalith.Tenants.Server/Aggregates/TenantState.cs` and `ProviderCatalogState.cs`.
 - `DomainResult`: success events and rejection events are never mixed; a no-op is an empty event list (`DomainResult.NoOp()`). [Source: 1-2-govern-provider-catalog-entries.md#EventStore-And-Sibling-Patterns]
 - Use sibling **source** references for Hexalith modules, never NuGet packages. The `$(HexalithEventStoreRoot)` discovery block is already present in `Directory.Build.props`. [Source: 1-2-govern-provider-catalog-entries.md]
@@ -187,20 +191,20 @@ No UI in this story, but name the lifecycle/status contracts so Story 1.8's over
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.3-Configure-And-Manage-hexa-Lifecycle]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-1-Configure-hexa]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-3-Manage-Agent-Lifecycle]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-20-Enforce-Role-And-Policy-Authorization]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-21-Fail-Closed-On-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-24-Capture-Agent-Audit-Evidence]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-4-Interaction-Snapshot]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-15-Public-Surface-And-UI-Parity]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#Agent-Readiness]
-- [Source: _bmad-output/implementation-artifacts/1-2-govern-provider-catalog-entries.md#Dev-Agent-Record]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.3-Configure-And-Manage-hexa-Lifecycle]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-1-Configure-hexa]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-3-Manage-Agent-Lifecycle]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-20-Enforce-Role-And-Policy-Authorization]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-21-Fail-Closed-On-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-24-Capture-Agent-Audit-Evidence]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-4-Interaction-Snapshot]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-15-Public-Surface-And-UI-Parity]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#Agent-Readiness]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-govern-provider-catalog-entries-plan.md#Dev-Agent-Record]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogInspection.cs]
 - [Source: Hexalith.Tenants/src/Hexalith.Tenants.Server/Aggregates/TenantAggregate.cs]
@@ -274,13 +278,13 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]` (BMAD dev-story workflow)
 - `tests/Hexalith.Agents.Tests/AgentInspectionTests.cs`
 - `tests/Hexalith.Agents.Contracts.Tests/AgentContractsTests.cs`
 
-**Added — tests (QA test-automation `bmad-qa-generate-e2e-tests`; see `tests/test-summary-1-3.md`)**
-- `tests/Hexalith.Agents.Tests/AgentLifecycleE2ETests.cs` — full `ProcessAsync` pipeline + inspection journeys per AC, idempotency, and captured-stream replay determinism.
-- `tests/Hexalith.Agents.Tests/AgentConfigurationValidationTests.cs` — over-long-description (create/update), max-length boundaries accepted, whitespace-description normalization, instructions-validity band edges.
-- `tests/Hexalith.Agents.Contracts.Tests/AgentContractsRoundTripTests.cs` — System.Text.Json round-trip for every event/rejection + the status view, and the lifecycle/blocker enum fail-safe `Unknown` defaults.
+**Added — tests (QA test-automation `bmad-qa-generate-e2e-tests`; see `../../../../implementation-artifacts/tests/test-summary-1-3.md`)**
+- 59 — full `ProcessAsync` pipeline + inspection journeys per AC, idempotency, and captured-stream replay determinism.
+- 60 — over-long-description (create/update), max-length boundaries accepted, whitespace-description normalization, instructions-validity band edges.
+- 61 — System.Text.Json round-trip for every event/rejection + the status view, and the lifecycle/blocker enum fail-safe `Unknown` defaults.
 
 **Added — tests (code review)**
-- `tests/Hexalith.Agents.Tests/AgentConfigurationValidationTests.cs` — added `Update_blanking_display_name_on_active_agent_keeps_active_lifecycle_but_surfaces_blocker` to lock the documented "lifecycle ≠ callability" invariant (an update that blanks a required field on an Active agent does not auto-demote lifecycle, but the status path independently surfaces the blocker).
+- 62 — added `Update_blanking_display_name_on_active_agent_keeps_active_lifecycle_but_surfaces_blocker` to lock the documented "lifecycle ≠ callability" invariant (an update that blanks a required field on an Active agent does not auto-demote lifecycle, but the status path independently surfaces the blocker).
 
 (Paths relative to `Hexalith.Agents/`. No production host/csproj files were modified — the aggregate is auto-discovered by the existing Story 1.2 host wiring.)
 
@@ -320,3 +324,31 @@ Adversarial review of the as-built `Agent` aggregate, its public contracts, and 
 | 2026-06-24 | 0.1     | Implemented Story 1.3: `Agent` aggregate (identity, instructions, lifecycle, configuration version), safe public Agent contracts, transitional `actor:agentsAdmin` authorization gate, and pure status/inspection read path. All tasks complete; 138 tests pass; build 0 warnings / 0 errors. Status → review. | Amelia (Dev Agent) |
 | 2026-06-24 | 0.2     | QA test-automation (`bmad-qa-generate-e2e-tests`): added `AgentLifecycleE2ETests`, `AgentConfigurationValidationTests`, `AgentContractsRoundTripTests` (+28 tests → 166). 0 warnings / 0 errors. | QA (Administrator) |
 | 2026-06-24 | 0.3     | Autonomous code review (auto-fix): verified build 0/0 and 167 tests passing; reconciled File List + verification metrics, corrected AC1 audit wording, added a lifecycle-≠-callability edge-case test. 0 critical issues. Status → done. | Administrator (AI Review) |
+
+## v6 epic acceptance and dependencies
+
+As an Agent Administrator,
+I want to configure `hexa` with identity metadata, instructions, tenant scope, and lifecycle state,
+So that the tenant has a durable governed Agent record before anyone can call it.
+
+**Acceptance Criteria:**
+
+**Given** the Agents module has an `Agent` aggregate
+**When** an authorized administrator creates or updates `hexa`
+**Then** the Agent record stores stable `AgentId`, tenant scope, display name, description, Agent Instructions, lifecycle state, and configuration version
+**And** configuration changes record safe audit facts including actor, timestamp, and prior/new values where safe to expose.
+
+**Given** required `hexa` fields are missing or invalid
+**When** an administrator attempts to activate `hexa`
+**Then** activation is rejected with specific activation blockers
+**And** the rejected activation does not make `hexa` callable.
+
+**Given** `hexa` is disabled
+**When** a caller or administrator inspects lifecycle state
+**Then** the disabled state is visible through public Agent status contracts
+**And** prior Audit Evidence, Proposed Agent Replies, and Conversation Messages are not deleted or rewritten.
+
+**Given** a caller is not authorized to administer Agents for the tenant
+**When** the caller attempts to configure or change lifecycle state
+**Then** the system fails closed before mutation
+**And** authorization failure is auditable without leaking sensitive Agent instructions or unrelated tenant data.

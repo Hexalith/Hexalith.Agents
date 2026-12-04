@@ -1,5 +1,9 @@
 ---
 baseline_commit: 8e87cd691204d497d149e4b645de4e85ba8e22e8
+ticket: 7
+status: "done"
+type: "feature"
+baseline_revision: "8e87cd691204d497d149e4b645de4e85ba8e22e8"
 ---
 
 # Story 1.7: Configure Content Safety Policy And Activation Gate
@@ -40,7 +44,7 @@ so that production or production-like enablement cannot proceed without explicit
 **Then** `hexa` can be marked active and callable in setup readiness
 **And** any missing, stale, ambiguous, disabled, or unavailable dependency blocks activation.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-1.7-Configure-Content-Safety-Policy-And-Activation-Gate; prds/prd-agents-2026-06-23/prd.md#4-10-content-safety-and-launch-readiness (FR-26, FR-27, NFR-7); architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries; #AD-3-Pure-Aggregates-Side-Effects-Outside; #AD-4-Interaction-Snapshot; #AD-12-Authorization-And-Dependency-Uncertainty; #AD-14-Sensitive-Content-And-Secret-Safety]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.7-Configure-Content-Safety-Policy-And-Activation-Gate; prds/prd-agents-2026-06-23/prd.md#4-10-content-safety-and-launch-readiness (FR-26, FR-27, NFR-7); architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries; #AD-3-Pure-Aggregates-Side-Effects-Outside; #AD-4-Interaction-Snapshot; #AD-12-Authorization-And-Dependency-Uncertainty; #AD-14-Sensitive-Content-And-Secret-Safety]
 
 ## Tasks / Subtasks
 
@@ -127,15 +131,15 @@ Why no trusted envelope extension (unlike 1.4 `party:linkValidation` / 1.5 `prov
 
 Read these completely before editing — they are the exact patterns to extend (do not reshape 1.3–1.6 events or contracts):
 
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`; the guard cascade (`IsAgentAdmin`/`Denied`/not-found/`Invalid`); the `ValidateAndNormalizeApproverPolicy` helper is the exact template for `ValidateAndNormalizeContentSafety`; `Handle(ConfigureAgentApproverPolicy)` is the template for the new config handler; `Handle(ActivateAgent)` calls `ComputeActivationBlockers(...)` with the gate inputs — add `hasContentSafetyPolicy`. **Content safety needs NO new extension-key const and NO new `Read…Validation` helper** (no verdict).
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs` — replay state; `Apply(success)` mutates under `if (!IsCreated) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`; `ResponseMode`/`ApproverPolicySources`/`ApproverPolicyVersion` are the field template. Add `ContentSafety` + `ContentSafetyPolicyVersion` + one `Apply` overload.
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs` — `ComputeActivationBlockers(displayName, instructions, hasPartyIdentity, hasProviderSelection, selectedProviderReady, responseMode, hasApproverPolicy, approverPolicyResolved)`; centralizes the gate so the read path and the activation path stay in lock-step. Append `hasContentSafetyPolicy` + the `MissingContentSafetyPolicy` blocker last.
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentInspection.cs` — pure read → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`AgentNotFound`); `ToView` builds the view and calls `ComputeActivationBlockers` with `selectedProviderReady: true`/`approverPolicyResolved: true` (the purity boundary comment). Add the four new view fields + the `hasContentSafetyPolicy: state.ContentSafety is not null` input (note: content safety is surfaced *live/accurate* here — no trust assumption — because it is internal state).
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentActivationBlocker.cs` (`Unknown=0 … ApproverPolicyUnresolvable=9`) and `AgentStatusView.cs` (trailing `IReadOnlyList<AgentActivationBlocker> ActivationBlockers`) — the exact enum/record shapes to extend additively (preserve ordinals; append fields, keep `ActivationBlockers` last).
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/{ApproverPolicyBasisDisclosure,ApproverPolicyValidationStatus}.cs` — the `[JsonStringEnumConverter]` + `Unknown = 0` sentinel enum template to mirror for `ContentSafetyFailureHandling`/`ContentSafetyAuditTreatment`. `AgentApproverPolicy.cs`/`ApproverPolicySource.cs` are the value-object template for `AgentContentSafetyConfiguration`/`AgentContentSafetyPolicy`.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/Commands/ConfigureAgentApproverPolicy.cs`, `Events/AgentApproverPolicyConfigured.cs` — bare-record + `IEventPayload` marker style, no wall-clock fields; the value-object-carrying command/event template to mirror.
+- 13 — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`; the guard cascade (`IsAgentAdmin`/`Denied`/not-found/`Invalid`); the `ValidateAndNormalizeApproverPolicy` helper is the exact template for `ValidateAndNormalizeContentSafety`; `Handle(ConfigureAgentApproverPolicy)` is the template for the new config handler; `Handle(ActivateAgent)` calls `ComputeActivationBlockers(...)` with the gate inputs — add `hasContentSafetyPolicy`. **Content safety needs NO new extension-key const and NO new `Read…Validation` helper** (no verdict).
+- 14 — replay state; `Apply(success)` mutates under `if (!IsCreated) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`; `ResponseMode`/`ApproverPolicySources`/`ApproverPolicyVersion` are the field template. Add `ContentSafety` + `ContentSafetyPolicyVersion` + one `Apply` overload.
+- 15 — `ComputeActivationBlockers(displayName, instructions, hasPartyIdentity, hasProviderSelection, selectedProviderReady, responseMode, hasApproverPolicy, approverPolicyResolved)`; centralizes the gate so the read path and the activation path stay in lock-step. Append `hasContentSafetyPolicy` + the `MissingContentSafetyPolicy` blocker last.
+- 16 — pure read → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`AgentNotFound`); `ToView` builds the view and calls `ComputeActivationBlockers` with `selectedProviderReady: true`/`approverPolicyResolved: true` (the purity boundary comment). Add the four new view fields + the `hasContentSafetyPolicy: state.ContentSafety is not null` input (note: content safety is surfaced *live/accurate* here — no trust assumption — because it is internal state).
+- 17 (`Unknown=0 … ApproverPolicyUnresolvable=9`) and `AgentStatusView.cs` (trailing `IReadOnlyList<AgentActivationBlocker> ActivationBlockers`) — the exact enum/record shapes to extend additively (preserve ordinals; append fields, keep `ActivationBlockers` last).
+- 18 — the `[JsonStringEnumConverter]` + `Unknown = 0` sentinel enum template to mirror for `ContentSafetyFailureHandling`/`ContentSafetyAuditTreatment`. `AgentApproverPolicy.cs`/`ApproverPolicySource.cs` are the value-object template for `AgentContentSafetyConfiguration`/`AgentContentSafetyPolicy`.
+- 19, 20 — bare-record + `IEventPayload` marker style, no wall-clock fields; the value-object-carrying command/event template to mirror.
 - `Hexalith.Agents/src/Hexalith.Agents.Server/{Program.cs, Application/Agents/{AgentResponseModeOrchestrator,AgentResponseModeRequest}.cs}` — the host scans the two marker assemblies so the new aggregate `Handle` auto-registers (no wiring). `AgentResponseModeOrchestrator` (a config orchestration with **no dependency verdict**) is the exact template for `AgentContentSafetyPolicyOrchestrator`; `AgentActivationProviderRevalidation` is **untouched** by this story.
-- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentTestData.cs` — `Envelope<T>(...)`, `ActivateEnvelope(...)`, `StateWith*` builders (esp. `StateWithSelectedProvider`/`StateConfirmationReady` — the "readiness-cleared" states to extend with content safety), `ApplyAll` dispatch switch, `ProcessAndApplyAsync`. Extend with content-safety constants/helpers + the new `ApplyAll` case.
+- 21 — `Envelope<T>(...)`, `ActivateEnvelope(...)`, `StateWith*` builders (esp. `StateWithSelectedProvider`/`StateConfirmationReady` — the "readiness-cleared" states to extend with content safety), `ApplyAll` dispatch switch, `ProcessAndApplyAsync`. Extend with content-safety constants/helpers + the new `ApplyAll` case.
 
 What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit usings, warnings-as-errors, Central Package Management (no inline versions), provider-SDK-free + secret-value-free + Party-PII-free public contracts, pure replay-safe aggregates, and the **no-`UtcNow`-in-aggregates** convention (occurrence time from EventStore metadata; actor from `envelope.UserId`). [Source: ARCHITECTURE-SPINE.md#Stack; #Consistency-Conventions; 1-6-configure-response-mode-and-approver-policy.md#Current-Code-State-To-Preserve]
 
@@ -199,27 +203,27 @@ What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit using
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.7-Configure-Content-Safety-Policy-And-Activation-Gate]
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.6-Configure-Response-Mode-And-Approver-Policy]
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.8-Admin-Setup-UI-And-Readiness-Overview]
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-2.4-Generate-And-Safety-Check-Agent-Output]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#3-glossary (Content Safety Policy)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-10-content-safety-and-launch-readiness (FR-26, FR-27, FR-28, NFR-7)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-9-audit-evidence-and-operational-visibility (FR-24)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#12-open-questions-and-deferred-decisions (OQ-9)]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-4-Interaction-Snapshot]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-13-Idempotent-External-Effects]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-17-Contract-And-Test-Gates]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#Deferred (Safety filters/content policy provider)]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#agent-readiness-badge]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#agent-config-form]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#uj-1---nora-configures-hexa-for-a-tenant-launch]
-- [Source: _bmad-output/implementation-artifacts/1-6-configure-response-mode-and-approver-policy.md#Design-Where-Each-Responsibility-Lives]
-- [Source: _bmad-output/implementation-artifacts/1-5-select-provider-and-model-for-hexa.md#Current-Code-State-To-Preserve]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.7-Configure-Content-Safety-Policy-And-Activation-Gate]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.6-Configure-Response-Mode-And-Approver-Policy]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.8-Admin-Setup-UI-And-Readiness-Overview]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.4-Generate-And-Safety-Check-Agent-Output]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#3-glossary (Content Safety Policy)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-10-content-safety-and-launch-readiness (FR-26, FR-27, FR-28, NFR-7)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-9-audit-evidence-and-operational-visibility (FR-24)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#12-open-questions-and-deferred-decisions (OQ-9)]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-4-Interaction-Snapshot]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-13-Idempotent-External-Effects]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-17-Contract-And-Test-Gates]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#Deferred (Safety filters/content policy provider)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#agent-readiness-badge]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#agent-config-form]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#uj-1---nora-configures-hexa-for-a-tenant-launch]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-configure-response-mode-and-approver-policy-plan.md#Design-Where-Each-Responsibility-Lives]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-select-provider-and-model-for-hexa-plan.md#Current-Code-State-To-Preserve]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs]
@@ -284,7 +288,7 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 - `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` (+`Handle(ConfigureAgentContentSafetyPolicy)`, +validation/normalization/equality helpers, +content-safety input to `Handle(ActivateAgent)`)
 - `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs` (+`hasContentSafetyPolicy` param + `MissingContentSafetyPolicy` blocker, appended last)
 - `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentInspection.cs` (+4 view fields + gate input)
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs` (register `AgentContentSafetyPolicyOrchestrator` — Story 1.7 block)
+- 46 (register `AgentContentSafetyPolicyOrchestrator` — Story 1.7 block)
 
 **Added (tests):**
 - `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentContentSafetyPolicyTests.cs`
@@ -329,6 +333,34 @@ Adversarial review of the implementation against story claims and the live codeb
 
 **Findings (all LOW, fixed in this review)**
 1. Debug Log test counts were stale (256/80 → corrected to 262/81; server 93 unchanged). The extra cases are the "QA gap-fill" tests added after the log entry.
-2. The generated `tests/1-7-test-summary.md` artifact was missing from the File List — now listed.
+2. The generated `../../../../implementation-artifacts/tests/1-7-test-summary.md` artifact was missing from the File List — now listed.
 
 No Critical/High/Medium issues found; the regression-test updates were verified to strengthen (exact blocker-list assertions in documented order), not weaken, prior coverage.
+
+## v6 epic acceptance and dependencies
+
+As an Agent Administrator or release operator,
+I want to configure the active Content Safety and prompt policy for `hexa`,
+So that production or production-like enablement cannot proceed without explicit safety rules.
+
+**Acceptance Criteria:**
+
+**Given** `hexa` has identity, Provider/model, response mode, and policy configuration
+**When** an authorized administrator or release operator defines Content Safety Policy
+**Then** the policy records prompt constraints, blocked or restricted output categories, safety failure handling, audit treatment, and policy version
+**And** changes are auditable and affect only future Agent Calls.
+
+**Given** no active Content Safety Policy exists
+**When** an administrator attempts to activate `hexa` for production or production-like launch validation
+**Then** activation is rejected
+**And** status identifies Content Safety Policy as a blocker without exposing unsafe policy content.
+
+**Given** both Automatic Response Mode and Confirmation Response Mode are available
+**When** Content Safety Policy is evaluated during setup
+**Then** both modes use the same active policy unless a stricter mode-specific policy is configured
+**And** mode-specific differences are visible in safe setup status.
+
+**Given** Agent readiness is evaluated
+**When** identity, Provider/model, response mode, approver policy where applicable, lifecycle, and Content Safety Policy are all valid
+**Then** `hexa` can be marked active and callable in setup readiness
+**And** any missing, stale, ambiguous, disabled, or unavailable dependency blocks activation.

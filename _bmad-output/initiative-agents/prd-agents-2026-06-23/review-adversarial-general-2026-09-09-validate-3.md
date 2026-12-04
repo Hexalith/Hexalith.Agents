@@ -1,11 +1,11 @@
 # Adversarial Review — Hexalith Agents PRD (2026-09-09, post second fix batch)
 
-- **PRD:** `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md` (status `final`, `updated: 2026-09-09`, 1000 lines) with `addendum.md`
+- **PRD:** `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md` (status `final`, `updated: 2026-09-09`, 1000 lines) with `addendum.md`
 - **Reviewed:** 2026-09-09
 - **Baseline:** `review-adversarial-general-2026-09-09-update-gate-2.md` (C-1..C-2, H-1..H-6, M-1..M-11, L-1..L-10); deferred items from `update-report-2026-09-09-2.md`
-- **Lens:** adversarial (`.claude/skills/bmad-review/references/lens-adversarial.md`) — gaming, fail-open/fail-closed inversions, contradictions, implementer-decides rules, unbounded liability, uncommitted dependency behaviour
+- **Lens:** adversarial (4) — gaming, fail-open/fail-closed inversions, contradictions, implementer-decides rules, unbounded liability, uncommitted dependency behaviour
 - **Consulted only to test PRD claims about them:** `ARCHITECTURE-SPINE.md` (AD-5, AD-7, AD-12, AD-22, ARCH-A table), `external-dependency-register.md` (`EXT-CONV-AI-1` seams 2/4, `EXT-CONV-UI-1`, `EXT-HOST-1` status)
-- Line numbers refer to `prd.md`.
+- Line numbers refer to `prd-agents-2026-06-23.md`.
 
 ## Verdict
 

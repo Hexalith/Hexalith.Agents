@@ -1,6 +1,6 @@
 # Cross-Artifact Reconciliation Extract — 2026-09-09 (run 3)
 
-- **Purpose:** record, from the documents as they are on disk, the facts the PRD must state so that `prd.md` can be re-synced in one pass. Companion to `validation-report.md` (run at 2026-09-09T11:01:49Z), which found the PRD's cross-document claims stale.
+- **Purpose:** record, from the documents as they are on disk, the facts the PRD must state so that `prd-agents-2026-06-23.md` can be re-synced in one pass. Companion to `validation-report.md` (run at 2026-09-09T11:01:49Z), which found the PRD's cross-document claims stale.
 - **Extracted at:** 2026-09-09 13:43Z (15:43 local, +0200). All mtimes below are local time (+0200).
 - **Rule for the proposed sentences:** cite documents by path and frontmatter `updated` date, describe rules rather than row counts or line numbers, and defer enumerations to the owning document (validation report, finding at its line 539: "a PRD sentence that pins a Spine line count or row count will be wrong within the hour").
 
@@ -8,20 +8,20 @@
 
 | File | mtime (local +0200) | Lines | Frontmatter `updated` | Notes |
 | --- | --- | --- | --- | --- |
-| `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md` | 2026-09-09 10:08:58 | 1000 | 2026-09-09 | the document to re-sync |
-| `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/addendum.md` | 2026-09-09 10:04:58 | 52 | — | lines 40-52 carry Spine-defect wording |
-| `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` | 2026-09-09 15:42:23 | 797 | 2026-09-09 | **uncommitted working-tree edits** (`git diff --stat`: 16 insertions, 12 deletions: v7 review sources, AD-7 Prevents, AD-12/AD-13/AD-22/AD-30 rule text, conventions Identity row, .NET SDK row, ARCH-A-4 and ARCH-A-12 rows) |
-| `_bmad-output/planning-artifacts/external-dependency-register.md` | 2026-09-09 13:28:06 | 212 | 2026-09-09 | `authority: sprint-change-proposal-2026-09-09-2.md` |
-| `_bmad-output/planning-artifacts/launch-readiness-register.md` | 2026-09-09 12:49:11 | 319 | 2026-09-09 | `authority: sprint-change-proposal-2026-09-09-2.md` |
-| `_bmad-output/planning-artifacts/epics.md` | 2026-09-09 12:44:27 | 3120 | — | read only the parts named in the task |
-| `_bmad-output/planning-artifacts/sprint-change-proposal-2026-09-09-2.md` | 2026-09-09 11:24:15 | 543 | 2026-09-09 | `status: approved` |
-| `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/validation-report.md` | 2026-09-09 13:21:50 | — | — | run at 2026-09-09T11:01:49Z, grade Poor |
+| `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md` | 2026-09-09 10:08:58 | 1000 | 2026-09-09 | the document to re-sync |
+| `_bmad-output/initiative-agents/prd-agents-2026-06-23/addendum.md` | 2026-09-09 10:04:58 | 52 | — | lines 40-52 carry Spine-defect wording |
+| `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md` | 2026-09-09 15:42:23 | 797 | 2026-09-09 | **uncommitted working-tree edits** (`git diff --stat`: 16 insertions, 12 deletions: v7 review sources, AD-7 Prevents, AD-12/AD-13/AD-22/AD-30 rule text, conventions Identity row, .NET SDK row, ARCH-A-4 and ARCH-A-12 rows) |
+| `_bmad-output/initiative-agents/external-dependency-register.md` | 2026-09-09 13:28:06 | 212 | 2026-09-09 | `authority: sprint-change-proposal-2026-09-09-2.md` |
+| `_bmad-output/initiative-agents/launch-readiness-register.md` | 2026-09-09 12:49:11 | 319 | 2026-09-09 | `authority: sprint-change-proposal-2026-09-09-2.md` |
+| `_bmad-output/initiative-agents/archive-v6/epics.md` | 2026-09-09 12:44:27 | 3120 | — | read only the parts named in the task |
+| `_bmad-output/initiative-agents/sprint-change-proposal-2026-09-09-2/sprint-change-proposal-2026-09-09-2.md` | 2026-09-09 11:24:15 | 543 | 2026-09-09 | `status: approved` |
+| `_bmad-output/initiative-agents/prd-agents-2026-06-23/validation-report.md` | 2026-09-09 13:21:50 | — | — | run at 2026-09-09T11:01:49Z, grade Poor |
 
 ---
 
 ## A. Architecture Spine
 
-Path: `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md`, mtime 2026-09-09 15:42:23 (+0200), uncommitted edits present.
+Path: `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md`, mtime 2026-09-09 15:42:23 (+0200), uncommitted edits present.
 
 ### A.1 Frontmatter date and version
 
@@ -147,7 +147,7 @@ The Spine has **no** section listing PRD-vs-Spine differences. Headings are: Des
 
 ## B. External dependency register
 
-Path: `_bmad-output/planning-artifacts/external-dependency-register.md`, mtime 2026-09-09 13:28:06, `updated: 2026-09-09`.
+Path: `_bmad-output/initiative-agents/external-dependency-register.md`, mtime 2026-09-09 13:28:06, `updated: 2026-09-09`.
 
 ### B.1 Status of every `EXT-*` entry
 
@@ -209,7 +209,7 @@ PRD line 814 ("any story already completed against an `Uncommitted` entry carrie
 
 ## C. Launch-readiness register
 
-Path: `_bmad-output/planning-artifacts/launch-readiness-register.md`, mtime 2026-09-09 12:49:11, `updated: 2026-09-09`, `release_gate: RQ-1`.
+Path: `_bmad-output/initiative-agents/launch-readiness-register.md`, mtime 2026-09-09 12:49:11, `updated: 2026-09-09`, `release_gate: RQ-1`.
 
 ### C.1 `RQ-1` definition and inputs
 
@@ -251,7 +251,7 @@ One occurrence (line 139, verbatim): "The `Platform` assignment of `LR-UI-CONFOR
 
 ## D. Epics
 
-Path: `_bmad-output/planning-artifacts/epics.md`, mtime 2026-09-09 12:44:27.
+Path: `_bmad-output/initiative-agents/archive-v6/epics.md`, mtime 2026-09-09 12:44:27.
 
 ### D.1 Story-count statement
 
@@ -288,7 +288,7 @@ The PRD does not state a story count (no change needed there); the SCP does (see
 
 ## E. Sprint change proposal 2026-09-09-2
 
-Path: `_bmad-output/planning-artifacts/sprint-change-proposal-2026-09-09-2.md`, mtime 2026-09-09 11:24:15, `status: approved`, `approved_on: 2026-09-09`, `execution_status: approved-awaiting-implementation`.
+Path: `_bmad-output/initiative-agents/sprint-change-proposal-2026-09-09-2/sprint-change-proposal-2026-09-09-2.md`, mtime 2026-09-09 11:24:15, `status: approved`, `approved_on: 2026-09-09`, `execution_status: approved-awaiting-implementation`.
 
 `amends_if_approved` (lines 30-35, verbatim):
 ```
@@ -299,7 +299,7 @@ amends_if_approved:
   - epics.md
   - prds/prd-agents-2026-06-23/update-report-2026-09-09.md
 ```
-**`prd.md` is not listed.** `governing_authority` (line 28) is `prds/prd-agents-2026-06-23/prd.md`; `preserves` (line 37) says "prd.md without amendment"; artifact table line 89: "| `prd.md` | None for this correction; it is the governing authority | Preserve unchanged |"; line 434: "Do not amend `prd.md`."; line 478: "`prd.md` has no diff."
+**`prd-agents-2026-06-23.md` is not listed.** `governing_authority` (line 28) is `prds/prd-agents-2026-06-23/prd.md`; `preserves` (line 37) says "prd.md without amendment"; artifact table line 89: "| `prd-agents-2026-06-23.md` | None for this correction; it is the governing authority | Preserve unchanged |"; line 434: "Do not amend `prd-agents-2026-06-23.md`."; line 478: "`prd-agents-2026-06-23.md` has no diff."
 
 Story structure preserved (line 39): "active Epics 5 through 8 and their 29-story structure"; line 79: "The active backlog remains 29 stories and `RQ-1` remains outside it."; line 95: "Story IDs and current statuses already match the 29-story active set"; line 476: "retaining 29 active stories". Epic viability rows (lines 74-77) count 8 + 7 + 6 + 8 = 29. `epics.md` (lines 28, 32) says the 29 count is "historical" and the active set is "exactly 33 stories" (5.9, 5.10, 6.8, 7.7 added). The two documents disagree; the PRD does not state a count and should not adopt either number.
 
@@ -315,7 +315,7 @@ Current:
 > Status as of 2026-09-09: all critical external dependencies except `EXT-HOST-1` are `Uncommitted` — eight of the nine register entries (§8) — and none is `Available`, so live content-bearing execution stays disabled under FR-34. Every unretired assumption — the `A-n` rows in §8.1 and the `ARCH-A-n` rows in the Architecture Spine's own table — blocks `RQ-1` (FR-28). No consuming story is `ready-for-dev`.
 
 Proposed:
-> Status as of 2026-09-09: no critical external dependency in the external dependency register (`_bmad-output/planning-artifacts/external-dependency-register.md`, `updated: 2026-09-09`) is `Committed` or `Available`; the register's Current Blocking Summary is authoritative for each entry's status and this PRD does not restate it. Because none is `Available`, live content-bearing execution stays disabled under FR-34. Every unretired assumption — the `A-n` rows in §8.1 and the `ARCH-A-n` rows in the Architecture Spine's own table — blocks `RQ-1` (FR-28). No consuming story is `ready-for-dev`.
+> Status as of 2026-09-09: no critical external dependency in the external dependency register (`_bmad-output/initiative-agents/external-dependency-register.md`, `updated: 2026-09-09`) is `Committed` or `Available`; the register's Current Blocking Summary is authoritative for each entry's status and this PRD does not restate it. Because none is `Available`, live content-bearing execution stays disabled under FR-34. Every unretired assumption — the `A-n` rows in §8.1 and the `ARCH-A-n` rows in the Architecture Spine's own table — blocks `RQ-1` (FR-28). No consuming story is `ready-for-dev`.
 
 ### 2. §8, line 814 (register status and non-conformance)
 
@@ -360,10 +360,10 @@ Proposed:
 ### 7. §8.1, line 836 (Spine citation with row range)
 
 Current:
-> Architecture assumptions are indexed and governed in the Architecture Assumptions table of the Architecture Spine at `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` (frontmatter `updated: 2026-09-09`; at that date the table holds `ARCH-A-1` through `ARCH-A-10`, with `ARCH-A-5` retired) rather than duplicated here. The range is open: every unretired `ARCH-A-n` row in that table at the moment `RQ-1` is evaluated blocks `RQ-1` on the same terms as an `A-n` row, whatever its owner (FR-28), and the Spine's index is authoritative for each row's owner and retirement condition.
+> Architecture assumptions are indexed and governed in the Architecture Assumptions table of the Architecture Spine at `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md` (frontmatter `updated: 2026-09-09`; at that date the table holds `ARCH-A-1` through `ARCH-A-10`, with `ARCH-A-5` retired) rather than duplicated here. The range is open: every unretired `ARCH-A-n` row in that table at the moment `RQ-1` is evaluated blocks `RQ-1` on the same terms as an `A-n` row, whatever its owner (FR-28), and the Spine's index is authoritative for each row's owner and retirement condition.
 
 Proposed:
-> Architecture assumptions are indexed and governed in the Architecture Assumptions table of the Architecture Spine at `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` (frontmatter `updated: 2026-09-09`, versioned by its `architecture_assumption_index_version`) rather than duplicated here; this PRD states no row count, because the Spine increments its index version whenever a row is added, retired, or changed. The range is open: every unretired `ARCH-A-n` row in the index version current at the moment `RQ-1` is evaluated blocks `RQ-1` on the same terms as an `A-n` row, whatever its owner (FR-28), the `UnretiredAssumption` blocker names the row, its table, and the evaluated index version, and the Spine's index is authoritative for each row's owner, retirement condition, and target retirement date.
+> Architecture assumptions are indexed and governed in the Architecture Assumptions table of the Architecture Spine at `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md` (frontmatter `updated: 2026-09-09`, versioned by its `architecture_assumption_index_version`) rather than duplicated here; this PRD states no row count, because the Spine increments its index version whenever a row is added, retired, or changed. The range is open: every unretired `ARCH-A-n` row in the index version current at the moment `RQ-1` is evaluated blocks `RQ-1` on the same terms as an `A-n` row, whatever its owner (FR-28), the `UnretiredAssumption` blocker names the row, its table, and the evaluated index version, and the Spine's index is authoritative for each row's owner, retirement condition, and target retirement date.
 
 ### 8. §8.1, line 838 (retirement by party; late rows; target dates)
 
@@ -437,4 +437,4 @@ Proposed (line 49): "AD-5 was corrected in the Spine's second 2026-09-09 update 
 - Story count: `epics.md` says "exactly 33 stories"; the SCP says 29. The PRD states none; keep it that way.
 - `EXT-HOST-1` historical target `a66cdf34`/`2026-09-30`/`./eng/verify-agents-host.sh`: historical only per the register; the PRD does not cite them; keep it that way.
 - Register defects to raise with owners rather than absorb into the PRD: the `PayloadProtectionUnavailable` vocabulary row's host-report phrasing (launch register line 53) versus FR-34; `LR-PARTY-IDENTITY`'s "Agent identity-link changes" (line 100) versus the immutable identity; no `DataHandlingVersion`/tenant-acceptance rule in the Provider Readiness Contract or `EXT-PROVIDER-1`; `epics.md` inventory rows FR3/FR4/FR5/FR12/FR22/FR25 and its absence of `Draft`, `MembershipUnavailable`, `MembershipRejected`, and the 30-day grace; the `AiAgent`/`AIAgent` double spelling at `epics.md` line 144.
-- A future amendment of the SCP or a new proposal must list `prd.md` under `amends_if_approved` for any of the above PRD edits to be scheduled; the current proposal preserves `prd.md` unchanged.
+- A future amendment of the SCP or a new proposal must list `prd-agents-2026-06-23.md` under `amends_if_approved` for any of the above PRD edits to be scheduled; the current proposal preserves `prd-agents-2026-06-23.md` unchanged.

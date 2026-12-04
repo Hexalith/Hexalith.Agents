@@ -2,11 +2,11 @@
 
 ## Source
 
-- `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/sprint-change-proposal-2026-08-01-readiness-rerun.md`
+- `_bmad-output/initiative-agents/sprint-change-proposal-2026-08-01-readiness-rerun/sprint-change-proposal-2026-08-01-readiness-rerun.md`
 
 ## Reconciled Artifacts
 
-- `prd.md`
+- `prd-agents-2026-06-23.md`
 - `addendum.md`
 
 ## Coverage Verdict

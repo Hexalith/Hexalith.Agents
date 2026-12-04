@@ -7,11 +7,13 @@ companions:
   - parties-identity-contract.md
   - owner-implementation-plan.md
   - evidence-and-acceptance.md
-  - ../../implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md
-  - ../../planning-artifacts/external-dependency-register.md
-  - ../../planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
+  - ../tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-prove-trusted-principal-tenant-party-and-approver-readiness-plan.md
+  - ../external-dependency-register.md
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
 sources:
-  - ../../implementation-artifacts/story-5-4-dependency-recheck.md
+  - ../tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-dependency-recheck.md
+type: "spec"
+title: "Story 5.4 dependency implementation contract"
 ---
 
 # Story 5.4 dependency implementation contract

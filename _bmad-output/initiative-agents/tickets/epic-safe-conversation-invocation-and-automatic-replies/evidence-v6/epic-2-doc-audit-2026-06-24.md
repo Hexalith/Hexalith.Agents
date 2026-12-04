@@ -3,7 +3,7 @@
 - **Date:** 2026-06-24
 - **Scope:** Post-Epic-2 verification of project documentation against the actual `Hexalith.Agents` implementation.
 - **Method:** For each candidate, read the current doc claim, compare against the shipped code, and either (a) update a **verified** discrepancy or (b) **discard** when code already matches the doc / the gap is deferred future work / fixing it would be net-new authoring rather than a correction.
-- **Companion:** `epic-2-retro-2026-06-24.md`
+- **Companion:** `../epic-safe-conversation-invocation-and-automatic-replies-retrospective.md`
 
 > Doc landscape note: the repo `docs/` folder is **empty** and the agents-root `README.md` is a one-line stub. The substantive "documentation" for this module is the BMAD planning set — the **architecture spine** (architecture decisions), **epics.md** + **prd.md** (specs/API), plus inline `Program.cs` configuration comments. The audit targets those.
 
@@ -42,7 +42,7 @@
 
 **Doc claim:** Structural Seed lists test projects `Hexalith.Agents.Contracts.Tests`, `Hexalith.Agents.Server.Tests`, `Hexalith.Agents.Client.Tests`, `Hexalith.Agents.UI.Tests`, `Hexalith.Agents.IntegrationTests`.
 
-**Code reality (`Hexalith.Agents.slnx` + `tests/`):** `Hexalith.Agents.Contracts.Tests`, `Hexalith.Agents.Server.Tests`, `Hexalith.Agents.Tests` (domain, 527 tests), `Hexalith.Agents.UI.Tests`. `Client.Tests` and `IntegrationTests` do **not** exist.
+**Code reality (`Hexalith.Agents.slnx` + `../../../../implementation-artifacts/tests`):** `Hexalith.Agents.Contracts.Tests`, `Hexalith.Agents.Server.Tests`, `Hexalith.Agents.Tests` (domain, 527 tests), `Hexalith.Agents.UI.Tests`. `Client.Tests` and `IntegrationTests` do **not** exist.
 
 **Verdict — discard.** This block is explicitly labelled a *"Structural Seed"* (a scaffold, not a current inventory). `Client.Tests` is legitimately absent because `Hexalith.Agents.Client` is still a marker-only project (live client deferred to Epic 4 / story 4.1); `IntegrationTests` is deferred with the live end-to-end bindings (Epic 4). These are **deferred future work, not changed decisions**. The only true omission is the present-but-unlisted domain test project `Hexalith.Agents.Tests`; amending a historical seed scaffold to add one line would misrepresent the seed as an inventory for marginal value. No edit.
 

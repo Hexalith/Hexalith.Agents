@@ -12,7 +12,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $root = Split-Path -Parent $PSScriptRoot
-$register = Get-Content (Join-Path $root '_bmad-output/planning-artifacts/external-dependency-register.md') -Raw
+$register = Get-Content (Join-Path $root '_bmad-output/initiative-agents/external-dependency-register.md') -Raw
 $records = @('EXT-HOST-1', 'EXT-PROTECTION-1', 'EXT-TOPOLOGY-1', 'EXT-SECRETS-1', 'EXT-PARTIES-1',
     'EXT-CONV-AI-1', 'EXT-PROVIDER-1', 'EXT-SAFETY-1', 'EXT-TOKEN-1', 'OD-DAPR-SECURITY-1',
     'OD-INITIAL-OUTPUT-SAFETY-STATUS-1', 'OD-RATE-CONCURRENCY-CONSUMPTION-1')

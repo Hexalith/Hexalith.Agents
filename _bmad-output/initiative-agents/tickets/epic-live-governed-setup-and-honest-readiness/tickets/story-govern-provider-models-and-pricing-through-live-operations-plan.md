@@ -1,16 +1,18 @@
 ---
 title: '5.3 Migrate Provider Governance to Platform Catalog and Tenant Enablement'
-type: 'feature'
+type: "feature"
 created: '2026-09-23'
-status: 'done'
+status: "done"
 route: 'dispatch'
 review_loop_iteration: 5
 baseline_commit: '1d69f3f349b76716fca20ef126ae35ed4a6c4d40'
 context:
-  - '_bmad-output/implementation-artifacts/epic-5-context.md'
-  - '_bmad-output/planning-artifacts/epics.md'
+  - '_bmad-output/initiative-agents/archive-v6/epic-5-context.md'
+  - '_bmad-output/initiative-agents/archive-v6/epics.md'
   - 'references/Hexalith.AI.Tools/hexalith-state-instructions.md'
   - 'references/Hexalith.AI.Tools/hexalith-ux-instructions.md'
+ticket: 3
+baseline_revision: "1d69f3f349b76716fca20ef126ae35ed4a6c4d40"
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -40,46 +42,46 @@ context:
 
 ## Code Map
 
-- `src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs` — reuse pure validation; replace tenant-wide state with `system` entry ownership.
-- `src/Hexalith.Agents.Server/Application/Agents/ProviderCatalogAdministrationOrchestrator.cs` — replace tenant target/`IsProviderAdmin` with Platform scope and entry ID; reuse dispatcher.
-- `src/Hexalith.Agents.Server/Projections/ProviderCatalogReadModelAddresses.cs`, `src/Hexalith.Agents.Server/Application/Queries/ProviderCatalogQueryHandlerBase.cs`, `src/Hexalith.Agents.Server/Ports/ProjectedProviderCatalogReader.cs` — replace tenant catalog slots with authorized platform/tenant join.
-- `src/Hexalith.Agents.Server/Application/Agents/ProviderSelectionVerdict.cs`, `src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor`, and `TenantProviderCatalog.razor` — honor tenant terms eligibility and confirm the exact submitted command, including no-op and rejection outcomes.
+- 0 — reuse pure validation; replace tenant-wide state with `system` entry ownership.
+- 1 — replace tenant target/`IsProviderAdmin` with Platform scope and entry ID; reuse dispatcher.
+- 2, 3, 4 — replace tenant catalog slots with authorized platform/tenant join.
+- 5, 6, and `TenantProviderCatalog.razor` — honor tenant terms eligibility and confirm the exact submitted command, including no-op and rejection outcomes.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] `src/Hexalith.Agents.Contracts/ProviderCatalog/ProviderDataHandlingRecord.cs`, `TenantProviderCatalogEntryView.cs`, and `Commands/CreateProviderModelEntry.cs` — add terms, tenant-safe view, versions, revisions, provenance, and rejections.
-- [x] `src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs` and `src/Hexalith.Agents/TenantProviderEnablement/TenantProviderEnablementAggregate.cs` — implement platform entry and tenant enablement/decision folds, validation, replay, and nonextending grace.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/ProviderCatalogMigrationService.cs` and `ProviderCatalogAdministrationOrchestrator.cs` — migrate deterministic targets, freeze legacy writes, enforce authority before dispatch.
-- [x] `src/Hexalith.Agents.Server/Projections/TenantProviderEnablementProjectionHandler.cs`, `src/Hexalith.Agents.Server/Application/Queries/ProviderCatalogQueryHandlerBase.cs`, and `src/Hexalith.Agents.Server/Ports/ProjectedProviderCatalogReader.cs` — persist/join read models; hide absent and nonenabled entries alike.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/EventStoreProviderCatalogOperations.cs`, `src/Hexalith.Agents.Client/IProviderCatalogOperations.cs`, `src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor`, and `src/Hexalith.Agents.UI/Resources/AgentsResources.fr.resx` — expose scoped writes/reads, acceptance, grace, and truth stages with English/French resources.
-- [x] `test/Hexalith.Agents.Tests/ProviderCatalogAggregateTests.cs`, `test/Hexalith.Agents.Server.Tests/ProviderCatalogEventStoreIntegrationTests.cs`, `test/Hexalith.Agents.UI.Tests/ProviderCatalogUiTests.cs`, and `eng/verify-story-5.3.ps1` — prove migration/replay, persisted end state, isolation, grace, UI, and secret sweep; close `NC-5.3-PLATFORM-CATALOG-SCOPE` in `_bmad-output/planning-artifacts/external-dependency-register.md` only after evidence is accepted.
-- [x] `src/Hexalith.Agents.Server/Ports/ProjectedProviderCatalogReader.cs`, `src/Hexalith.Agents.Server/Application/Agents/ProviderSelectionVerdict.cs`, and `src/Hexalith.Agents.Server/Projections/TenantProviderCatalogViewFactory.cs` — fail selection/activation closed when tenant terms are unaccepted or expired or the authoritative platform stream is ahead of its projection; preserve pending truth for an absent projection. Add live-reader and interaction/activation tests in `test/Hexalith.Agents.Server.Tests`.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/EventStoreProviderCatalogOperations.cs`, `src/Hexalith.Agents.Server/Projections/ProviderCatalogProjectionFold.cs`, `src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor`, and `TenantProviderCatalog.razor` — correlate platform and tenant writes to their exact EventStore command outcomes; show a terminal safe rejection, confirm the submitted message only, and confirm an authoritative no-op without waiting for a new event. Cover concurrent writers, no-op retries, and rejection in server and UI tests.
-- [x] `src/Hexalith.Agents.UI/Components/Pages/TenantProviderCatalog.razor`, `ProviderCatalog.razor`, and `src/Hexalith.Agents.UI/Resources/AgentsResources*.resx` — render the effective time and any tightening declaration with its field-level diff for tenant review, use a localized boolean control for training use, and clear prior decision truth on selecting another entry. Cover English/French rendering and the Fluent switch accessible role/change behavior in UI tests; native browser key handling awaits the platform host.
-- [x] `src/Hexalith.Agents.Server/Projections/ProviderCatalogProjectionHandler.cs` and `src/Hexalith.Agents.Server/Application/Agents/ProviderCatalogMigrationService.cs` — allow already-committed legacy deliveries to finish projecting and refuse migration while any inventoried legacy stream is behind its authoritative checkpoint. Test a delayed legacy delivery before migration and an exact repeat after catch-up.
-- [x] `src/Hexalith.Agents.Server/Ports/ProjectedProviderCatalogReader.cs` — compare the tenant enablement stream head as well as the platform entry stream head before returning a selectable entry. A committed tenant disable or decline awaiting projection must block selection and activation; test both races.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/ProviderCatalogMigrationService.cs` and `src/Hexalith.Agents.Server/Projections/ProviderCatalogProjectionHandler.cs` — reject an existing enabled platform target when all inventoried legacy sources for that key are disabled; preserve the prior disabled-target to enabled-source upgrade for a later tenant. Use the legacy tenant stream checkpoint when an older read model has no per-stream checkpoint. Test both status directions and delivery at sequence two after a pre-upgrade projection.
-- [x] `src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs`, `src/Hexalith.Agents.Server/Projections/ProviderCatalogProjectionFold.cs`, `ProviderCatalogViewFactory.cs`, and `src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor` — require expected capability version on public platform updates, reject corrupt projection payloads without acknowledging them, and keep a missing platform projection pending in both its read result and operator UI state. Test stale/no-version update, corrupt delivery, and missing model truth/state.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/EventStoreProviderCatalogOperations.cs` — distinguish an unavailable platform read from a provider/model that is genuinely absent before tenant enablement, with focused tests.
-- [x] `src/Hexalith.Agents.UI/Components/Pages/TenantProviderCatalog.razor` and `ProviderCatalog.razor` — preserve per-entry pending locks for DataHandlingAcceptance and ProviderCatalogMutation after polling times out until each exact command has terminal truth, while unrelated entries remain usable; expose editable text-generation and safe capability flags; let an operator explicitly clear a configuration reference without rendering its stored value. Test pending resubmission for both families, capability edits, and clearing.
-- [x] `references/Hexalith.EventStore/tests/Hexalith.EventStore.Server.Tests/Commands/CommandStatusControllerTests.cs`, `references/Hexalith.EventStore/tests/Hexalith.EventStore.Client.Tests/Gateway/EventStoreGatewayClientTests.cs`, `eng/verify-story-5.3.ps1`, and `test/Hexalith.Agents.UI.Tests/ProviderCatalogGovernanceUiTests.cs` — assert the status API returns and the gateway reads the owning tenant, include both focused status tests in the story gate, and assert both exact formatted tenant-review times in English and French.
-- [x] `src/Hexalith.Agents.Server/Projections/TenantProviderCatalogViewFactory.cs` and `src/Hexalith.Agents.Server/Application/Agents/EventStoreProviderCatalogOperations.cs` — preserve pending detail truth when a projection is absent and compare tenant and known platform stream heads before public tenant list/detail calls claim `Current` or `ProjectionConfirmed`; if completeness cannot be proven, return pending truth. Test absent projection and delayed terms/disable projections through the public query path.
-- [x] `src/Hexalith.Agents.Server/Ports/ProjectedProviderCatalogReader.cs` and `src/Hexalith.Agents.UI/Components/Pages/TenantProviderCatalog.razor` — reevaluate the exclusive grace deadline after awaited stream reads before returning a selection result, and refresh a tenant page when its displayed grace deadline arrives. Test the in-flight deadline crossing and an open page crossing the deadline.
-- [x] `src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor` — permit disabling tenant enablement without platform terms, and retain exact pending outcome evidence for a tenant/model enablement write after polling times out. Test disable-without-terms and prevent same-target resubmission while unrelated targets remain usable.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/ProviderCatalogMigrationService.cs` — compare existing platform and tenant target projections to their authoritative stream heads before preflight/repeat results; correlate dispatched migration commands to their exact terminal status so a rejection is not reported as pending or confirmed by another command. Test stale-target no-op/conflict and rejected dispatch.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/EventStoreProviderCatalogOperations.cs` and `references/Hexalith.EventStore/tests/Hexalith.EventStore.Client.Tests/Gateway/EventStoreGatewayClientTests.cs` — report a missing command status as unverifiable unless submission evidence exists, and assert a completed zero-event HTTP status deserializes `EventCount = 0` for no-op confirmation.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/EventStoreProviderCatalogOperations.cs` and `src/Hexalith.Agents.Server/Application/Queries/ProviderCatalogQueryHandlerBase.cs` — apply authoritative platform and tenant stream-head checks to every operator list/detail, operator enablement inspection, and tenant EventStore `/query` result before labeling it current or confirmed; keep absent or unverifiable data pending. Test both read surfaces with delayed platform and tenant projection deliveries.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/EventStoreProviderCatalogOperations.cs` — when an operator enables a tenant immediately after a platform create, distinguish a committed platform stream with lagging projection from an absent entry, returning unavailable/pending rather than `NotFound`. Test that race.
-- [x] `src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor`, `TenantProviderCatalog.razor`, and a session-scoped pending-command store — retain per-resource pending command identities and locks across component navigation and browser refresh for `ProviderCatalogMutation` and `DataHandlingAcceptance`; restore exact pending truth, and release only after the same command's terminal result. Test navigation and the persisted store boundary without exposing secret data.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/ProviderCatalogMigrationService.cs` — before reporting `ProjectionConfirmed`, recheck all migrated platform and tenant targets against their authoritative stream heads and expected metadata/status so a concurrent mutation earlier in a multi-entry run is detected. Test a mutation after an earlier target is confirmed but before the final result.
-- [x] `src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs` and `references/Hexalith.EventStore/tests/Hexalith.EventStore.Server.Tests/Actors/CoordinatedCommandActorTests.cs` — reject undefined `SafeCapabilityFlags` bits on create/update and test a fenced stale-source command after target reconciliation misses, proving it cannot mutate tenant state. Include the focused EventStore case in the story gate.
-- [x] `src/Hexalith.Agents.Server/Application/Agents/ProviderCatalogMigrationService.cs` — retain initial legacy source and confirmed target checkpoints, recheck source stream heads and target checkpoints at the end, and refuse confirmation after an intervening source event or a target disable/re-enable even when final metadata/status matches. Test both multi-entry races without losing prior no-op and conflict behavior.
-- [x] `src/Hexalith.Agents.Server/Application/Queries/ProviderCatalogQueryHandlerBase.cs` and tenant query handlers — evaluate grace eligibility after authoritative stream reads, using an injectable clock; a deadline crossed during a delayed query must not return selectable Grace truth.
-- [x] `src/Hexalith.Agents.Server/Ports/ProjectedProviderCatalogReader.cs` — when a tenant-enabled key has no platform projection, check its named authoritative platform stream and return unavailable/pending rather than absence if committed; preserve hidden/absent indistinguishability before any platform-specific read. Test delayed create, hidden, and absent keys.
-- [x] `src/Hexalith.Agents.Contracts/ProviderCatalog/Commands/EnableProviderModelEntry.cs`, `DisableProviderModelEntry.cs`, and `src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs` — require a caller-observed lifecycle revision or stream sequence on enable/disable, reject stale intent, and carry the value through API/client/UI and migration. Test two operators with stale intent while retaining exact retry behavior.
-- [x] `src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor` — key tenant enablement pending state by tenant and provider/model so tenant A cannot block tenant B, and offer a disabled create option that can stage an entry before terms are complete. Test both UI cases.
-- [x] `test/Hexalith.Agents.Server.Tests/ProviderCatalogCoordinationIntegrationTests.cs` and `test/Hexalith.Agents.Server.Tests/TenantProviderCatalogIntegrationTests.cs` — prove a fenced provider command reaches the real source-terms coordinator and a skipped tenant event leaves its persisted checkpoint unchanged and tenant reads pending; include both in the story gate.
+- [x] 7, `TenantProviderCatalogEntryView.cs`, and 8 — add terms, tenant-safe view, versions, revisions, provenance, and rejections.
+- [x] 9 and 10 — implement platform entry and tenant enablement/decision folds, validation, replay, and nonextending grace.
+- [x] 11 and `ProviderCatalogAdministrationOrchestrator.cs` — migrate deterministic targets, freeze legacy writes, enforce authority before dispatch.
+- [x] 12, 13, and 14 — persist/join read models; hide absent and nonenabled entries alike.
+- [x] 15, 16, 17, and 18 — expose scoped writes/reads, acceptance, grace, and truth stages with English/French resources.
+- [x] 19, 20, 21, and 22 — prove migration/replay, persisted end state, isolation, grace, UI, and secret sweep; close `NC-5.3-PLATFORM-CATALOG-SCOPE` in `_bmad-output/initiative-agents/external-dependency-register.md` only after evidence is accepted.
+- [x] 24, 25, and 26 — fail selection/activation closed when tenant terms are unaccepted or expired or the authoritative platform stream is ahead of its projection; preserve pending truth for an absent projection. Add live-reader and interaction/activation tests in `test/Hexalith.Agents.Server.Tests`.
+- [x] 28, 29, 30, and `TenantProviderCatalog.razor` — correlate platform and tenant writes to their exact EventStore command outcomes; show a terminal safe rejection, confirm the submitted message only, and confirm an authoritative no-op without waiting for a new event. Cover concurrent writers, no-op retries, and rejection in server and UI tests.
+- [x] 31, `ProviderCatalog.razor`, and 32 — render the effective time and any tightening declaration with its field-level diff for tenant review, use a localized boolean control for training use, and clear prior decision truth on selecting another entry. Cover English/French rendering and the Fluent switch accessible role/change behavior in UI tests; native browser key handling awaits the platform host.
+- [x] 33 and 34 — allow already-committed legacy deliveries to finish projecting and refuse migration while any inventoried legacy stream is behind its authoritative checkpoint. Test a delayed legacy delivery before migration and an exact repeat after catch-up.
+- [x] 35 — compare the tenant enablement stream head as well as the platform entry stream head before returning a selectable entry. A committed tenant disable or decline awaiting projection must block selection and activation; test both races.
+- [x] 36 and 37 — reject an existing enabled platform target when all inventoried legacy sources for that key are disabled; preserve the prior disabled-target to enabled-source upgrade for a later tenant. Use the legacy tenant stream checkpoint when an older read model has no per-stream checkpoint. Test both status directions and delivery at sequence two after a pre-upgrade projection.
+- [x] 38, 39, `ProviderCatalogViewFactory.cs`, and 40 — require expected capability version on public platform updates, reject corrupt projection payloads without acknowledging them, and keep a missing platform projection pending in both its read result and operator UI state. Test stale/no-version update, corrupt delivery, and missing model truth/state.
+- [x] 41 — distinguish an unavailable platform read from a provider/model that is genuinely absent before tenant enablement, with focused tests.
+- [x] 42 and `ProviderCatalog.razor` — preserve per-entry pending locks for DataHandlingAcceptance and ProviderCatalogMutation after polling times out until each exact command has terminal truth, while unrelated entries remain usable; expose editable text-generation and safe capability flags; let an operator explicitly clear a configuration reference without rendering its stored value. Test pending resubmission for both families, capability edits, and clearing.
+- [x] 43, 44, 45, and 46 — assert the status API returns and the gateway reads the owning tenant, include both focused status tests in the story gate, and assert both exact formatted tenant-review times in English and French.
+- [x] 47 and 48 — preserve pending detail truth when a projection is absent and compare tenant and known platform stream heads before public tenant list/detail calls claim `Current` or `ProjectionConfirmed`; if completeness cannot be proven, return pending truth. Test absent projection and delayed terms/disable projections through the public query path.
+- [x] 49 and 50 — reevaluate the exclusive grace deadline after awaited stream reads before returning a selection result, and refresh a tenant page when its displayed grace deadline arrives. Test the in-flight deadline crossing and an open page crossing the deadline.
+- [x] 51 — permit disabling tenant enablement without platform terms, and retain exact pending outcome evidence for a tenant/model enablement write after polling times out. Test disable-without-terms and prevent same-target resubmission while unrelated targets remain usable.
+- [x] 52 — compare existing platform and tenant target projections to their authoritative stream heads before preflight/repeat results; correlate dispatched migration commands to their exact terminal status so a rejection is not reported as pending or confirmed by another command. Test stale-target no-op/conflict and rejected dispatch.
+- [x] 53 and 54 — report a missing command status as unverifiable unless submission evidence exists, and assert a completed zero-event HTTP status deserializes `EventCount = 0` for no-op confirmation.
+- [x] 55 and 56 — apply authoritative platform and tenant stream-head checks to every operator list/detail, operator enablement inspection, and tenant EventStore `/query` result before labeling it current or confirmed; keep absent or unverifiable data pending. Test both read surfaces with delayed platform and tenant projection deliveries.
+- [x] 58 — when an operator enables a tenant immediately after a platform create, distinguish a committed platform stream with lagging projection from an absent entry, returning unavailable/pending rather than `NotFound`. Test that race.
+- [x] 59, `TenantProviderCatalog.razor`, and a session-scoped pending-command store — retain per-resource pending command identities and locks across component navigation and browser refresh for `ProviderCatalogMutation` and `DataHandlingAcceptance`; restore exact pending truth, and release only after the same command's terminal result. Test navigation and the persisted store boundary without exposing secret data.
+- [x] 60 — before reporting `ProjectionConfirmed`, recheck all migrated platform and tenant targets against their authoritative stream heads and expected metadata/status so a concurrent mutation earlier in a multi-entry run is detected. Test a mutation after an earlier target is confirmed but before the final result.
+- [x] 61 and 62 — reject undefined `SafeCapabilityFlags` bits on create/update and test a fenced stale-source command after target reconciliation misses, proving it cannot mutate tenant state. Include the focused EventStore case in the story gate.
+- [x] 63 — retain initial legacy source and confirmed target checkpoints, recheck source stream heads and target checkpoints at the end, and refuse confirmation after an intervening source event or a target disable/re-enable even when final metadata/status matches. Test both multi-entry races without losing prior no-op and conflict behavior.
+- [x] 64 and tenant query handlers — evaluate grace eligibility after authoritative stream reads, using an injectable clock; a deadline crossed during a delayed query must not return selectable Grace truth.
+- [x] 65 — when a tenant-enabled key has no platform projection, check its named authoritative platform stream and return unavailable/pending rather than absence if committed; preserve hidden/absent indistinguishability before any platform-specific read. Test delayed create, hidden, and absent keys.
+- [x] 66, `DisableProviderModelEntry.cs`, and 67 — require a caller-observed lifecycle revision or stream sequence on enable/disable, reject stale intent, and carry the value through API/client/UI and migration. Test two operators with stale intent while retaining exact retry behavior.
+- [x] 68 — key tenant enablement pending state by tenant and provider/model so tenant A cannot block tenant B, and offer a disabled create option that can stage an entry before terms are complete. Test both UI cases.
+- [x] 69 and 70 — prove a fenced provider command reaches the real source-terms coordinator and a skipped tenant event leaves its persisted checkpoint unchanged and tenant reads pending; include both in the story gate.
 
 **Acceptance Criteria:**
 - Given a Platform Operator, when a valid catalog command commits, then only the `system` entry changes and replay preserves terms, pricing, versions, and enablement.
@@ -162,7 +164,7 @@ Code review 2026-09-24, group 1 of 4: domain aggregates (`src/Hexalith.Agents/{P
 - [x] [Review][Patch] Make the enable/disable version-regression test reach its handlers [test/Hexalith.Agents.Tests/ProviderCatalogVersionRegressionTests.cs:77] — The commands omit `ExpectedLifecycleRevision`, so both are rejected with `ProviderModelLifecycleRevisionRejected` and the test passes without ever enabling or disabling. Pass revisions 1 and 2 and assert `IsSuccess`.
 - [x] [Review][Patch] Remove the non-currency ISO codes `XXX` and `XTS` from the pricing currency set [src/Hexalith.Agents.Contracts/ProviderCatalog/Iso4217CurrencyCodes.cs:18] — ISO 4217 defines them as "no currency" and "reserved for testing". Today an entry priced in either passes `HasValidPricing` and is selectable.
 - [x] [Review][Patch] Complete the XML `<param>`/`<returns>` docs the chunk (a) patch marked done [src/Hexalith.Agents.Contracts/ProviderCatalog/ProviderDataHandlingPolicy.cs:13] — Missing on all seven `ProviderDataHandlingPolicy` methods, on `TenantProviderEligibility.Evaluate`, on the `TenantProviderEnablementState.Apply` overloads, on `ProviderCatalogState.Apply(InvalidProviderDataHandlingRejection)`, and on the records `InvalidProviderDataHandlingRejection` and `TenantProviderEligibilityResult`.
-- [x] [Review][Defer] Explicit pricing-version rule on update is untested [src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs:621] — deferred: already recorded in `deferred-work.md` (chunk (a), 2026-09-24). The UI always sends `PricingVersion: 0`.
+- [x] [Review][Defer] Explicit pricing-version rule on update is untested [src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs:621] — deferred: already recorded in `../../../deferred-work.md` (chunk (a), 2026-09-24). The UI always sends `PricingVersion: 0`.
 
 **Rejected (chunk 1 re-review):**
 
@@ -225,7 +227,7 @@ Code review 2026-09-25, group A of 3: domain aggregates (`src/Hexalith.Agents/{P
 - low — Enable/disable of an entry already in the requested state at the current revision rejects instead of `AlreadyApplied`: pre-existing; a current revision means the operator saw the current state, and exact retries dedupe by message ID.
 - low — No test replays `TenantProviderGovernanceRejected` or a decision for an unknown entry; the `_and_replays` test folds incrementally: no named regression.
 - low — Disable/re-enable keeps earlier acceptance: already adjudicated.
-- already deferred — Explicit pricing-version rule on update is untested (chunk (a), `deferred-work.md`).
+- already deferred — Explicit pricing-version rule on update is untested (chunk (a), `../../../deferred-work.md`).
 
 ### Review Findings — group 1 fourth pass (2026-09-25)
 
@@ -344,7 +346,7 @@ Code review 2026-09-26, group 2 slice 1 of 2 (commands and coordination): `src/H
 - low — Duplicated extension-key and domain literals: `Hexalith.Agents.EventStore` references only Contracts, where these keys are not defined; moving them adds public surface without a shown divergence.
 - false — `IsProviderAdmin`/hard-coded `IsPlatformOperator: true` lets the wrong authority through: `WriteAsync` and `WriteTenantAsync` gate on the caller context before building the request.
 - low — Agents adapter depends on EventStore server policy types and registration is not startup-validated: host composition is tracked under DW-21.
-- false — `/migration` has no authorization: `ProviderCatalogMigrationService.MigrateAsync` requires a Platform Operator before any read.
+- false — 92 has no authorization: `ProviderCatalogMigrationService.MigrateAsync` requires a Platform Operator before any read.
 - low — A non-string receipt `effect` loses the message identity: EventStore never emits one; the behavior is deliberately pinned by test.
 - low — The coordinated-conflict status write skips execution-fence validation: the coordinator returns the same durable result for every replica, so no divergent overwrite was shown; adding the guard is extra complexity.
 - low — The command digest is computed before a rejection is needed: only a malformed raw payload that passes identity parsing is affected.
@@ -371,7 +373,7 @@ Code review 2026-09-26, group 2 slice 2 of 2 (migration, projections, freshness,
 - [x] [Review][Patch] Add the tenant-terms eligibility step (`IsSelectableForNewActiveUse` → `Unavailable`) to the verdict precedence remarks [src/Hexalith.Agents.Server/Application/Agents/ProviderSelectionVerdict.cs:13]
 - [x] [Review][Patch] Delete the unreachable `platformEntry is null ? NotFound()` branch after the early return [src/Hexalith.Agents.Server/Ports/ProjectedProviderCatalogReader.cs:122]
 - [x] [Review][Patch] Correct the `LastSequenceNumber` XML doc: it is now the sum of per-entry stream sequences, not the highest aggregate sequence [src/Hexalith.Agents.Server/Projections/ProviderCatalogReadModel.cs:36]
-- [x] [Review][Defer] Platform-scope catalog queries arriving through EventStore `/query` now require `HttpAgentAdministrationContextProvider` to prove `Agents.PlatformOperator` from the ambient `HttpContext` [src/Hexalith.Agents.Server/Application/Queries/ProviderCatalogQueryHandlerBase.cs:193] — deferred: maybe-false, high if true. No `AddAuthentication`/JWT setup exists in `src/`, so the context is `Anonymous` in this repository's host; settle under DW-21 by confirming the deployed domain-service host authenticates the bearer token EventStore forwards on the Dapr-invoked `/query` call.
+- [x] [Review][Defer] Platform-scope catalog queries arriving through EventStore 96 now require `HttpAgentAdministrationContextProvider` to prove `Agents.PlatformOperator` from the ambient `HttpContext` [src/Hexalith.Agents.Server/Application/Queries/ProviderCatalogQueryHandlerBase.cs:193] — deferred: maybe-false, high if true. No `AddAuthentication`/JWT setup exists in `src/`, so the context is `Anonymous` in this repository's host; settle under DW-21 by confirming the deployed domain-service host authenticates the bearer token EventStore forwards on the Dapr-invoked `/query` call.
 - [x] [Review][Defer] `ProviderSelectionVerdict.HasValidPricing` now uses the ISO 4217 list, but no selection-orchestrator test covers a non-ISO currency (`ZZZ`, `XTS`) mapping to `Unpriced` [test/Hexalith.Agents.Server.Tests/AgentProviderSelectionOrchestratorTests.cs:105] — deferred: aggregate and migration validate currency at write time, so only pre-validation data is exposed.
 
 **Rejected (group 2 slice 2 first pass):**
@@ -614,3 +616,277 @@ Grace requires each pending version to cumulatively tighten the tenant's accepte
 **2026-09-26 group 2 slice 1 patch result:** All 13 accepted patches are implemented. `pwsh -NoProfile -File eng/verify-story-5.3.ps1` passed with three zero-warning builds, focused EventStore server/client/domain/Agents server/UI suites of 34/2/140/159/54 cases, full owning projects of 689/6/904/798/1157 cases, and composition suites of 9/7 cases; no tests failed or skipped. Root and EventStore worktrees pass `git diff --check`; the EventStore coordinator fix and its tests are uncommitted submodule edits. Slice 2 (migration, projections, freshness, query handlers, projected reader, selection verdict) remains to be reviewed. `NC-5.3-PLATFORM-CATALOG-SCOPE` remains open pending complete legacy inventory, external gateway registration (DW-21), and live Dapr sidecar evidence.
 
 **2026-09-27 group 2 slice 2 patch result:** All 17 accepted patches (including decision option 1) are implemented. `pwsh -NoProfile -File eng/verify-story-5.3.ps1` passed with three zero-warning builds, focused EventStore server/client/domain/Agents server/UI suites of 34/2/140/174/54 cases, full owning projects of 689/6/904/816/1157 cases, and composition suites of 12/7 cases; no tests failed or skipped. With the migration, reader, and query-base fixes reverted, all nine fix-dependent new tests failed. Root `git diff --check` passed. All four review groups are now complete. `NC-5.3-PLATFORM-CATALOG-SCOPE` remains open pending complete legacy inventory, external gateway registration (DW-21), and live Dapr sidecar evidence; the platform-query authentication residual is deferred under DW-21.
+
+## v6 epic acceptance and dependencies
+
+As a Platform Operator,
+I want one platform Provider/model catalog with explicit tenant enablement,
+So that catalog truth is administered once while every tenant sees and selects only entries enabled for it.
+
+**Primary Demonstrable Outcome:** Shipped tenant-scoped catalog state is migrated idempotently into the platform `ProviderCatalog` under reserved tenant `system` plus tenant-scoped `TenantProviderEnablement`, and public tenant queries expose only the enabled safe join.
+
+**Dependencies:**
+
+- **Prior stories:** 5.1.
+- **External:** None. Catalog governance and migration do not invoke the Provider; runtime use remains gated by `EXT-PROVIDER-1` in consuming stories.
+- **Non-conformance:** `NC-5.3-PLATFORM-CATALOG-SCOPE` remains open in the external-dependency register until the shipped tenant-scoped catalog is migrated and frozen as historical evidence.
+- **Resolved historical-consumption ruling:** Product selected Branch B on 2026-09-10: completed historical Story 5.3 executed no `EXT-PROVIDER-1` seam, so no dependency non-conformance was created. This ruling does not commit `EXT-PROVIDER-1`, advance its status, or change its current consumers.
+- **Forward dependencies:** None; this story publishes catalog truth but does not invoke the Provider.
+
+**Acceptance Criteria:**
+
+**November audit regression criterion.** For duplicate catalog delivery, use the checkpoint of the addressed stream, including a pre-upgrade tenant catalog. A wholly checkpointed batch produces no write. A mixed batch validates every pending event and rejects a gap before writing. Compare allocations for a duplicate on catalogs of 10, 100 and 1,000 entries.
+
+**Given** an AD-30 `Platform` principal and valid Provider/model capability and pricing metadata
+**When** a create, update, enable, or disable command is accepted
+**Then** the command targets reserved tenant `system` and one `ProviderCatalog` stream per (`ProviderId`, `ModelId`) and durably records label, platform enablement, text-generation capability, positive context/output/timeout limits, secret reference/configured state, versioned pricing units/currency, and a non-reusable monotonic CapabilityVersion
+**And** tenant principals cannot mutate platform catalog state and replay and duplicate delivery produce the same state.
+
+**Given** Provider/model data-handling terms are created or changed
+**When** platform catalog governance accepts the change
+**Then** the catalog owns and advances `DataHandlingVersion` with the governed capability/pricing record
+**And** replay, migration, API/client, UI, and evidence surfaces preserve that version without inferring Provider behavior or consuming `EXT-PROVIDER-1`.
+
+**Given** an enabled Provider/model has a current data-handling record whose four governed fields are presented to an authorized Tenant Agent Administrator
+**When** the administrator accepts or declines the named `DataHandlingVersion` with a non-whitespace justification at the expected tenant-enablement revision
+**Then** one lock-bearing `DataHandlingAcceptance` command records the decision, actor and role basis, version, exact rendered confirmation set, and authoritative pending/projection-confirmed references without changing platform catalog truth
+**And** a stale or superseded version, missing justification, unauthorized actor, duplicate divergent submission, or cross-tenant target is rejected before mutation or Provider work.
+
+**Given** the Provider/model publishes a newer data-handling version
+**When** its declared and structurally verified change is a tightening relative to the tenant's last accepted version
+**Then** one cumulative grace deadline is derived from the first unaccepted tightening version, later unaccepted versions cannot extend it, and the tenant remains callable only until `EvaluatedAt >= GraceExpiresAt`
+**And** a neutral/loosening change, explicit decline, lapsed grace, or missing current/in-force version blocks readiness and Provider invocation with the defined safe reason.
+
+**Given** an authorized Platform Operator and a tenant
+**When** a Provider/model entry is enabled or disabled for that tenant
+**Then** `TenantProviderEnablement(TenantId)` records the system-catalog entry visibility independently of platform enablement
+**And** tenant administrators cannot mutate enablement or infer any other tenant's enablement.
+
+**Given** shipped tenant-scoped Provider catalog streams and read models
+**When** the catalog migration runs
+**Then** it writes deterministic platform-catalog and tenant-enablement targets carrying `MigratedFrom`, treats an exact repeat as a no-op, and reports a typed conflict for divergent duplicates
+**And** legacy streams and projections are frozen for history rather than rewritten or deleted.
+
+**Given** a Provider/model catalog query or Agent model selection
+**When** the public client/API and Provider catalog UI consume the projection
+**Then** tenant results join `provider-catalog` with `tenant-provider-enablement` and expose current safe capability, pricing, platform and tenant eligibility, configured-state, CapabilityVersion, projection version, and freshness without secret values or Provider SDK types
+**And** absent and non-enabled entries return the identical not-found result while a platform-only blocker renders `PlatformNotReady`.
+
+**Given** secret-backed configuration
+**When** commands, events, projections, responses, logs, traces, audit summaries, browser output, or accessible names are inspected
+**Then** only the secret reference and configured/not-configured state are present
+**And** poison secret values are absent from every captured artifact.
+
+**Given** unauthorized, wrong-principal-kind, cross-tenant Agent-selection, stale-revision, regressed-version, or invalid-pricing input
+**When** the operation executes
+**Then** it fails before durable mutation or secret resolution with a typed support-safe outcome
+**And** existing Agents and historical evidence are not rewritten.
+
+**Evidence Manifest:**
+
+| Field | Story 5.3 evidence |
+| --- | --- |
+| Requirements | FR4, FR5, FR19-FR25, FR28; OQ-29; NFR1, NFR4, NFR6, NFR10; UX-DR4, UX-DR11-UX-DR17, UX-DR21, UX-DR26, UX-DR30, UX-DR41; AD-2, AD-9, AD-10, AD-12, AD-14, AD-15, AD-17, AD-21, AD-22, AD-28 |
+| OwnedClauses | FR4.live-provider-catalog; FR4.disabled-not-usable; FR4.data-handling-version-and-governed-record; FR5.future-only-selection; FR5.tenant-data-handling-accept-decline; FR21.missing-or-unaccepted-provider-blocks; FR24.provider-and-acceptance-change-evidence; OQ29.DataHandlingVersion; NFR6.secret-nondisclosure; NFR10.current-pricing-input; UX-DR4.safe-provider-grid; UX-DR21.provider-result-not-inferred; AD-2.platform-catalog-and-tenant-enablement; AD-9.adapter-boundary; AD-10.capability-version-limits-and-data-handling-readiness; AD-12.DataHandlingAcceptance-lock; AD-14.secret-safety; AD-22.acceptance-audit; AD-28.grace-deadline-authority; AD-30.platform-principal |
+| Dependencies | Story 5.1; no external dependency; closes `NC-5.3-PLATFORM-CATALOG-SCOPE` |
+| EvidenceLevel | Levels 2 and 4: catalog aggregate behavior and live EventStore/query/UI component path |
+| TestOrArtifact | ProviderCatalogMigrationTests; ProviderCatalogAggregateTests; TenantProviderEnablementAggregateTests; DataHandlingAcceptanceAggregateTests; DataHandlingGraceDeadlineTests; ProviderCatalogEventStoreIntegrationTests; ProviderCatalogQueryTests; ProviderCatalogUiTests; DataHandlingAcceptanceUiTests; secret poison-sweep report |
+| VerificationCommand | pwsh ./eng/verify-story-5.3.ps1 |
+| NegativeEvidence | ProviderCatalogAuthorizationTests.CrossTenantSelectionIsDenied; ProviderCatalogAuthorizationTests.TenantPrincipalCannotMutatePlatformCatalogOrEnablement; DataHandlingAcceptanceIsolationTests; StaleSupersededOrUnjustifiedDataHandlingDecisionTests; GraceCannotExtendAcrossUnacceptedVersionsTests; ProviderCatalogVersionRegressionTests; ProviderCatalogMigrationConflictTests; ProviderSecretLeakTests; invalid pricing/limit cases |
+| Result | Done under the September 27 review. NC-5.3-PLATFORM-CATALOG-SCOPE remains open for legacy inventory, DW-21 and live sidecar evidence. |
+
+## Prior builds
+
+### spec-5-3-fix-review-readiness-gate
+
+Original record: _bmad-output/initiative-agents/archive-v6/spec-5-3-fix-review-readiness-gate.md.
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** Story 5.3 cannot enter adversarial review because its completed specification lacks the mandatory Dev Agent Record and nested File List required by the fail-closed readiness gate.
+
+**Approach:** Add the smallest canonical record structure, list every path changed by this repair, and run the readiness command so it generates fresh managed Release-test evidence and confirms exact File List parity.
+
+**2026-10-10 decision:** Close this repair as superseded. Retain the existing Story 5.3 record and File List, leave the readiness gate retired, and do not generate new gate evidence.
+
+</frozen-after-approval>
+
+## Implementation Notes
+
+- Added the canonical `## Dev Agent Record` and nested `### File List` to Story 5.3.
+- Kept test counts out of hand-authored prose so the readiness command remains the sole owner of managed Release-test evidence.
+- Included both artifacts changed by this bounded repair so the File List can match Git status exactly.
+- 2026-10-10 continuation: Story 5.3 already contains the record and File List, and the worktree was clean. Commit `2e3fd00ccc07f88e00824e5dfbca059e452af6a0` deliberately removed `tools/check-story-review-readiness.py`, its tests, and the code-review override on 2026-09-23 because Git and CI already covered the checks. The approved intent still requires running that retired command, so implementation stopped for replanning.
+- 2026-10-10 resolution: The human chose to close this repair as superseded. No gate was restored and no fresh gate evidence was generated.
+
+## Code Map
+
+- `_bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md` already has `## Dev Agent Record`, a managed Release-test evidence block dated 2026-09-08, and `### File List` naming both repair artifacts.
+- `tools/check-story-review-readiness.py` was deleted in commit `2e3fd00ccc07f88e00824e5dfbca059e452af6a0`; the same commit removed the code-review override and gate tests.
+- `eng/verify-story-5.3.ps1` still exists as the Story 5.3 verifier, but it is distinct from the retired readiness gate.
+
+### spec-5-3-govern-provider-models-and-pricing-through-live-operations
+
+Original record: _bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md.
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** Provider catalog create, update, enable, disable, and inspection still hit deferred or unavailable seams, and catalog records have no versioned pricing. Administrators cannot persist safe capability and pricing truth through EventStore or see the same current projection on the API, client, and Provider catalog UI.
+
+**Approach:** Bind the existing `ProviderCatalog` aggregate and public catalog surface to a live DomainService/EventStore command-query-projection path; add administrator-supplied versioned pricing units and currency; publish one authoritative catalog read model with CapabilityVersion, projection version, and freshness; and prove replay, eligibility, authorization, and secret non-disclosure with persisted end-state evidence. Do not invoke a Provider or claim adapter availability.
+
+## Boundaries & Constraints
+
+**Always:** Treat `_bmad-output/initiative-agents/archive-v6/epics.md` Story 5.3 as executable authority. Authorize provider-catalog administration (`actor:agentsProviderAdmin`, trusted-extension style from Story 5.2) before mutation or lookup-dependent disclosure. Keep aggregate handlers pure; impure work stays in application adapters. Persist only through Hexalith.EventStore (`IReadModelStore` + freshness). Reuse `EventStoreAgentCommandDispatcher`, the Agent-setup projection/query/truth-flow, and existing `IProviderCatalogOperations` / `MapProviderCatalog` routes. CapabilityVersion stays monotonic and non-reusable (1 on create, +1 on metadata or pricing updates, unchanged by enable/disable). Disabled, unconfigured, unpriced, invalid-limit, regressed, or unknown entries are not eligible for a new active selection. Public types expose secret reference and configured/not-configured state only. UI uses FrontComposer and Fluent UI V5; writes follow submitted → authoritative-pending → projection-confirmed; Success is never inferred callability.
+
+**Ask First:** If a newly committed EXT-PROVIDER-1 artifact requires reshaping catalog contracts or inventing a generation or prepared-attempt adapter, stop and ask. If pricing must be a live Provider price feed, FX conversion, or SDK price object rather than administrator-supplied versioned units and currency, stop and ask. If catalog-admin HTTP identity must be a new role distinct from the existing `Agents.Administrator` policy already on `/agents/providers`, stop and ask.
+
+**Never:** Do not implement `IAgentGenerationProvider`, prepared-attempt execution, or Provider SDK types. Do not mark EXT-PROVIDER-1 Committed or Available, and do not claim production enablement. Do not bind live Agent provider-selection writes, Party or approver readiness, launch-readiness, host topology, or activation (Stories 5.4–5.7). Do not treat host configuration, lifecycle active, or optimistic UI as catalog truth or callability. Do not disclose another tenant's existence, catalog rows, counts, diagnostics, secret values, or configuration references in browser or accessible output. Do not leave Deferred or Unavailable as the production catalog path when EventStore is configured.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----------|--------------|---------------------------|----------------|
+| Authorized catalog command | Valid create, update, enable, or disable with capability, versioned pricing, and secret reference | Persist ProviderCatalog events; replay reconstructs identical state; return structured accepted identity (provider/model, message/correlation, Submitted) | Typed validation or conflict; no partial mutation or infrastructure leak |
+| Catalog query and UI | Accepted events projected | Same safe capability, pricing, enablement, configured-state, CapabilityVersion, projection version, and freshness; writes show submitted / authoritative-pending / projection-confirmed; ineligible rows are not selectable | Never infer callability or Provider readiness triples |
+| Duplicate, stale, invalid, or regressed | Duplicate command, stale revision, invalid or missing pricing or limits, reused or decreased CapabilityVersion, or replayed projection | Exact duplicates are idempotent; others fail closed with a typed outcome; persisted read-model end state stays deterministic | Do not overwrite prior state or accept optimistic success |
+| Unauthorized, cross-tenant, or secret | Missing catalog-admin authority, other tenant, or poison secret value | Deny before mutation, disclosure, or secret resolution; selection via `IProviderCatalogReader` is Unauthorized or ineligible | No target existence, rows, counts, diagnostics, secret values, or SDK types in any captured artifact |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `_bmad-output/planning-artifacts/epics.md:1262-1309` -- authoritative Story 5.3 ACs and evidence manifest. EXT-PROVIDER-1 Uncommitted does not authorize inventing an adapter.
+- `src/Hexalith.Agents/ProviderCatalog/{ProviderCatalogAggregate,ProviderCatalogState,ProviderModelEntryState,ProviderCatalogInspection}.cs` -- pure handlers and replay; `[EventStoreDomain("provider-catalog")]`; `actor:agentsProviderAdmin`; CapabilityVersion already 1 then +1; add pricing; tighten `IsSelectableForNewActiveUse` beyond enabled-only (`ProviderCatalogInspection.cs:97`).
+- `src/Hexalith.Agents.Contracts/ProviderCatalog/Commands/{Create,Update,Enable,Disable}ProviderModelEntry.cs` -- public writes exist; Create/Update lack pricing (`CreateProviderModelEntry.cs:18-28`).
+- `src/Hexalith.Agents.Contracts/ProviderCatalog/Events/` + `ProviderCatalogEntryView.cs:29-42` -- events and view lack pricing, projection version, and freshness; keep `ConfigurationReferenceId` as the only secret-adjacent field.
+- `src/Hexalith.Agents.Contracts/ProviderCatalog/Queries/{ListProviderCatalogEntriesQuery,GetProviderCatalogEntryQuery}.cs` -- contracts exist; no handlers.
+- `src/Hexalith.Agents.Server/Application/Agents/ProviderSelectionVerdict.cs:36-55` -- add unpriced, regressed, and unknown eligibility; keep fail-closed precedence.
+- `src/Hexalith.Agents.Server/Ports/{IProviderCatalogReader,DeferredProviderCatalogReader}.cs` + `Program.cs:59` -- replace the deferred throw with a live projected reader when EventStore is configured.
+- `src/Hexalith.Agents.Server/Application/Agents/AgentProviderSelectionOrchestrator.cs` -- consume the live reader and prove cross-tenant selection is denied; do not add a public `SelectProviderModel` write.
+- Reuse: `EventStoreAgentCommandDispatcher.cs`; `AgentAdministrationOrchestrator.cs` (trusted-extension template); `AgentSetupProjectionHandler.cs` / `Fold` / `ViewFactory` / `QueryHandlerBase`; `EventStoreAgentAdministrationOperations.cs`; `AgentSetupServiceCollectionExtensions.cs:46-66`; `AgentsOperationEndpoints.MapProviderCatalog:34-49`; `AgentCommandAcceptance.cs` as the catalog-acceptance analogue.
+- `src/Hexalith.Agents.Client/{IProviderCatalogOperations,UnavailableOperations,AgentsClient}.cs` -- `WithAdministration` still leaves catalog Unavailable (`AgentsClient.cs:69-76`); add live operations and `WithProviderCatalog`.
+- `src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor` + `IProviderCatalogGateway` -- read-only grid today; add writes and truth flow; never render `ConfigurationReferenceId` or secrets; FrontComposer and Fluent UI V5 only.
+- Read-only reuse: `references/Hexalith.Parties/.../PartyDetailSdkProjectionHandler.cs`; `references/Hexalith.EventStore/.../IReadModelStore.cs`; `IReadModelFreshness.cs`.
+- Tests to extend or add: existing `ProviderCatalog*Tests`; clone `EventStoreAgentAdministrationOperationsTests`, `AgentSetupProjectionTests`, `AgentSetupQueryHandlerTests`, `AgentSetupCompositionTests`; add EventStore integration, query, authorization, version-regression, and secret-leak suites; `eng/verify-story-5.3.ps1` cloned from `eng/verify-story-5.2.ps1`.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [x] `src/Hexalith.Agents/` + `src/Hexalith.Agents.Contracts/ProviderCatalog/` -- add versioned pricing units and currency to commands, events, state, and views; reject invalid or missing pricing and CapabilityVersion regression; eligibility includes configured, text-generation, limits, and pricing; add projection version and freshness on catalog reads.
+- [x] `src/Hexalith.Agents.Server/` -- add catalog orchestrator, projection handler/fold/view factory/read model, query handlers, live `IProviderCatalogReader`, live operations, and composition gated on `Agents:EventStore:BaseUrl`; reuse the existing dispatcher; keep generation and selection-write deferred.
+- [x] `src/Hexalith.Agents.Client/` + `AgentsOperationEndpoints` -- bind live `IProviderCatalogOperations`; return structured accepted identities; keep EventStore and SDK types off the public surface.
+- [x] `src/Hexalith.Agents.UI/` -- bind a live gateway; support create, update, enable, and disable with submitted / pending / confirmed; render a safe grid (capability, pricing, enablement, configured-state, CapabilityVersion, freshness); keep EN/FR parity; keep secrets and configuration references out of markup and accessible names.
+- [x] `test/` + `eng/verify-story-5.3.ps1` -- add aggregate/replay, live EventStore command-query-projection, duplicate/conflict/regression, cross-tenant auth and no-disclosure including selection-denied, UI truth-flow, and poison-secret sweep tests; assert persisted read-model end state; prove live catalog seams in DI composition.
+
+**Acceptance Criteria:**
+- Given an authorized catalog administrator and valid capability and pricing metadata, when create, update, enable, or disable is accepted, then EventStore persists the catalog events with CapabilityVersion and a secret reference only, replay matches, and the response is a structured accepted identity.
+- Given accepted catalog events, when the API, client, and `/agents/providers` load, then they expose the same safe projection (capability, pricing, enablement, configured-state, versions, freshness) and ineligible entries cannot be newly selected.
+- Given duplicate, stale, invalid-pricing, invalid-limit, or regressed-version input, when focused tests run, then duplicates are idempotent, failures are typed, and the persisted read model is unchanged except for exact duplicates.
+- Given unauthorized, cross-tenant, or poison-secret input, when commands, queries, selection reads, logs, or UI markup are inspected, then the operation fails before mutation or secret resolution and no secret value or other-tenant existence is present.
+
+## Spec Change Log
+
+- 2026-09-10: Product ruled that Story 5.3 executed no `EXT-PROVIDER-1` seam. Substituted or deferred generation-provider ports did not constitute execution of a live external Provider adapter; Branch B is recorded in the external dependency register without changing the dependency's `Uncommitted` status.
+
+## Design Notes
+
+Sprint-status slug `5-3-bind-eventstore-operations-and-setup-read-models` is archived Agent-setup numbering; numeric Story 5.3 in `epics.md` is authority. EXT-PROVIDER-1 stays Uncommitted: this story publishes catalog truth only and must not invent or invoke the generation adapter. Pricing is administrator-supplied catalog truth, not a Provider SDK quote. Mirror Agent-setup freshness (`IReadModelFreshness`) rather than inventing catalog-only metadata.
+
+## Verification
+
+**Commands:**
+- `pwsh ./eng/verify-story-5.3.ps1` -- expected: exit 0; focused catalog suites plus composition DI prove the live seams.
+
+**Manual checks (if no CLI):**
+- After an authorized catalog create, API, client, and `/agents/providers` show identical projection-confirmed safe state; the secret reference is absent from the grid; Success is not shown as callable.
+
+## Suggested Review Order
+
+**Live command path**
+
+- EventStore BaseUrl swaps deferred catalog ops and the projected reader.
+  [`AgentSetupServiceCollectionExtensions.cs:66`](../../../../../src/Hexalith.Agents.Server/Composition/AgentSetupServiceCollectionExtensions.cs#L66)
+
+- Trusted `actor:agentsProviderAdmin` is stripped then repopulated before dispatch.
+  [`ProviderCatalogAdministrationOrchestrator.cs:24`](../../../../../src/Hexalith.Agents.Server/Application/Agents/ProviderCatalogAdministrationOrchestrator.cs#L24)
+
+- Public writes return provider/model identity at Submitted only.
+  [`EventStoreProviderCatalogOperations.cs:180`](../../../../../src/Hexalith.Agents.Server/Application/Agents/EventStoreProviderCatalogOperations.cs#L180)
+
+**Pricing and eligibility**
+
+- Administrator-supplied versioned pricing is the catalog truth type.
+  [`ProviderModelPricing.cs:14`](../../../../../src/Hexalith.Agents.Contracts/ProviderCatalog/ProviderModelPricing.cs#L14)
+
+- Metadata and pricing updates bump CapabilityVersion; enable/disable do not.
+  [`ProviderCatalogAggregate.cs:187`](../../../../../src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs#L187)
+
+- Selectable means enabled, configured, text-gen, limits, and valid pricing.
+  [`ProviderCatalogInspection.cs:85`](../../../../../src/Hexalith.Agents/ProviderCatalog/ProviderCatalogInspection.cs#L85)
+
+- Selection verdicts add Unpriced/Regressed with the same ISO-3 currency rule.
+  [`ProviderSelectionVerdict.cs:59`](../../../../../src/Hexalith.Agents.Server/Application/Agents/ProviderSelectionVerdict.cs#L59)
+
+**Projection and queries**
+
+- Checkpointed catalog projection owns the durable read-model slot.
+  [`ProviderCatalogProjectionHandler.cs:18`](../../../../../src/Hexalith.Agents.Server/Projections/ProviderCatalogProjectionHandler.cs#L18)
+
+- Empty or corrupt payloads do not advance the fold checkpoint.
+  [`ProviderCatalogProjectionFold.cs:90`](../../../../../src/Hexalith.Agents.Server/Projections/ProviderCatalogProjectionFold.cs#L90)
+
+- Create catch-up treats a missing entry plus expected version as pending.
+  [`ProviderCatalogViewFactory.cs:88`](../../../../../src/Hexalith.Agents.Server/Projections/ProviderCatalogViewFactory.cs#L88)
+
+- Query auth runs before the store; store faults return structured Unavailable.
+  [`ProviderCatalogQueryHandlerBase.cs:58`](../../../../../src/Hexalith.Agents.Server/Application/Queries/ProviderCatalogQueryHandlerBase.cs#L58)
+
+**Authorization**
+
+- Unauthorized or cross-tenant selection never addresses the other tenant store.
+  [`ProjectedProviderCatalogReader.cs:45`](../../../../../src/Hexalith.Agents.Server/Ports/ProjectedProviderCatalogReader.cs#L45)
+
+**Public client and UI**
+
+- Client composition can bind live catalog operations independently of setup.
+  [`AgentsClient.cs:85`](../../../../../src/Hexalith.Agents.Client/AgentsClient.cs#L85)
+
+- Catalog writes poll submitted → pending → confirmed; lifecycle waits on Status.
+  [`ProviderCatalog.razor:473`](../../../../../src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor#L473)
+
+- Configuration reference stays write-only and is never rendered on the grid.
+  [`ProviderCatalog.razor:108`](../../../../../src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor#L108)
+
+**Verification**
+
+- Story verifier gates focused suites, owning projects, and live-seam anchors.
+  [`verify-story-5.3.ps1:33`](../../../../../eng/verify-story-5.3.ps1#L33)
+
+## Dev Agent Record
+
+<!-- dev-agent-test-evidence:start -->
+### Latest Release Test Evidence
+
+Run (UTC): 2026-09-08T15:32:15Z
+
+| Test project | Total | Passed | Failed | Skipped | Pending | Other |
+|---|---:|---:|---:|---:|---:|---:|
+| Hexalith.Agents.Client.Tests | 6 | 6 | 0 | 0 | 0 | 0 |
+| Hexalith.Agents.Contracts.Tests | 327 | 327 | 0 | 0 | 0 | 0 |
+| Hexalith.Agents.Server.Tests | 458 | 458 | 0 | 0 | 0 | 0 |
+| Hexalith.Agents.Tests | 739 | 739 | 0 | 0 | 0 | 0 |
+| Hexalith.Agents.UI.Tests | 1039 | 1039 | 0 | 0 | 0 | 0 |
+| **Total** | 2569 | 2569 | 0 | 0 | 0 | 0 |
+
+Result: PASS
+<!-- dev-agent-test-evidence:end -->
+
+### File List
+
+- `_bmad-output/initiative-agents/archive-v6/spec-5-3-fix-review-readiness-gate.md`
+- `_bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md`

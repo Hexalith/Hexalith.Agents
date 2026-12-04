@@ -41,7 +41,7 @@ The supplied hashes matched at intake and immediately before report creation:
 Command:
 
 ```text
-uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: `ok: true`, `total_findings: 0`, no duplicate AD IDs, placeholders, missing `Binds`/`Prevents`/`Rule`, or mechanically unpinned Stack entries.

@@ -1,5 +1,9 @@
 ---
 baseline_commit: 651921b35fd2d6fe6669fc13d695dfe63f1efbcd
+ticket: 3
+status: "done"
+type: "feature"
+baseline_revision: "651921b35fd2d6fe6669fc13d695dfe63f1efbcd"
 ---
 
 # Story 3.3: Edit Proposed Reply Versions
@@ -20,7 +24,7 @@ so that the final posted answer can be corrected while preserving what the Agent
 
 ## Acceptance Criteria
 
-(Verbatim from `_bmad-output/planning-artifacts/epics.md#Story 3.3` — already BDD-formatted.)
+(Verbatim from `_bmad-output/initiative-agents/archive-v6/epics.md#Story 3.3` — already BDD-formatted.)
 
 1. **Authorized edit creates a new immutable version.**
    - **Given** a proposal is pending and the current user is authorized by the snapshotted Approver Policy plus current dependencies
@@ -118,7 +122,7 @@ The exact template to copy is the Story 3.1 create slice:
 - Identity: `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentProposalIdentity.cs` (SHA-256, distinct purpose tags).
 - DI block: `src/Hexalith.Agents.Server/Program.cs` (~lines 159-172).
 
-[Source: `_bmad-output/implementation-artifacts/3-1-create-proposed-agent-replies-in-confirmation-mode.md`; `_bmad-output/implementation-artifacts/epic-2-retro-2026-06-24.md#Action Items]
+[Source: `_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-create-proposed-agent-replies-in-confirmation-mode-plan.md`; `_bmad-output/initiative-agents/tickets/epic-safe-conversation-invocation-and-automatic-replies/epic-safe-conversation-invocation-and-automatic-replies-retrospective.md#Action Items]
 
 ### Aggregate handler guard cascade (the exact ordered idiom)
 
@@ -140,7 +144,7 @@ if (state is { IsRequested: true } requested)
 return DomainResult.Rejection([new ProposedAgentReplyNotEditableRejection(interactionId, InteractionNotProposed)]);
 ```
 
-[Source: `src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs`; retro CA1062 idiom in `epic-2-retro-2026-06-24.md`]
+[Source: `src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs`; retro CA1062 idiom in `../../epic-safe-conversation-invocation-and-automatic-replies/epic-safe-conversation-invocation-and-automatic-replies-retrospective.md`]
 
 ### Edited-version model decision (resolve this in Task 1)
 
@@ -218,12 +222,12 @@ Bare `record`s; events implement `IEventPayload`, rejections implement `IRejecti
 
 - [Source: `_bmad-output/planning-artifacts/epics.md#Story 3.3: Edit Proposed Reply Versions`] — story + AC.
 - [Source: `_bmad-output/planning-artifacts/epics.md#Requirements Inventory`] — FR14, FR15, FR19, FR20, NFR3, NFR5; stack versions (Additional Requirements).
-- [Source: `ARCHITECTURE-SPINE.md#AD-2 - Aggregate Boundaries`], [`#AD-3 - Pure Aggregates, Side Effects Outside`], [`#AD-4 - Interaction Snapshot`], [`#AD-5 - Proposal Lifecycle`], [`#AD-8 - Approver Policy Resolution`], [`#AD-12 - Authorization And Dependency Uncertainty`], [`#AD-13 - Idempotent External Effects`], [`#AD-14 - Sensitive Content And Secret Safety`], [`#AD-17 - Contract And Test Gates`], [`#Consistency Conventions`], [`#Structural Seed`] (path: `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md`).
+- [Source: `ARCHITECTURE-SPINE.md#AD-2 - Aggregate Boundaries`], [`#AD-3 - Pure Aggregates, Side Effects Outside`], [`#AD-4 - Interaction Snapshot`], [`#AD-5 - Proposal Lifecycle`], [`#AD-8 - Approver Policy Resolution`], [`#AD-12 - Authorization And Dependency Uncertainty`], [`#AD-13 - Idempotent External Effects`], [`#AD-14 - Sensitive Content And Secret Safety`], [`#AD-17 - Contract And Test Gates`], [`#Consistency Conventions`], [`#Structural Seed`] (path: `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md`).
 - [Source: `ux-designs/ux-agents-2026-06-23/DESIGN.md#Components → proposal-editor / version-history / proposal-state-badge / audit-evidence-panel`, `#Colors`, `#Typography`, `#Layout & Spacing`, `#Do's and Don'ts`].
 - [Source: `ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#Component Patterns`, `#State Patterns → Proposal Lifecycle`, `#Interaction Primitives`, `#Accessibility Floor`, `#Voice and Tone`, `#Responsive & Platform`, `#FrontComposer Readiness`, `#Key Flows → UJ-3`].
-- [Source: `_bmad-output/implementation-artifacts/3-1-create-proposed-agent-replies-in-confirmation-mode.md`] — the create slice to mirror (commands/events/policy/orchestrator/identity/state/Apply, content-discard pattern, reserved `Edited` enum values).
-- [Source: `_bmad-output/implementation-artifacts/3-2-discover-pending-proposals-in-product.md`] — read contracts + UI gateway + badge/presentation + Fluent v5 RC realities + `AgentsApproverPolicy` + row-actions-deferred-to-3.3.
-- [Source: `_bmad-output/implementation-artifacts/epic-2-retro-2026-06-24.md`] — step-pattern convention, CA1062 idiom, Dev Agent Record drift action item, fail-open-on-stale-projection bug class.
+- [Source: 54] — the create slice to mirror (commands/events/policy/orchestrator/identity/state/Apply, content-discard pattern, reserved `Edited` enum values).
+- [Source: 55] — read contracts + UI gateway + badge/presentation + Fluent v5 RC realities + `AgentsApproverPolicy` + row-actions-deferred-to-3.3.
+- [Source: 56] — step-pattern convention, CA1062 idiom, Dev Agent Record drift action item, fail-open-on-stale-projection bug class.
 - Code anchors: `src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs`, `.../AgentInteractionState.cs`, `.../AgentProposalCreationPolicy.cs`; `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionProposalOrchestrator.cs`, `.../AgentProposalIdentity.cs`; `src/Hexalith.Agents.Server/Ports/IApproverPolicyResolver.cs`; `src/Hexalith.Agents.Server/Application/Agents/ApproverPolicyVerdict.cs`; `src/Hexalith.Agents.Contracts/AgentInteraction/{AgentGeneratedVersion,AgentGenerationKind,ProposedAgentReplyState,AgentProposedReplyEvidence,AgentInteractionSnapshot,AgentInteractionStatus}.cs`; `src/Hexalith.Agents.UI/Services/Gateways/IProposalQueueGateway.cs`, `Components/Shared/ProposedAgentReplyStatePresentation.cs`.
 
 ## Dev Agent Record
@@ -294,7 +298,7 @@ Key decisions resolved during dev:
 
 **Production — new/modified (Server):**
 - `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionProposalEditOrchestrator.cs` (new)
-- `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionProposalEditRequest.cs` (new — request + outcome)
+- 87 (new — request + outcome)
 - `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentProposalEditIdentity.cs` (new)
 - `src/Hexalith.Agents.Server/Program.cs` (Story 3.3 DI block)
 
@@ -302,7 +306,7 @@ Key decisions resolved during dev:
 - `src/Hexalith.Agents.UI/Services/Gateways/IProposalEditGateway.cs` (new)
 - `src/Hexalith.Agents.UI/Services/Gateways/DeferredProposalEditGateway.cs` (new)
 - `src/Hexalith.Agents.UI/Services/Gateways/ProposalEditRequest.cs` (new)
-- `src/Hexalith.Agents.UI/Services/Gateways/ProposalEditResult.cs` (new — result + status enum)
+- 93 (new — result + status enum)
 - `src/Hexalith.Agents.UI/Components/Shared/AgentGenerationKindPresentation.cs` (new)
 - `src/Hexalith.Agents.UI/Components/Shared/ProposalEditor.razor` (new)
 - `src/Hexalith.Agents.UI/Components/Shared/ProposedAgentReplyStatePresentation.cs` (`Edited` color/icon)
@@ -329,7 +333,7 @@ Key decisions resolved during dev:
 - `tests/Hexalith.Agents.UI.Tests/DeferredGatewayTests.cs` (`DeferredProposalEditGateway`)
 - `tests/Hexalith.Agents.UI.Tests/AccessibilityTests.cs` (editor surface)
 
-_Note: the story file (`_bmad-output/implementation-artifacts/3-3-edit-proposed-reply-versions.md`) and `sprint-status.yaml` live in the parent repo; the code above lives in the `Hexalith.Agents` directory (paths relative to it)._
+_Note: the story file (`_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-edit-proposed-reply-versions-plan.md`) and `../../../archive-v6/sprint-status.yaml` live in the parent repo; the code above lives in the `Hexalith.Agents` directory (paths relative to it)._
 
 ## Senior Developer Review (AI)
 
@@ -355,3 +359,31 @@ _Note: the story file (`_bmad-output/implementation-artifacts/3-3-edit-proposed-
 No CRITICAL or HIGH findings. The slice mirrors the Story 3.1 create slice faithfully (orchestrator → single command → twin `Evaluate`/`Decide` policy) and the implementation quality is high.
 
 _Reviewer: Administrator on 2026-06-24_
+
+## v6 epic acceptance and dependencies
+
+As an Approver,
+I want to edit a Proposed Agent Reply before approval,
+So that the final posted answer can be corrected while preserving what the Agent generated.
+
+**Acceptance Criteria:**
+
+**Given** a proposal is pending and the current user is authorized by the snapshotted Approver Policy plus current dependencies
+**When** the Approver edits the proposed content
+**Then** the system creates a new immutable edited version with author, timestamp, source version, and safe metadata
+**And** prior generated or edited versions remain preserved and inspectable by authorized users.
+
+**Given** a proposal has reached approved, rejected, abandoned, expired, posted, or another terminal state
+**When** an Approver attempts to edit it
+**Then** the edit is rejected
+**And** no new version is created.
+
+**Given** the editor is displayed
+**When** generated and edited content are shown
+**Then** each version is labeled distinctly and the proposal is never styled as an already-posted Conversation Message
+**And** generated/editor content is excluded from logs, telemetry dimensions, status badges, and unauthorized accessible names.
+
+**Given** an edit is saved
+**When** audit evidence is queried
+**Then** the edit version, editor, source version, timestamp, and policy basis are available to authorized users
+**And** previous version content is not overwritten.

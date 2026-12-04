@@ -1,6 +1,6 @@
 # PRD Quality Review — Hexalith Agents
 
-- **PRD:** `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md` (frontmatter `updated: 2026-09-08`; body carries the 2026-09-09 reconciliation)
+- **PRD:** `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md` (frontmatter `updated: 2026-09-08`; body carries the 2026-09-09 reconciliation)
 - **Addendum:** `addendum.md` (non-normative, consistent with the PRD; nothing to report)
 - **Rubric:** `/home/administrator/projects/hexalith/agents/.claude/skills/bmad-prd/assets/prd-validation-checklist.md`
 - **Reviewed:** 2026-09-09
@@ -62,7 +62,7 @@ Open-items density is 14 assumptions, 2 deferred register rows, 7 of 8 external 
 
 ### Findings
 
-- **medium** The frontmatter `updated:` field contradicts §0's own landing rule (§ frontmatter `updated: 2026-09-08`; §0 paragraph 3; §13 preamble) — §0: "Any approved proposal listing `prd.md` under `amends_if_approved` is not landed until a PRD Update run applies it, and the frontmatter `updated:` field records when that last occurred." The body cites the 2026-09-09 reconciliation 24 times, adds OQ-20 to OQ-22 dated 2026-09-09, and dates every assumption 2026-09-09, yet `updated:` reads 2026-09-08. A downstream reader applying §0's rule would conclude the 2026-09-09 reconciliation is not landed. *Fix:* Set `updated: 2026-09-09`.
+- **medium** The frontmatter `updated:` field contradicts §0's own landing rule (§ frontmatter `updated: 2026-09-08`; §0 paragraph 3; §13 preamble) — §0: "Any approved proposal listing `prd-agents-2026-06-23.md` under `amends_if_approved` is not landed until a PRD Update run applies it, and the frontmatter `updated:` field records when that last occurred." The body cites the 2026-09-09 reconciliation 24 times, adds OQ-20 to OQ-22 dated 2026-09-09, and dates every assumption 2026-09-09, yet `updated:` reads 2026-09-08. A downstream reader applying §0's rule would conclude the 2026-09-09 reconciliation is not landed. *Fix:* Set `updated: 2026-09-09`.
 - **low** Assumptions with no date, only a condition (§ §8.1 A-1 to A-4, A-9 to A-12) — the Conversations-seam assumptions retire when `EXT-CONV-AI-1` reaches `Committed`, and the FR-33 rows "before the first tenant is enabled"; neither has a date, and the register's target-date field is not cited. *Fix:* Cite the register's target integration date for A-1 to A-4, and give the Product confirmation of the FR-33 rows a date the way A-14 has one.
 
 ## Downstream usability — strong

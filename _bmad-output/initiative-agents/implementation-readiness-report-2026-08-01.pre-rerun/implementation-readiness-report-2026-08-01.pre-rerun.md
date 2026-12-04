@@ -8,17 +8,20 @@ stepsCompleted:
   - step-06-final-assessment
 inputDocuments:
   prd:
-    - prds/prd-agents-2026-06-23/prd.md
-    - prds/prd-agents-2026-06-23/addendum.md
-    - prds/prd-agents-2026-06-23/reconcile-brief.md
+    - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
+    - ../prd-agents-2026-06-23/addendum.md
+    - ../prd-agents-2026-06-23/reconcile-brief.md
   architecture:
-    - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-    - architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+    - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+    - ../architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
   epics:
-    - epics.md
+    - ../archive-v6/epics.md
   ux:
-    - ux-designs/ux-agents-2026-06-23/DESIGN.md
-    - ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
+    - ../ux-agents-2026-06-23/DESIGN.md
+    - ../ux-agents-2026-06-23/EXPERIENCE.md
+type: "implementation-readiness"
+title: "Implementation Readiness Assessment Report"
+created: "2026-08-01"
 ---
 
 # Implementation Readiness Assessment Report
@@ -30,23 +33,23 @@ inputDocuments:
 
 ### PRD
 
-- `prds/prd-agents-2026-06-23/prd.md`
-- `prds/prd-agents-2026-06-23/addendum.md`
-- `prds/prd-agents-2026-06-23/reconcile-brief.md`
+- `../prd-agents-2026-06-23/prd-agents-2026-06-23.md`
+- `../prd-agents-2026-06-23/addendum.md`
+- `../prd-agents-2026-06-23/reconcile-brief.md`
 
 ### Architecture
 
-- `architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md`
-- `architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md`
+- `../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md`
+- `../architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md`
 
 ### Epics and Stories
 
-- `epics.md`
+- `../archive-v6/epics.md`
 
 ### UX Design
 
-- `ux-designs/ux-agents-2026-06-23/DESIGN.md`
-- `ux-designs/ux-agents-2026-06-23/EXPERIENCE.md`
+- `../ux-agents-2026-06-23/DESIGN.md`
+- `../ux-agents-2026-06-23/EXPERIENCE.md`
 
 No whole-versus-sharded duplicates were found. The accepted PRD, architecture,
 and UX inputs use grouped folders without `index.md`; review and validation
@@ -569,10 +572,10 @@ error-prone, but this is not a coverage gap.
 
 UX documentation was found and read completely:
 
-- `DESIGN.md` — visual semantics, components, layout, state colors, typography,
+- 9 — visual semantics, components, layout, state colors, typography,
   and operational presentation; status `draft`, last document update
   2026-06-23.
-- `EXPERIENCE.md` — behavior, information architecture, canonical states,
+- 10 — behavior, information architecture, canonical states,
   accessibility, responsiveness, and four key journeys; status `draft`, last
   document update 2026-06-23.
 

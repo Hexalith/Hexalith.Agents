@@ -8,7 +8,7 @@ Finding count: **1 Critical, 3 High, 1 Medium**.
 
 ## Review Scope And Evidence
 
-- Target: `../ARCHITECTURE-SPINE.md` (`status: final`, `updated: 2026-09-12`, initiative altitude).
+- Target: `../architecture-agents-2026-06-23-2.md` (`status: final`, `updated: 2026-09-12`, initiative altitude).
 - Binding sources inspected: current PRD, external-dependency register, launch-readiness register, architecture memlog, implementation conventions, root build/package configuration, and focused brownfield contracts/aggregate code.
 - Deterministic check: `lint_spine.py` reports `ok: true`, zero findings.
 - No parent architecture spine is declared or inherited; inherited-invariant conflict review is therefore not applicable.

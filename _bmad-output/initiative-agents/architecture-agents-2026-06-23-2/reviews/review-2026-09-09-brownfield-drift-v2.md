@@ -88,7 +88,7 @@ regeneration paths use several incompatible derivation helpers") and is unresolv
 ### Finding 4 (High) — Structural seed mismatches are still present exactly as flagged; not narrowed
 
 Spine "Structural Seed" section (lines ~495-528) declares:
-- `Hexalith.Agents/` should contain a `TenantProviderEnablement/` folder alongside `ProviderCatalog/` — **absent**
+- 17 should contain a 18 folder alongside 19 — **absent**
   (`ls src/Hexalith.Agents` shows only `Agent/`, `AgentInteraction/`, `ProviderCatalog/`; none of the other
   eleven listed AD-2 aggregate folders exist either, e.g. `BudgetLedger/`, `TenantGovernancePolicy/`,
   `ContentSafetyPolicy/`, `LaunchReadinessGate/`, `ConversationAgentState/`, `AuditInspection/`,
@@ -158,8 +158,8 @@ non-conformant today.
 
 ## Files Consulted
 
-- `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md`
-- `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/sprint-change-proposal-2026-09-09.md`
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md`
+- `_bmad-output/initiative-agents/sprint-change-proposal-2026-09-09/sprint-change-proposal-2026-09-09.md`
 - `/home/administrator/projects/hexalith/agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs`
 - `/home/administrator/projects/hexalith/agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogState.cs`
 - `/home/administrator/projects/hexalith/agents/src/Hexalith.Agents.Server/Projections/ProviderCatalogProjectionFold.cs`

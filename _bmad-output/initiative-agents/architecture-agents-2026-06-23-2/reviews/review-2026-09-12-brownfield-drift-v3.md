@@ -46,7 +46,7 @@ The requested report was absent at review start, as expected. The following SHA-
 Command:
 
 ```text
-python3 .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+python3 .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: **PASS** — `ok: true`, `total_findings: 0`, no severity entries. The linter does not currently compare the numeric frontmatter assumption-index version with its rendered body identifier, so it does not close H-BD3-1.

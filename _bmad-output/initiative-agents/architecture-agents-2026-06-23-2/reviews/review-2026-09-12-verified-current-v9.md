@@ -159,7 +159,7 @@ The spine consistently labels AD-1 through AD-31, matrix v4, and approved-decisi
 The mandatory architecture linter completed against the frozen workspace before semantic disposition and again after this report was written:
 
 ```text
-uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ok: true
 total_findings: 0
 ```

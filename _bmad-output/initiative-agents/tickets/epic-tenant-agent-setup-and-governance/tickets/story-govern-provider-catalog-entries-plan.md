@@ -1,5 +1,9 @@
 ---
 baseline_commit: 8c7e45f2c55cba517a5bf8da7b18bff09c2f5dc5
+ticket: 2
+status: "done"
+type: "feature"
+baseline_revision: "8c7e45f2c55cba517a5bf8da7b18bff09c2f5dc5"
 ---
 
 # Story 1.2: Govern Provider Catalog Entries
@@ -40,7 +44,7 @@ so that `hexa` can only use governed Provider/model options without exposing sec
 **Then** state is deterministic and duplicate/idempotent command behavior is covered by aggregate tests
 **And** all business failures are represented as typed rejections or structured results rather than unhandled exceptions.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-1.2-Govern-Provider-Catalog-Entries; _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-4-Manage-Global-Providers-Aggregate; _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-9-Provider-Adapter-And-Catalog-Boundary]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.2-Govern-Provider-Catalog-Entries; _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-4-Manage-Global-Providers-Aggregate; _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-9-Provider-Adapter-And-Catalog-Boundary]
 
 ## Tasks / Subtasks
 
@@ -87,7 +91,7 @@ so that `hexa` can only use governed Provider/model options without exposing sec
 
 ### Critical Guardrails
 
-- This story is **ProviderCatalog only**. Do not implement Agent lifecycle, Party identity linking, per-Agent provider selection, response mode, approver policy, content safety, provider invocation, generated content, proposals, Conversation posting, or UI navigation. Those are Stories 1.3-1.8 and later epics. [Source: _bmad-output/planning-artifacts/epics.md#Epic-1-Tenant-Agent-Setup-And-Governance]
+- This story is **ProviderCatalog only**. Do not implement Agent lifecycle, Party identity linking, per-Agent provider selection, response mode, approver policy, content safety, provider invocation, generated content, proposals, Conversation posting, or UI navigation. Those are Stories 1.3-1.8 and later epics. [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Epic-1-Tenant-Agent-Setup-And-Governance]
 - `ProviderCatalog` is its own aggregate boundary. It owns provider/model records, capability metadata, enablement, and safe configuration references. `Agent` will select from its projections later; `AgentInteraction` snapshots the selected provider/model later. [Source: ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries; #AD-4-Interaction-Snapshot]
 - Provider SDKs and credentials stay behind future Agents-owned generation adapters. Public contracts, durable events, status, UI, audit, logs, and telemetry expose only provider/model identifiers, safe capability metadata, safe error classes, usage/status, and configured-state/reference information. [Source: ARCHITECTURE-SPINE.md#AD-9-Provider-Adapter-And-Catalog-Boundary; #AD-14-Sensitive-Content-And-Secret-Safety]
 - V1 capability metadata must include exactly the story-required floor: provider/model identity, display label, enabled state, text-generation capability, context-window token limit, max-output token limit, timeout policy, optional safe capability flags, and safe configuration reference/configured state. Provider-specific knobs remain adapter-local until a future architecture decision promotes them. [Source: ARCHITECTURE-SPINE.md#AD-10-Provider-Capability-Floor]
@@ -181,17 +185,17 @@ Checked package metadata on 2026-06-23:
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.2-Govern-Provider-Catalog-Entries]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-4-Manage-Global-Providers-Aggregate]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-5-Select-Provider-And-Model-Per-Agent]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-20-Enforce-Role-And-Policy-Authorization]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-9-Provider-Adapter-And-Catalog-Boundary]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-10-Provider-Capability-Floor]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#provider-catalog-grid]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#Provider-And-Model]
-- [Source: _bmad-output/implementation-artifacts/1-1-buildable-agents-module-shell-and-public-boundaries.md#Dev-Agent-Record]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.2-Govern-Provider-Catalog-Entries]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-4-Manage-Global-Providers-Aggregate]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-5-Select-Provider-And-Model-Per-Agent]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-20-Enforce-Role-And-Policy-Authorization]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-9-Provider-Adapter-And-Catalog-Boundary]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-10-Provider-Capability-Floor]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#provider-catalog-grid]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#Provider-And-Model]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-buildable-agents-module-shell-and-public-boundaries-plan.md#Dev-Agent-Record]
 - [Source: Hexalith.AI.Tools/CLAUDE.md#Testing-Standards]
 - [Source: Hexalith.EventStore/_bmad-output/project-context.md#Framework-Specific-Rules-DAPR-Aspire-MediatR]
 - [Source: Hexalith.Tenants/_bmad-output/project-context.md#Event-Sourcing-Domain-Rules]
@@ -310,3 +314,31 @@ Adversarial validation of every AC and every `[x]` task against the real impleme
 ### Residual note (no action this story)
 
 Authorization trusts the server-populated `actor:agentsProviderAdmin` envelope extension and relies on the command entry point / EventStore SDK to strip any client-supplied copy. This is the story-sanctioned transitional gate; binding to the real Agents authorization model and the DAPR-backed read path remain deferred to their dedicated later stories, as the dev notes state.
+
+## v6 epic acceptance and dependencies
+
+As an Agent Administrator,
+I want to create, inspect, enable, disable, and update safe Provider/model catalog entries,
+So that `hexa` can only use governed Provider/model options without exposing secrets.
+
+**Acceptance Criteria:**
+
+**Given** the Agents module shell exists
+**When** an authorized administrator creates a Provider/model catalog entry
+**Then** the system records a `ProviderCatalog` state change with `ProviderId`, `ModelId`, display label, enabled state, text-generation capability, context-window token limit, max-output token limit, timeout policy, optional safe capability flags, and secret reference/configured state
+**And** raw provider credentials or secret values are never accepted into public read contracts, events meant for display, logs, telemetry, or audit summaries.
+
+**Given** a Provider/model exists
+**When** an authorized administrator disables it
+**Then** the Provider/model is no longer selectable for new active Agent configuration
+**And** historical catalog state remains inspectable without exposing secrets.
+
+**Given** a caller is not authorized for provider administration
+**When** the caller attempts to create, update, enable, disable, or inspect non-public Provider/model catalog details
+**Then** the request fails before mutation
+**And** the failure response does not reveal unrelated tenant records or provider secrets.
+
+**Given** provider catalog commands are replayed or delivered more than once
+**When** the `ProviderCatalog` aggregate is rehydrated
+**Then** state is deterministic and duplicate/idempotent command behavior is covered by aggregate tests
+**And** all business failures are represented as typed rejections or structured results rather than unhandled exceptions.

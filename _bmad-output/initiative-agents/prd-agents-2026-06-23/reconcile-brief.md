@@ -2,7 +2,7 @@
 
 ## Source
 
-- `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/briefs/brief-agents-2026-06-23/brief.md`
+- `_bmad-output/initiative-agents/brief-agents-2026-06-23/brief-agents-2026-06-23.md`
 
 ## Coverage Verdict
 

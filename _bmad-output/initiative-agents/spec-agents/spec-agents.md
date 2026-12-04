@@ -1,14 +1,17 @@
 ---
 id: SPEC-agents
 companions:
-  - ../../planning-artifacts/prds/prd-agents-2026-06-23/prd.md
-  - ../../planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md
-  - ../../planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
-  - ../../planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-  - ../../planning-artifacts/architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
-  - ../../planning-artifacts/external-dependency-register.md
-  - ../../planning-artifacts/launch-readiness-register.md
+  - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
+  - ../ux-agents-2026-06-23/DESIGN.md
+  - ../ux-agents-2026-06-23/EXPERIENCE.md
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - ../architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+  - ../external-dependency-register.md
+  - ../launch-readiness-register.md
 sources: []
+type: "spec"
+title: "Hexalith Agents"
+created: "2026-12-04"
 ---
 
 > **Canonical contract.** This SPEC and the files in `companions:` are the complete, preservation-validated contract for what to build, test, and qualify. The companions remain owned by their originating workflows and retain their detailed requirement, UX, architecture, dependency, and evidence authority.

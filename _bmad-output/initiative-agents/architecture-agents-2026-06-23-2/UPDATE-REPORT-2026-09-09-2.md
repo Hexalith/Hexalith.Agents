@@ -1,6 +1,6 @@
 # Architecture Spine Update Report - Hexalith Agents - 2026-09-09 (round 4)
 
-- **Spine:** `ARCHITECTURE-SPINE.md` (status `final`, updated 2026-09-09, AD-1..AD-31; `architecture_assumption_index_version` 2 -> 3)
+- **Spine:** `architecture-agents-2026-06-23-2.md` (status `final`, updated 2026-09-09, AD-1..AD-31; `architecture_assumption_index_version` 2 -> 3)
 - **Trigger:** `VALIDATION-REPORT-2026-09-09-3.md` (round-3 gate, v6 lenses) recommended rolling its findings into an Update pass.
 - **Path:** autonomous application, same convention as prior rounds; product-level calls carry `[ASSUMPTION]` keys (new: `ARCH-A-11`, `ARCH-A-12`).
 

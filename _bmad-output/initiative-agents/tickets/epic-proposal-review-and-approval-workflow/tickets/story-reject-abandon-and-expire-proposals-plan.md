@@ -1,5 +1,9 @@
 ---
 baseline_commit: 57f11a5997bbe4a90b2be2c16591466703809dd4
+ticket: 6
+status: "done"
+type: "feature"
+baseline_revision: "57f11a5997bbe4a90b2be2c16591466703809dd4"
 ---
 
 # Story 3.6: Reject, Abandon, And Expire Proposals
@@ -92,7 +96,7 @@ so that stale or rejected generated content cannot later enter a Conversation.
 
 - [x] **Task 6 - Dev Agent Record accuracy**
   - [x] Regenerate test counts from actual run output. Story 3.5 ended (after QA automation) at Contracts 278, Domain 629, Server 325, UI 513; 0 errors, 0 failed, 0 skipped.
-  - [x] Diff the File List against `git status` before review. Include every created/modified production file, test file, the story file, the `sprint-status.yaml` entry, and the test-summary artifact.
+  - [x] Diff the File List against `git status` before review. Include every created/modified production file, test file, the story file, the `../../../archive-v6/sprint-status.yaml` entry, and the test-summary artifact.
 
 ## Dev Notes
 
@@ -144,7 +148,7 @@ If the reviewer or product owner wants the automatic firing trigger inside this 
 
 ### Project Structure Notes
 
-- Contracts under `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/` with commands/events/rejections/queries in the established subfolders. `IEventPayload`/`IRejectionEvent` are global usings — no per-file using, no polymorphic JSON attributes, no manual registration.
+- Contracts under 37 with commands/events/rejections/queries in the established subfolders. `IEventPayload`/`IRejectionEvent` are global usings — no per-file using, no polymorphic JSON attributes, no manual registration.
 - Domain policy + aggregate/state logic under `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/`.
 - Server orchestrators/request DTOs under `Hexalith.Agents/src/Hexalith.Agents.Server/Application/AgentInteractions/`; DI in `Program.cs`.
 - UI gateways/controls/presentation/localization under `.../UI/Services/Gateways/`, `Components/Shared/`, `Components/Pages/`, and both `AgentsResources.resx` files.
@@ -159,11 +163,11 @@ If the reviewer or product owner wants the automatic firing trigger inside this 
 
 ### References
 
-- `_bmad-output/planning-artifacts/epics.md#Story 3.6: Reject, Abandon, And Expire Proposals` (ACs verbatim) and `#Epic 3: Proposal Review And Approval Workflow`.
-- `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-18` (reject/abandon/expire), `#FR-14` (version preservation), `#FR-7` (approver policy authorizes rejection/abandonment/expiry-resolution), `#FR-20`/`#FR-21` (authorization + fail-closed), `#FR-24` (audit evidence for rejections/abandonments/expirations), `#FR-22`/`#FR-23` (admin UI + API visibility), `#OQ-3` (expiry duration open), `#SM-3` (terminal-state completion metric).
-- `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-5` (append-only proposal lifecycle; rejected/abandoned/expired preserve versions, cannot post), `#AD-2`, `#AD-3` (pure aggregates, expiry timers outside), `#AD-12` (authorization + fail-closed), `#AD-13` (idempotent effects), `#AD-14` (content/secret safety), `#AD-15` (UI/API parity), `#AD-18` (durable owners coordinate expiry), `#Consistency-Conventions` (Time: injected time + snapshotted policy, no aggregate wall-clock).
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#Colors` + `#proposal-state-badge` (rejected=Danger, abandoned=Subtle, expired=Severe, expiring=Warning; color+icon+text mandatory) and `EXPERIENCE.md#Voice-and-Tone` + `#Proposal-Lifecycle` ("start a new Agent Call" routing; terminal-state semantics).
-- `_bmad-output/implementation-artifacts/3-5-approve-a-selected-version-and-post-it.md`, `3-3-edit-proposed-reply-versions.md`, `3-4-regenerate-proposed-reply-versions.md`, `3-1-create-proposed-agent-replies-in-confirmation-mode.md`.
+- `_bmad-output/initiative-agents/archive-v6/epics.md#Story 3.6: Reject, Abandon, And Expire Proposals` (ACs verbatim) and `#Epic 3: Proposal Review And Approval Workflow`.
+- `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-18` (reject/abandon/expire), `#FR-14` (version preservation), `#FR-7` (approver policy authorizes rejection/abandonment/expiry-resolution), `#FR-20`/`#FR-21` (authorization + fail-closed), `#FR-24` (audit evidence for rejections/abandonments/expirations), `#FR-22`/`#FR-23` (admin UI + API visibility), `#OQ-3` (expiry duration open), `#SM-3` (terminal-state completion metric).
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-5` (append-only proposal lifecycle; rejected/abandoned/expired preserve versions, cannot post), `#AD-2`, `#AD-3` (pure aggregates, expiry timers outside), `#AD-12` (authorization + fail-closed), `#AD-13` (idempotent effects), `#AD-14` (content/secret safety), `#AD-15` (UI/API parity), `#AD-18` (durable owners coordinate expiry), `#Consistency-Conventions` (Time: injected time + snapshotted policy, no aggregate wall-clock).
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#Colors` + `#proposal-state-badge` (rejected=Danger, abandoned=Subtle, expired=Severe, expiring=Warning; color+icon+text mandatory) and `EXPERIENCE.md#Voice-and-Tone` + `#Proposal-Lifecycle` ("start a new Agent Call" routing; terminal-state semantics).
+- `_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-approve-a-selected-version-and-post-it-plan.md`, `story-edit-proposed-reply-versions-plan.md`, `story-regenerate-proposed-reply-versions-plan.md`, `story-create-proposed-agent-replies-in-confirmation-mode-plan.md`.
 
 ### Scope boundaries
 
@@ -196,7 +200,7 @@ GPT-5 Codex
 - Restore: `dotnet restore Hexalith.Agents.slnx --nologo` exited 1 with no console output in this sandbox. Fallback `dotnet msbuild src/Hexalith.Agents.Contracts/Hexalith.Agents.Contracts.csproj /t:Restore /v:diag /nologo` succeeded and reported the sampled restore graph up to date.
 - Build: `dotnet msbuild Hexalith.Agents.slnx /t:Build /p:Configuration=Release /m:1 /v:minimal /nologo` passed with 0 errors; `dotnet build Hexalith.Agents.slnx --configuration Release -m:1 --no-restore --nologo` passed with 0 warnings and 0 errors.
 - VSTest: `dotnet test ... --no-build` was blocked by sandbox socket permissions (`System.Net.Sockets.SocketException (13): Permission denied`), so xUnit v3 executables were run directly.
-- Final xUnit counts (after QA-automation gap-fill): Contracts 282, Domain 651, Server 335, UI 561; all errors 0, failed 0, skipped 0. (The dev-story run recorded Contracts 282, Domain 648, Server 334, UI 525; the `bmad-qa-generate-e2e-tests` step then added Domain +3, Server +1, UI +36 tests — see `tests/3-6-qa-e2e-test-summary.md` — and these post-QA totals are the reviewable reality from `dotnet test`.)
+- Final xUnit counts (after QA-automation gap-fill): Contracts 282, Domain 651, Server 335, UI 561; all errors 0, failed 0, skipped 0. (The dev-story run recorded Contracts 282, Domain 648, Server 334, UI 525; the `bmad-qa-generate-e2e-tests` step then added Domain +3, Server +1, UI +36 tests — see `../../../../implementation-artifacts/tests/3-6-qa-e2e-test-summary.md` — and these post-QA totals are the reviewable reality from `dotnet test`.)
 
 ### Completion Notes List
 
@@ -268,15 +272,15 @@ GPT-5 Codex
 - `Hexalith.Agents/tests/Hexalith.Agents.UI.Tests/AgentsTestContext.cs`
 - `Hexalith.Agents/tests/Hexalith.Agents.UI.Tests/ProposalQueueTests.cs`
 - `Hexalith.Agents/tests/Hexalith.Agents.UI.Tests/ProposalTerminalActionTests.cs`
-- `_bmad-output/implementation-artifacts/3-6-reject-abandon-and-expire-proposals.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-reject-abandon-and-expire-proposals-plan.md`
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml`
 - `_bmad-output/implementation-artifacts/tests/3-6-test-summary.md`
 - `_bmad-output/implementation-artifacts/tests/3-6-qa-e2e-test-summary.md`
 
 ### Change Log
 
 - 2026-06-25: Implemented Story 3.6 reject/abandon/expire terminal proposal workflow across contracts, domain, server, UI, tests, and BMAD tracking.
-- 2026-06-25: Senior Developer Review (AI) — Approved. Auto-fixed two documentation-accuracy findings (stale "Final xUnit counts" → 282/651/335/561; File List missing `tests/3-6-qa-e2e-test-summary.md`). No production code changes required; status → done.
+- 2026-06-25: Senior Developer Review (AI) — Approved. Auto-fixed two documentation-accuracy findings (stale "Final xUnit counts" → 282/651/335/561; File List missing `../../../../implementation-artifacts/tests/3-6-qa-e2e-test-summary.md`). No production code changes required; status → done.
 
 ## Senior Developer Review (AI)
 
@@ -287,12 +291,40 @@ Adversarial validation of every File-List file against git reality, all four ACs
 **Verified strengths**
 - **AC1/AC2 (reject/abandon):** Pure aggregate handlers + twin `Evaluate`/`Decide` policies require BOTH a success outcome AND `ApproverPolicyValidationStatus.Valid` (defense-in-depth); orchestrators fail closed (non-`Valid` verdict still dispatches a `...Failed` audit command, never a success) with the canonical pipeline order (structural guard → authorization → assemble → dispatch) and `catch ... when (ex is not OperationCanceledException)` cancellation propagation.
 - **AC3 (expire):** Deterministic — the aggregate never reads the clock; "now" is a trusted request timestamp (`EvaluationTimestamp`) compared to the recorded `ExpiresAt`; `now < expiry → ExpiryNotReached`, null/unparseable → `NoExpiryPolicy`, both no-dispatch. Deferred reader/dispatcher boundary documented per AD-18 (Epic-4 firing trigger correctly out of scope).
-- **AC4 (terminal guards):** Structurally enforced — `Rejected/Abandoned/Expired` excluded from the approve/edit/regenerate eligibility sets; the cross-terminal guard test proves a *different* terminal command on an already-terminal proposal returns `ProposalNotPending` (NOT a silent NoOp) with versions preserved.
+- **AC4 (terminal guards):** Structurally enforced — 118 excluded from the approve/edit/regenerate eligibility sets; the cross-terminal guard test proves a *different* terminal command on an already-terminal proposal returns `ProposalNotPending` (NOT a silent NoOp) with versions preserved.
 - **Version preservation (FR-14/AD-5):** Every terminal `Apply(...)` sets only `Status` + `ProposalState` + evidence and never touches `GeneratedVersions`; verified by tests.
 - **Content confinement (AD-14):** Evidence/results/UI carry ids + coarse reasons + whole localized strings only; reject rationale is a bounded policy CODE, not free text. Enum ordinals stable (`Rejected=8/Abandoned=9/Expired=10`; status tail 23–27). Presentation switches total, no raw hex. resx EN/FR parity exact (340/340).
 
 **Findings (both MEDIUM/LOW, auto-fixed — the recurring Task-6 class):**
 1. *Dev Agent Record "Final xUnit counts" stale* — recorded 648/334/525 (the pre-QA dev-run totals); actual post-QA totals are 651/335/561. Corrected with provenance.
-2. *File List omitted* `tests/3-6-qa-e2e-test-summary.md` (the QA-automation artifact). Added.
+2. *File List omitted* `../../../../implementation-artifacts/tests/3-6-qa-e2e-test-summary.md` (the QA-automation artifact). Added.
 
 No security, performance, or correctness defects found. The implementation matches the Story 3.3/3.4/3.5 additive precedent exactly.
+
+## v6 epic acceptance and dependencies
+
+As an Approver or system policy,
+I want proposals to reach explicit terminal states when they should not be posted,
+So that stale or rejected generated content cannot later enter a Conversation.
+
+**Acceptance Criteria:**
+
+**Given** a proposal is pending
+**When** an authorized Approver rejects it
+**Then** the proposal moves to rejected terminal state with rationale metadata where policy requires it
+**And** all versions remain preserved for authorized audit.
+
+**Given** a proposal is pending
+**When** an authorized Approver abandons it
+**Then** the proposal moves to abandoned terminal state
+**And** it cannot later be approved, edited, regenerated, or posted.
+
+**Given** proposal expiry policy exists
+**When** the configured expiry is reached
+**Then** the proposal moves deterministically to expired terminal state
+**And** expiry behavior is visible through admin UI and API/client contracts.
+
+**Given** a rejected, abandoned, or expired proposal exists
+**When** a caller attempts to approve or post it
+**Then** the action is rejected before Conversation side effects
+**And** the UI/API routes the user to start a new Agent Call if a response is still needed.

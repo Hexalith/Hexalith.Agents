@@ -1,6 +1,6 @@
-# Polish — Structure Lens (bmad-review) — `prd.md`, third 2026-09-09 update
+# Polish — Structure Lens (bmad-review) — `prd-agents-2026-06-23.md`, third 2026-09-09 update
 
-- **Target:** `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md` (1,035 lines, 30,191 words before this pass; 1,081 lines, 30,239 words after the structure pass — the growth is list scaffolding and four sub-bullet labels, not new content).
+- **Target:** 1 (1,035 lines, 30,191 words before this pass; 1,081 lines, 30,239 words after the structure pass — the growth is list scaffolding and four sub-bullet labels, not new content).
 - **Scope:** the whole launch-level PRD as it stands after the third 2026-09-09 update, weighted toward the material that update and its reviewer gate touched (FR-1, FR-2, FR-4, FR-5, FR-8, FR-11, FR-18, FR-24, FR-28, FR-34, §8, §8.1, §12, §13).
 - **Constraints honored:** no requirement meaning, typed identifier, number, ID, threshold, table row, or section order changed; no sentence merged; every `[ASSUMPTION A-n]` tag left in place; YAML frontmatter untouched. Every applied item is shape-only: a paragraph or run-on bullet split into sub-bullets, or one glossary entry moved.
 - **Purpose/audience read:** this document exists to help product, UX, architecture, implementation, QA, and release-readiness readers agree on and build the governed V1 `hexa` capability, with the launch gate and dependency status stated up front.

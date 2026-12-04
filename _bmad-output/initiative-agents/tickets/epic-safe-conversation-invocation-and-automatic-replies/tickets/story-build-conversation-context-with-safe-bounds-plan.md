@@ -1,5 +1,9 @@
 ---
 baseline_commit: 799f1e0b67057bc8ea95ffa569e22d5364b3cee9
+ticket: 3
+status: "done"
+type: "feature"
+baseline_revision: "799f1e0b67057bc8ea95ffa569e22d5364b3cee9"
 ---
 
 # Story 2.3: Build Conversation Context With Safe Bounds
@@ -40,7 +44,7 @@ so that the answer is grounded in the Conversation without silent truncation or 
 **Then** the behavior, policy version, bounds, and audit-safe metadata are recorded
 **And** the system never silently truncates context without explicit policy evidence.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-2.3-Build-Conversation-Context-With-Safe-Bounds; _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-9-Build-V1-Conversation-Context; #FR-10-Handle-Generation-Failure; #FR-19-Enforce-Tenant-Isolation; #FR-21-Fail-Closed-On-Dependency-Uncertainty; #FR-24-Capture-Agent-Audit-Evidence; #FR-25-Expose-Operational-Status; _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-11-Conversation-Context-Bounds; #AD-3-Pure-Aggregates-Side-Effects-Outside; #AD-4-Interaction-Snapshot; #AD-6-Conversations-Boundary; #AD-10-Provider-Capability-Floor; #AD-12-Authorization-And-Dependency-Uncertainty; #AD-14-Sensitive-Content-And-Secret-Safety; #AD-18-Hybrid-Agent-Runtime-Ownership]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.3-Build-Conversation-Context-With-Safe-Bounds; _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-9-Build-V1-Conversation-Context; #FR-10-Handle-Generation-Failure; #FR-19-Enforce-Tenant-Isolation; #FR-21-Fail-Closed-On-Dependency-Uncertainty; #FR-24-Capture-Agent-Audit-Evidence; #FR-25-Expose-Operational-Status; _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-11-Conversation-Context-Bounds; #AD-3-Pure-Aggregates-Side-Effects-Outside; #AD-4-Interaction-Snapshot; #AD-6-Conversations-Boundary; #AD-10-Provider-Capability-Floor; #AD-12-Authorization-And-Dependency-Uncertainty; #AD-14-Sensitive-Content-And-Secret-Safety; #AD-18-Hybrid-Agent-Runtime-Ownership]
 
 ## Tasks / Subtasks
 
@@ -189,22 +193,22 @@ No model invocation, no Conversations post, no proposal anywhere in this flow. R
 
 Read these files completely before editing; they are the exact templates to mirror (do not reinvent):
 
-- `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs` — the Story-2.2 `Handle(EvaluateAgentInteractionGate, …)` (positive `state is { IsRequested: true } requested` pattern, idempotent-terminal `NoOp`, not-evaluable rejection fall-through, pure events-only shape). Add the third `Handle(BuildAgentInteractionContext, …)` beside it.
-- `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionState.cs` — `IsRequested`, `Status`, the nullable `GateVerdicts` precedent, the `Apply(AgentInteractionAuthorized)`/`Apply(AgentInteractionGateFailed)` with the `if (!IsRequested) return;` guard, the `MarkReplayOnlyEventHandled()` no-op pattern. Extend additively with `ContextEvidence` + `ContextBlockReason` and the three new `Apply` overloads.
-- `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInvocationGatePolicy.cs` — the internal-static pure-helper shape with the `Evaluate(…) -> DomainResult` + `Decide(…) -> AgentInteractionStatus` twin shared by aggregate and orchestrator. `AgentInteractionContextPolicy.cs` is its sibling (budget math instead of verdict classification).
-- `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionRequestPolicy.cs` — re-exports `DefaultContextPolicyReference = AgentInteractionSnapshot.DefaultContextPolicyReference`. Reuse this single source; do not add a competing default.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionStatus.cs` — append ordinals 5/6 additively (do not reshape 0-4).
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionSnapshot.cs` — the frozen snapshot: read `ProviderId`/`ModelId`/`ProviderCapabilityVersion`/`ContextPolicyReference`; do NOT mutate it or add fields. The budget numbers are NOT here — they come from the catalog at build time.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/Events/AgentInteractionGateFailed.cs` + `AgentInteractionAuthorized.cs` — the `IEventPayload` success-event shape (id + safe payload, no wall-clock field) to copy for the two context outcome events.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/Queries/AgentInteractionGateEvidenceView.cs` + `…Result.cs` + `…InspectionStatus.cs` + `GetAgentInteractionGateEvidenceQuery.cs` — the "safe evidence view + null-view-on-NotAuthorized/NotFound result" shape to copy for the context evidence query.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Ports/IConversationAccessReader.cs` + `ConversationAccessReadResult.cs` + `DeferredConversationAccessReader.cs` — the Story-2.2 deferred access seam that explicitly hands the live `GetConversationAsync` wiring to THIS story; mirror its result/Unavailable shape for `IConversationContextReader`.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Ports/IProviderCatalogReader.cs` + `…/ProviderCatalog/ProviderCatalogEntryView.cs` — the reused budget source (`ContextWindowTokenLimit`/`MaxOutputTokenLimit`/`CapabilityVersion`). Already registered in `Program.cs:55`.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Ports/DeferredAgentConfigurationSnapshotReader.cs` — the return-not-available deferred shape to copy for the deferred reader/measurer.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionGateOrchestrator.cs` + `AgentInteractionGateRequest.cs` — the thin 6-step orchestrator shape, `_reservedExtensionKeys`, `BuildTrustedExtensions`, per-read fail-closed try/catch, `CommandEnvelope` build, deferred dispatch, safe outcome via the shared policy. `AgentInteractionContextOrchestrator` mirrors it with the context readers.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs` — canonical host: the `if (GetSection("Parties").Exists())` conditional-live-client pattern (40-43), the deferred reader + scoped orchestrator registrations (93-96). Add the context measurer + conditional context reader + context orchestrator alongside.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Hexalith.Agents.Server.csproj` — the Parties.Client/Contracts source `ProjectReference` block (31-32) to mirror for Conversations.Client.
-- `Hexalith.Conversations/src/Hexalith.Conversations.Client/IConversationClient.cs` + `…Contracts/Queries/GetConversationQuery.cs`, `ConversationDetailResult.cs`, `ConversationDetailsV1.cs`, `…Projections/ConversationTimelineMessageProjectionV1.cs`, `ProjectionFreshnessV1.cs`, `…TrustStates/ProjectionTrustState.cs` — the live read seam + return shape + freshness helper (`AllowsTrustBearingDecision()`). Read these before writing `ConversationClientContextReader`.
-- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentInteractionTestData.cs` / `AgentInteractionGateAggregateTests.cs` / `AgentInteractionStateReplayTests.cs`, `…Contracts.Tests/AgentInteractionGateContractsTests.cs`, `…Server.Tests/AgentInteractionGateOrchestratorTests.cs` + `ProjectReferenceDirectionTests.cs` — fixture builders, the snake_case `[Fact]` Shouldly style, and the structural guards to extend/keep green.
+- 30 — the Story-2.2 `Handle(EvaluateAgentInteractionGate, …)` (positive `state is { IsRequested: true } requested` pattern, idempotent-terminal `NoOp`, not-evaluable rejection fall-through, pure events-only shape). Add the third `Handle(BuildAgentInteractionContext, …)` beside it.
+- 31 — `IsRequested`, `Status`, the nullable `GateVerdicts` precedent, the `Apply(AgentInteractionAuthorized)`/`Apply(AgentInteractionGateFailed)` with the `if (!IsRequested) return;` guard, the `MarkReplayOnlyEventHandled()` no-op pattern. Extend additively with `ContextEvidence` + `ContextBlockReason` and the three new `Apply` overloads.
+- 32 — the internal-static pure-helper shape with the `Evaluate(…) -> DomainResult` + `Decide(…) -> AgentInteractionStatus` twin shared by aggregate and orchestrator. `AgentInteractionContextPolicy.cs` is its sibling (budget math instead of verdict classification).
+- 33 — re-exports `DefaultContextPolicyReference = AgentInteractionSnapshot.DefaultContextPolicyReference`. Reuse this single source; do not add a competing default.
+- 34 — append ordinals 5/6 additively (do not reshape 0-4).
+- 35 — the frozen snapshot: read `ProviderId`/`ModelId`/`ProviderCapabilityVersion`/`ContextPolicyReference`; do NOT mutate it or add fields. The budget numbers are NOT here — they come from the catalog at build time.
+- 36 + `AgentInteractionAuthorized.cs` — the `IEventPayload` success-event shape (id + safe payload, no wall-clock field) to copy for the two context outcome events.
+- 37 + `…Result.cs` + `…InspectionStatus.cs` + `GetAgentInteractionGateEvidenceQuery.cs` — the "safe evidence view + null-view-on-NotAuthorized/NotFound result" shape to copy for the context evidence query.
+- 38 + `ConversationAccessReadResult.cs` + `DeferredConversationAccessReader.cs` — the Story-2.2 deferred access seam that explicitly hands the live `GetConversationAsync` wiring to THIS story; mirror its result/Unavailable shape for `IConversationContextReader`.
+- 39 + 40 — the reused budget source (`ContextWindowTokenLimit`/`MaxOutputTokenLimit`/`CapabilityVersion`). Already registered in `Program.cs:55`.
+- 41 — the return-not-available deferred shape to copy for the deferred reader/measurer.
+- 42 + `AgentInteractionGateRequest.cs` — the thin 6-step orchestrator shape, `_reservedExtensionKeys`, `BuildTrustedExtensions`, per-read fail-closed try/catch, `CommandEnvelope` build, deferred dispatch, safe outcome via the shared policy. `AgentInteractionContextOrchestrator` mirrors it with the context readers.
+- 43 — canonical host: the `if (GetSection("Parties").Exists())` conditional-live-client pattern (40-43), the deferred reader + scoped orchestrator registrations (93-96). Add the context measurer + conditional context reader + context orchestrator alongside.
+- 44 — the Parties.Client/Contracts source `ProjectReference` block (31-32) to mirror for Conversations.Client.
+- 45 + 46, `ConversationDetailResult.cs`, `ConversationDetailsV1.cs`, 47, `ProjectionFreshnessV1.cs`, 48 — the live read seam + return shape + freshness helper (`AllowsTrustBearingDecision()`). Read these before writing `ConversationClientContextReader`.
+- 49 / `AgentInteractionGateAggregateTests.cs` / `AgentInteractionStateReplayTests.cs`, 50, 51 + `ProjectReferenceDirectionTests.cs` — fixture builders, the snake_case `[Fact]` Shouldly style, and the structural guards to extend/keep green.
 
 What must be preserved:
 
@@ -243,7 +247,7 @@ Deferred convention (mandatory, mirrors Stories 1.2–2.2): live external bindin
 
 - **Conversations:** context is loaded through the PUBLIC `IConversationClient.GetConversationAsync(GetConversationQuery)` authorized read seam (AD-6). `GetConversationQuery(SchemaVersion, TenantId, CallerPrincipalId, CorrelationId, ConversationId)` uses Conversations value types (`TenantId`/`ConversationId` are `sealed record(string Value)`); map the Agents opaque `string`s into them inside the Server adapter only. The return `ConversationClientResult<ConversationDetailResult>` exposes `ConversationDetailResult` (`FreshnessState`, `Details`, factories `Visible`/`Hidden`/`Unavailable`) → `ConversationDetailsV1.Messages` (`IReadOnlyList<ConversationTimelineMessageProjectionV1>`, each with `string Text` + `DateTimeOffset CreatedAt`) and `ConversationDetailsV1.Freshness` (`ProjectionFreshnessV1` with `AllowsTrustBearingDecision()` = `FreshnessState==Current && ReasonCode==Current && !IsStale` — use this for the `Loaded` vs `Stale` decision). Agents never writes Conversation streams and never posts here (posting is Story 2.5). [Source: Hexalith.Conversations.Client/IConversationClient.cs:53-55; Contracts/Queries/ConversationDetailResult.cs; ConversationDetailsV1.cs; Projections/ConversationTimelineMessageProjectionV1.cs; ProjectionFreshnessV1.cs; ARCHITECTURE-SPINE.md#AD-6]
 - **ProviderCatalog:** budget metadata is read live via the existing `IProviderCatalogReader.GetEntryAsync` for the snapshotted `ProviderId`/`ModelId`. The `ProviderCatalogEntryView` carries `ContextWindowTokenLimit`, `MaxOutputTokenLimit`, `CapabilityVersion`. Per AD-4 the interaction snapshotted the `ProviderCapabilityVersion` at request time; if the current catalog entry's `CapabilityVersion` no longer matches or the entry is missing/disabled/not text-capable, fail closed (`ModelBudgetUnavailable`). The provider catalog is the budget source, NOT the snapshot. [Source: ProviderCatalogEntryView.cs:29-42; AD-4; AD-10]
-- **EventStore:** `CommandEnvelope.ToString()`/`EventEnvelope.ToString()` redact payloads with `[REDACTED]`; the context events add no content-bearing fields anyway (only safe numerics/enums/references). `AggregateId` regex `^[a-zA-Z0-9]([a-zA-Z0-9._-]*[a-zA-Z0-9])?$`, ≤256, no colons — the context command reuses the deterministic `AgentInteractionId` as `AggregateId` (no new id derivation). `DomainResult.Success`/`Rejection`/`NoOp` are the only outcome shapes; a result cannot mix events and rejections. [Source: 2-2 EventStore boundary; CommandEnvelope.cs; DomainResult.cs]
+- **EventStore:** `CommandEnvelope.ToString()`/`EventEnvelope.ToString()` redact payloads with `[REDACTED]`; the context events add no content-bearing fields anyway (only safe numerics/enums/references). `AggregateId` regex `^[a-zA-Z0-90)?$`, ≤256, no colons — the context command reuses the deterministic `AgentInteractionId` as `AggregateId` (no new id derivation). `DomainResult.Success`/`Rejection`/`NoOp` are the only outcome shapes; a result cannot mix events and rejections. [Source: 2-2 EventStore boundary; CommandEnvelope.cs; DomainResult.cs]
 - **Tenants/Parties:** unchanged from prior stories — `TenantId`/`CallerPartyId` stay opaque envelope-/snapshot-supplied `string`s; no PII on any event/view. The gate (Story 2.2) already proved tenant access + caller Party + conversation access before `Authorized`; this story re-reads conversation content within that same authorized tenant scope. [Source: 2-2 Cross-Module Boundaries]
 
 ### Latest Technical Information
@@ -256,45 +260,45 @@ Deferred convention (mandatory, mirrors Stories 1.2–2.2): live external bindin
 - **Aggregate** (`Hexalith.Agents.Tests`): full-fits → `ContextReady(Full)`; approved-bounded + oversized → `ContextReady(Bounded)` with bounds; **oversized + no bounded → `ContextBlocked(ExceedsModelBudget)`** (the AD-17 "context-too-large blocking" gate; assert no `ContextReady`); stale → `ContextBlocked(ContextNotFresh)`; unauthorized/unavailable → `ContextBlocked(ContextUnavailable)`; invalid budget → `ContextBlocked(ModelBudgetUnavailable)`; not-requested → `NotBuildable(InteractionNotRequested)`; requested-but-not-authorized/denied/blocked → `NotBuildable(InteractionNotAuthorized)`; idempotent re-build on a decided interaction → `NoOp`; replay determinism over request+authorize+context streams; persisted rejection replay-safe no-op; full `ProcessAsync` reflection-dispatch + JSON round-trip.
 - **Contracts** (`Hexalith.Agents.Contracts.Tests`): round-trip all new types; marker conformance (outcome events `IEventPayload`, rejection `IRejectionEvent`); enum serialize-by-name + `Unknown` fallback; secret/PII/content guard stays green; explicit assertion that measurement/evidence/view carry ONLY safe numerics/enums/references (no `Text`/message content/prompt/claims/tokens-secret/PartyId/provider payload) and the evidence result view is `null` on NotAuthorized/NotFound; `AgentInteractionStatus` additive extension does not perturb existing 0-4 round-trips.
 - **Server** (`Hexalith.Agents.Server.Tests`): per-outcome measurement mapping + returned status; fail-closed on reader/measurer/catalog throw or not-available → block (no raw error in outcome); client-supplied measurement discarded, reserved extensions stripped; all-deferred → `ContextBlocked(ContextUnavailable)`; **no provider invocation, no Conversations post, no proposal; no raw context text on the dispatched command or returned result**; `ConversationClientContextReader` `GetConversationAsync` mapping (Visible/Hidden/Unavailable/Stale/exception); structural guard tests (`ProjectReferenceDirectionTests`, `ModuleLayout`, `PublicContractPackageBoundaryTests`, seed/package guards) remain green.
-- Build/test loop (run from `Hexalith.Agents/`): `dotnet restore Hexalith.Agents.slnx`; `dotnet build Hexalith.Agents.slnx --configuration Release` (0W/0E; serialized `-m:1` if parallel build flakes); then `dotnet test` each of `Hexalith.Agents.Tests`, `Hexalith.Agents.Contracts.Tests`, `Hexalith.Agents.Server.Tests` individually `--configuration Release`. Do not run solution-wide `dotnet test`. Regression: confirm `Hexalith.Agents.UI.Tests` still builds/passes after the additive enum change. (If the sandbox blocks VSTest's TCP listener, run the built xUnit v3 executables directly — Story 2.2 learning.)
+- Build/test loop (run from 52): `dotnet restore Hexalith.Agents.slnx`; `dotnet build Hexalith.Agents.slnx --configuration Release` (0W/0E; serialized `-m:1` if parallel build flakes); then `dotnet test` each of `Hexalith.Agents.Tests`, `Hexalith.Agents.Contracts.Tests`, `Hexalith.Agents.Server.Tests` individually `--configuration Release`. Do not run solution-wide `dotnet test`. Regression: confirm `Hexalith.Agents.UI.Tests` still builds/passes after the additive enum change. (If the sandbox blocks VSTest's TCP listener, run the built xUnit v3 executables directly — Story 2.2 learning.)
 
 ### Project Structure Notes
 
 New/changed code (no new projects — extend existing `Hexalith.Agents.Contracts`, `Hexalith.Agents`, `Hexalith.Agents.Server`, and the three test projects):
 
-- `src/Hexalith.Agents.Contracts/AgentInteraction/` — **new** `AgentInteractionContextMode`, `AgentInteractionContextLoadOutcome`, `AgentInteractionContextBlockReason`, `AgentInteractionContextNotBuildableReason`, `AgentInteractionContextInspectionStatus` (enums); `AgentInteractionBoundedContextBehavior`, `AgentInteractionContextMeasurement`, `AgentInteractionContextEvidence` (value objects); `Commands/BuildAgentInteractionContext`; `Events/AgentInteractionContextReady`, `Events/AgentInteractionContextBlocked`; `Events/Rejections/AgentInteractionContextNotBuildableRejection`; `Queries/GetAgentInteractionContextEvidenceQuery`, `Queries/AgentInteractionContextEvidenceView`, `Queries/AgentInteractionContextEvidenceResult`; **modify** `AgentInteractionStatus` (append `ContextReady`/`ContextBlocked`).
-- `src/Hexalith.Agents/AgentInteraction/` — **modify** `AgentInteractionAggregate` (add context `Handle`), `AgentInteractionState` (add `ContextEvidence`/`ContextBlockReason` + 3 `Apply`); **new** `AgentInteractionContextPolicy`.
-- `src/Hexalith.Agents.Server/Ports/` — **new** `IConversationContextReader`/`ConversationContextReadResult`/`ConversationContextMessage`/`ConversationClientContextReader`/`DeferredConversationContextReader`, `IConversationContextTokenMeasurer`/`ConversationContextTokenMeasurement`/`DeferredConversationContextTokenMeasurer`.
-- `src/Hexalith.Agents.Server/Application/AgentInteractions/` — **new** `AgentInteractionContextOrchestrator`, `AgentInteractionContextRequest` (+ `AgentInteractionContextOutcomeResult`), and a small `ContextPolicyResolution` helper (or fold the V1 resolver into the orchestrator).
-- `src/Hexalith.Agents.Server/Program.cs` — **modify** (register the token measurer + conditional context reader + context orchestrator).
-- `src/Hexalith.Agents.Server/Hexalith.Agents.Server.csproj` — **modify** (add the Conversations.Client source `ProjectReference`).
-- `tests/` — `Hexalith.Agents.Tests/AgentInteractionContextAggregateTests.cs` (+ extend `AgentInteractionTestData.cs`, `AgentInteractionStateReplayTests.cs`); `Hexalith.Agents.Contracts.Tests/AgentInteractionContextContractsTests.cs`; `Hexalith.Agents.Server.Tests/AgentInteractionContextOrchestratorTests.cs` + `ConversationClientContextReaderTests.cs`; `_bmad-output/implementation-artifacts/tests/2-3-test-summary.md`.
+- 53 — **new** `AgentInteractionContextMode`, `AgentInteractionContextLoadOutcome`, `AgentInteractionContextBlockReason`, `AgentInteractionContextNotBuildableReason`, `AgentInteractionContextInspectionStatus` (enums); `AgentInteractionBoundedContextBehavior`, `AgentInteractionContextMeasurement`, `AgentInteractionContextEvidence` (value objects); `Commands/BuildAgentInteractionContext`; `Events/AgentInteractionContextReady`, `Events/AgentInteractionContextBlocked`; `Events/Rejections/AgentInteractionContextNotBuildableRejection`; `Queries/GetAgentInteractionContextEvidenceQuery`, `Queries/AgentInteractionContextEvidenceView`, `Queries/AgentInteractionContextEvidenceResult`; **modify** `AgentInteractionStatus` (append `ContextReady`/`ContextBlocked`).
+- 61 — **modify** `AgentInteractionAggregate` (add context `Handle`), `AgentInteractionState` (add `ContextEvidence`/`ContextBlockReason` + 3 `Apply`); **new** `AgentInteractionContextPolicy`.
+- 62 — **new** `IConversationContextReader`/`ConversationContextReadResult`/`ConversationContextMessage`/`ConversationClientContextReader`/`DeferredConversationContextReader`, `IConversationContextTokenMeasurer`/`ConversationContextTokenMeasurement`/`DeferredConversationContextTokenMeasurer`.
+- 63 — **new** `AgentInteractionContextOrchestrator`, `AgentInteractionContextRequest` (+ `AgentInteractionContextOutcomeResult`), and a small `ContextPolicyResolution` helper (or fold the V1 resolver into the orchestrator).
+- 64 — **modify** (register the token measurer + conditional context reader + context orchestrator).
+- 65 — **modify** (add the Conversations.Client source `ProjectReference`).
+- 66 — 67 (+ extend `AgentInteractionTestData.cs`, `AgentInteractionStateReplayTests.cs`); `Hexalith.Agents.Contracts.Tests/AgentInteractionContextContractsTests.cs`; `Hexalith.Agents.Server.Tests/AgentInteractionContextOrchestratorTests.cs` + `ConversationClientContextReaderTests.cs`; `_bmad-output/implementation-artifacts/tests/2-3-test-summary.md`.
 
 Discovery loaded: root epics + nested planning artifacts (PRD `prd-agents-2026-06-23` FR-9/10/12/19/20/21/24/25 + Context-Bounds/Privacy/Provider-Safety/Reliability NFRs + OQ-10; architecture spine `architecture-agents-2026-06-23-2` AD-3/4/6/9/10/11/12/13/14/17/18 + the interaction-lifecycle sequence; UX `ux-agents-2026-06-23` Agent-Call state table + accessibility floor), the as-built Agents module source (the Story-2.1/2.2 `AgentInteraction` aggregate/state/policy/contracts/orchestrators/ports, the reused `IProviderCatalogReader` budget source, the deferred `IConversationAccessReader` seam), the Conversations public client seam (`GetConversationAsync` → `ConversationDetailResult`/`ConversationDetailsV1`/`ConversationTimelineMessageProjectionV1`/`ProjectionFreshnessV1`), and sibling `project-context.md` for EventStore/Conversations/Parties/Tenants. Prepared with parallel research subagents analyzing the architecture spine, PRD, as-built code, and Story 2.1 + UX simultaneously.
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-2.3-Build-Conversation-Context-With-Safe-Bounds]
-- [Source: _bmad-output/planning-artifacts/epics.md#Epic-2-Safe-Conversation-Invocation-And-Automatic-Replies]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-9-Build-V1-Conversation-Context]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-10-Handle-Generation-Failure]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-12-Prevent-Automatic-Posting-When-Policy-Fails]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-19-Enforce-Tenant-Isolation]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-21-Fail-Closed-On-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-24-Capture-Agent-Audit-Evidence]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-25-Expose-Operational-Status]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#NFR-Context-Bounds]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#OQ-10-Bounded-Context-Behavior]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-11-Conversation-Context-Bounds]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-4-Interaction-Snapshot]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-6-Conversations-Boundary]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-10-Provider-Capability-Floor]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-13-Idempotent-External-Effects]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-17-Contract-And-Test-Gates]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-18-Hybrid-Agent-Runtime-Ownership]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.3-Build-Conversation-Context-With-Safe-Bounds]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Epic-2-Safe-Conversation-Invocation-And-Automatic-Replies]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-9-Build-V1-Conversation-Context]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-10-Handle-Generation-Failure]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-12-Prevent-Automatic-Posting-When-Policy-Fails]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-19-Enforce-Tenant-Isolation]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-21-Fail-Closed-On-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-24-Capture-Agent-Audit-Evidence]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-25-Expose-Operational-Status]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#NFR-Context-Bounds]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#OQ-10-Bounded-Context-Behavior]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-11-Conversation-Context-Bounds]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-4-Interaction-Snapshot]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-6-Conversations-Boundary]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-10-Provider-Capability-Floor]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-13-Idempotent-External-Effects]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-17-Contract-And-Test-Gates]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-18-Hybrid-Agent-Runtime-Ownership]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionState.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInvocationGatePolicy.cs]
@@ -310,8 +314,8 @@ Discovery loaded: root epics + nested planning artifacts (PRD `prd-agents-2026-0
 - [Source: Hexalith.Agents/tests/Hexalith.Agents.Server.Tests/ProjectReferenceDirectionTests.cs]
 - [Source: Hexalith.Conversations/src/Hexalith.Conversations.Client/IConversationClient.cs]
 - [Source: Hexalith.Conversations/_bmad-output/project-context.md]
-- [Source: _bmad-output/implementation-artifacts/2-1-request-hexa-from-a-source-conversation.md]
-- [Source: _bmad-output/implementation-artifacts/2-2-enforce-invocation-authorization-and-dependency-readiness.md]
+- [Source: _bmad-output/initiative-agents/tickets/epic-safe-conversation-invocation-and-automatic-replies/tickets/story-request-hexa-from-a-source-conversation-plan.md]
+- [Source: _bmad-output/initiative-agents/tickets/epic-safe-conversation-invocation-and-automatic-replies/tickets/story-enforce-invocation-authorization-and-dependency-readiness-plan.md]
 
 ## Story Completion Status
 
@@ -388,7 +392,7 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 - `src/Hexalith.Agents.Server/Hexalith.Agents.Server.csproj` (Conversations.Client `ProjectReference`)
 - `tests/Hexalith.Agents.Tests/AgentInteractionTestData.cs` (context fixtures + `ApplyAll` cases)
 - `tests/Hexalith.Agents.Tests/AgentInteractionStateReplayTests.cs` (context replay tests)
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` (status → review)
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` (status → review)
 
 ### Change Log
 
@@ -421,11 +425,39 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 
 **🟢 Low**
 
-2. **Stale recorded test counts.** Debug Log, Change Log, and `tests/2-3-test-summary.md` recorded 451 domain / 169 server; the actual suites are 456 / 178 (the recorded figures predate the added budget-boundary and `ContextPolicyResolution` tests). **Fixed:** corrected the Debug Log, Change Log, and test-summary.
-3. **`tests/2-3-qa-e2e-test-summary.md`** is present (untracked) but not in the File List. Left as-is: it is a separate QA-automation-step artifact under `_bmad-output/`, not a dev-authored source file for this story.
+2. **Stale recorded test counts.** Debug Log, Change Log, and `../../../../implementation-artifacts/tests/2-3-test-summary.md` recorded 451 domain / 169 server; the actual suites are 456 / 178 (the recorded figures predate the added budget-boundary and `ContextPolicyResolution` tests). **Fixed:** corrected the Debug Log, Change Log, and test-summary.
+3. **`../../../../implementation-artifacts/tests/2-3-qa-e2e-test-summary.md`** is present (untracked) but not in the File List. Left as-is: it is a separate QA-automation-step artifact under `_bmad-output/`, not a dev-authored source file for this story.
 4. **Capability-version reconciliation (follow-up, not auto-fixed).** Dev Notes §Cross-Module Boundaries describes failing closed (`ModelBudgetUnavailable`) when the catalog entry's `CapabilityVersion` no longer matches the snapshot-recorded `ProviderCapabilityVersion` (AD-4/AD-10); the orchestrator instead uses the catalog's current `CapabilityVersion` and never reads `request.ProviderCapabilityVersion` (documented on the request as "carried for symmetry/audit"). This matches **Task 4 step 4's explicit instruction** ("`ProviderCapabilityVersion = entry.CapabilityVersion`"), so the implementation is internally consistent and the choice is defensible (the AD-10 capability floor is re-validated by the Story 2.2 gate before `Authorized`). **No code change applied** — enforcing a match here could cause false over-blocking and would contradict the task checklist; flagged so the team can reconcile the Dev Notes prose against Task 4 in a later story if a context-time floor re-check is actually wanted.
 5. **`AgentInteractionContextInspectionStatus` lacks `[JsonConverter(typeof(JsonStringEnumConverter))]`** that the other new context enums carry. Left as-is: it deliberately mirrors the `AgentInteractionGateInspectionStatus` template, the read-path binding for this query/view/result is deferred, and round-trip is covered by the contract tests.
 
 ### Decision
 
 0 critical issues remain → **status set to `done`** and sprint tracking synced. The two documentation defects (Medium #1, Low #2) were auto-fixed in this file; the remaining Low items are recorded as notes/follow-ups and do not block automation.
+
+## v6 epic acceptance and dependencies
+
+As a Conversation Participant,
+I want `hexa` to use the authorized Conversation context safely,
+So that the answer is grounded in the Conversation without silent truncation or unrelated data exposure.
+
+**Acceptance Criteria:**
+
+**Given** an AgentInteraction passes invocation gates
+**When** context building starts
+**Then** the system loads only authorized Conversations detail and visible timeline content through supported Conversations client/API boundaries
+**And** V1 excludes long-term memory, project content, folder content, file content, tool output, external-channel content, and non-conversation retrieval.
+
+**Given** the full Source Conversation fits the selected Provider/model context budget after reserving configured output tokens
+**When** context building completes
+**Then** the interaction records full-context usage, context policy version, model budget metadata, and safe context evidence
+**And** raw context is protected or redacted from logs, telemetry, queue summaries, and status badges.
+
+**Given** the Source Conversation exceeds the safe context budget or cannot be loaded fresh enough
+**When** no approved bounded-context behavior is configured
+**Then** the system records a context-blocked failure
+**And** no provider call, Proposed Agent Reply, or Conversation Message is created.
+
+**Given** an approved bounded-context behavior exists
+**When** it is used
+**Then** the behavior, policy version, bounds, and audit-safe metadata are recorded
+**And** the system never silently truncates context without explicit policy evidence.

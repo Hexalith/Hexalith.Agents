@@ -35,7 +35,7 @@ Validation followed the BMad Architecture Reviewer Gate:
 4. Security/data-integrity and brownfield-drift lenses tested high-risk governance/data seams and ratification against the code and planning state.
 5. This report reconciled all five review files, merged overlaps, preserved maximum severity, and separated architecture defects from tracking or already-owned implementation debt.
 
-This was a **read-only validation**. `ARCHITECTURE-SPINE.md`, `.memlog.md`, source code, registers, and existing artifacts were not modified. No new build or test success is claimed; the verified-current reviewer records that SDK `10.0.401` is not installed in this environment.
+This was a **read-only validation**. `architecture-agents-2026-06-23-2.md`, `.memlog.md`, source code, registers, and existing artifacts were not modified. No new build or test success is claimed; the verified-current reviewer records that SDK `10.0.401` is not installed in this environment.
 
 ### Deterministic Lint
 

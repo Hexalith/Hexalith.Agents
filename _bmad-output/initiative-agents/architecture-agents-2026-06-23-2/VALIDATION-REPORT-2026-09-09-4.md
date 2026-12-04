@@ -157,10 +157,10 @@ The round-4 fix made `DigestKey` rotation genuinely usable (versioned, `EXT-SECR
 - AD-22 defines no post-hoc compliance-inspection aggregation bound (the PRD's 5-Conversation/30-day "wide inspection" governance guardrail, A-23/FR-24, is absent). *(Rubric)*
 - AD-21 cites a stale "FR-8 step 4" for the rate-limit/concurrency admission check; current FR-8 step 4 is Provider eligibility, step 5 is rate limits (renumbered by the third update, citation not updated). *(Rubric)*
 - Stack table's `Hexalith.EventStore` gitlink (`e302432c`) is stale — the actual committed pin is now `0994c378`, moved ~2h11m before this review, same calendar day. The other four gitlinks are exact matches. *(Verified-current)*
-- `ARCH-A-4`'s "immediate" SDK remediation has not landed: `global.json` still pins `10.0.301`/`rollForward: latestPatch`, still in the abandoned, CVE-2026-69522-exposed `10.0.3xx` band. *(Verified-current — the underlying exposure claim itself is independently confirmed accurate, see review file F3)*
+- `ARCH-A-4`'s "immediate" SDK remediation has not landed: 11 still pins `10.0.301`/`rollForward: latestPatch`, still in the abandoned, CVE-2026-69522-exposed `10.0.3xx` band. *(Verified-current — the underlying exposure claim itself is independently confirmed accurate, see review file F3)*
 - AD-10's widened `EntryMissing` carve-out isn't as exact a match to AD-2's carve-out as claimed — flagged again this round; see adversarial finding 6/low-tier detail in the v8 review. *(Adversarial)*
-- `sprint-status.yaml`'s Story 5.3 line (`backlog`) carries no inline annotation explaining that a completed, fully-tested prior implementation (2569/2569 tests passing) exists underneath it — safe-direction (under-claiming) gap, easy one-line fix, not a false-done defect. *(Brownfield, new — M1)*
-- *(Confirmed still fixed, not open)* — `launch-readiness-register.md`'s `LR-AUDIT-PROTECTION-DELETION` `DeletionRequest`/`LegalHold` symmetry, re-verified against the live register text. *(Brownfield — M2)*
+- 12's Story 5.3 line (`backlog`) carries no inline annotation explaining that a completed, fully-tested prior implementation (2569/2569 tests passing) exists underneath it — safe-direction (under-claiming) gap, easy one-line fix, not a false-done defect. *(Brownfield, new — M1)*
+- *(Confirmed still fixed, not open)* — 13's `LR-AUDIT-PROTECTION-DELETION` `DeletionRequest`/`LegalHold` symmetry, re-verified against the live register text. *(Brownfield — M2)*
 
 ---
 
@@ -170,7 +170,7 @@ The round-4 fix made `DigestKey` rotation genuinely usable (versioned, `EXT-SECR
 - "The Agents service principal" (used in AD-2/AD-6/AD-7) is never placed inside AD-30's otherwise-closed four-member principal taxonomy — unclear whether it's a `Platform` alias or a distinct out-of-envelope credential with its own audit-coverage answer. *(Adversarial)*
 - AD-17's register-deferred `AuthorizedProducer` per `GateId` isn't constrained to match AD-30's blanket producer rule by `ScopeKind` — a lower-confidence finding contingent on a document outside this file. *(Adversarial)*
 - Stack-table version-pair detail gaps and a `bunit` patch-behind note; no functional impact. *(Verified-current)*
-- AppHost-free claim (AD-16) re-verified by an actual passing test run (`ForbiddenHostingOwnershipTests`, 5/5); Epics 1–4 "done" status confirmed explicitly historical-only per `epics.md`'s own reconciliation language, not a live-conformance claim. *(Brownfield, confirmed — not open)*
+- AppHost-free claim (AD-16) re-verified by an actual passing test run (`ForbiddenHostingOwnershipTests`, 5/5); Epics 1–4 "done" status confirmed explicitly historical-only per 14's own reconciliation language, not a live-conformance claim. *(Brownfield, confirmed — not open)*
 
 ---
 

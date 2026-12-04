@@ -1,3 +1,7 @@
+---
+epic: "epic-operational-visibility-audit-integration-and-launch-readiness"
+---
+
 # Retrospective — Epic 4: Operational Visibility, Audit, Integration, And Launch Readiness
 
 - **Date:** 2026-06-25
@@ -5,7 +9,7 @@
 - **Facilitator:** Amelia (Developer)
 - **Mode:** Autonomous (#YOLO) — Project Lead input synthesized from sprint-status, story records (4.1–4.5), the Story 4.5 governance & release-readiness report, the architecture spine, the PRD, and the Epic 2 retrospective. No live user prompts were taken.
 - **Epic status:** Complete — 5 / 5 stories `done`
-- **Previous retrospective:** Epic 3 retro is `optional` and was **not** run; continuity is audited against the **Epic 2** retrospective (`epic-2-retro-2026-06-24.md`) and the `action_items` it committed.
+- **Previous retrospective:** Epic 3 retro is `optional` and was **not** run; continuity is audited against the **Epic 2** retrospective (`../epic-safe-conversation-invocation-and-automatic-replies/epic-safe-conversation-invocation-and-automatic-replies-retrospective.md`) and the `action_items` it committed.
 - **Next epic:** **None** — Epic 4 is the final epic in `epics.md`. The forward-looking section therefore covers production-launch readiness, not a next epic.
 - **Participants (configured roster):** Amelia (Senior Software Engineer · facilitator), Winston (System Architect), Murat (Master Test Architect), John (Product Manager), Paige (Technical Writer), Sally (UX Designer).
 
@@ -108,7 +112,7 @@ Epic 4 is the last epic in the roadmap. The planned V1 scope is **contract-compl
 ### Deferred live bindings to build (verified at fail-closed seam today; re-verify on binding)
 
 - **Live durable runtime owner** (AD-18) — Agent Framework workflow / Dapr Workflow. No live owner; `DeferredAgentGenerationProvider`/`DeferredAgentCommandDispatcher` fail closed.
-- **Live read-model / projection binding** — `Projections/` empty; operational counts/rates and audit reads have no live source.
+- **Live read-model / projection binding** — 8 empty; operational counts/rates and audit reads have no live source.
 - **Conversations `AddParticipant` membership seam** (AD-6/AD-7) — confirmed absent on the live Conversations module; posting fails closed (`MembershipUnavailable`) without it.
 - **MCP / A2A / tool-schema contracts** (AD-19) — no tool/protocol surface wired.
 - **Provider-SDK adapter + content-safety engine + runnable AppHost topology** — all behind `Deferred*` placeholders.
@@ -150,7 +154,7 @@ The deferred-pattern foundation is **strong**: one durable owner per aggregate, 
 
 - **V1 has reached the end of its planned epics as a complete, governed, fail-closed *contract surface* with *zero live runtime*.** The "bill for deferred everything" that Epic 2 flagged did not detonate in Epic 4 — it was itemized. Every remaining risk is now a named, enumerated, fail-closed governance or binding decision (report §5/§6), not a surprise. Production is therefore a **new planning effort** (Action Item 2), gated on **governance closure** (Action Item 3), not a leftover story.
 
-**Documentation discoveries (verified against code) → handled in the doc-audit pass that accompanies this retro.** Candidates surfaced during story analysis — the architecture spine's stack/version notes (e.g. Microsoft.Agents.AI `1.10.0` vs the deferred-binding reality of **zero** SDK packages pinned), the nav-entry count growth (6→8→9), the `AgentSurfaceKind` 6→8 split, and the new launch-readiness contracts/gate — were each checked against the implementation. Verified discrepancies were corrected; proposed updates where code already matched the docs were discarded. The audit and its discard rationale are recorded in **`epic-4-doc-audit-2026-06-25.md`**.
+**Documentation discoveries (verified against code) → handled in the doc-audit pass that accompanies this retro.** Candidates surfaced during story analysis — the architecture spine's stack/version notes (e.g. Microsoft.Agents.AI `1.10.0` vs the deferred-binding reality of **zero** SDK packages pinned), the nav-entry count growth (6→8→9), the `AgentSurfaceKind` 6→8 split, and the new launch-readiness contracts/gate — were each checked against the implementation. Verified discrepancies were corrected; proposed updates where code already matched the docs were discarded. The audit and its discard rationale are recorded in **`evidence-v6/epic-4-doc-audit-2026-06-25.md`**.
 
 ---
 

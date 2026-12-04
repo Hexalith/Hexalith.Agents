@@ -9,22 +9,25 @@ stepsCompleted:
 assessmentStatus: NOT READY
 includedFiles:
   prd:
-    - prds/prd-agents-2026-06-23/prd.md
-    - prds/prd-agents-2026-06-23/addendum.md
+    - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
+    - ../prd-agents-2026-06-23/addendum.md
   architecture:
-    - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-    - architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+    - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+    - ../architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
   epics:
-    - epics.md
+    - ../archive-v6/epics.md
   ux:
-    - ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
-    - ux-designs/ux-agents-2026-06-23/DESIGN.md
+    - ../ux-agents-2026-06-23/EXPERIENCE.md
+    - ../ux-agents-2026-06-23/DESIGN.md
 excludedFiles:
-  - epic-5-superseded-2026-08-01.md
+  - ../epic-5-superseded-2026-08-01.md
   - PRD editorial, review, reconciliation, and validation artifacts
   - Architecture review artifacts
   - UX review and validation artifacts
   - Sprint change proposals and prior readiness reports
+type: "implementation-readiness"
+title: "Implementation Readiness Assessment Report"
+created: "2026-08-03"
 ---
 
 # Implementation Readiness Assessment Report
@@ -242,7 +245,7 @@ No other material PRD↔UX or UX↔architecture misalignment was found.
 
 ### Review Scope
 
-The quality review evaluated all eight epic sections and all stories in `epics.md`. Epics 1–4 are explicitly completed historical evidence and were checked for current-authority hazards, but only active replacement Epics 5–8 and their 27 stories were evaluated as the executable forward backlog.
+The quality review evaluated all eight epic sections and all stories in `../archive-v6/epics.md`. Epics 1–4 are explicitly completed historical evidence and were checked for current-authority hazards, but only active replacement Epics 5–8 and their 27 stories were evaluated as the executable forward backlog.
 
 ### Epic Structure
 

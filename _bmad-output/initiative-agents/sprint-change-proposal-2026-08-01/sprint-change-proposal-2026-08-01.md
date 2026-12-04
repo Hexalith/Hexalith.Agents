@@ -13,6 +13,7 @@ approved_by: Administrator
 approved_on: 2026-08-01
 implementation_status: epic-5-backlog
 trigger_report: implementation-readiness-report-2026-08-01.md
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Implementation Readiness Remediation
@@ -37,7 +38,7 @@ implementable production plan.
 
 ### Trigger
 
-- Formal trigger: `_bmad-output/planning-artifacts/implementation-readiness-report-2026-08-01.md`.
+- Formal trigger: `_bmad-output/initiative-agents/implementation-readiness-report-2026-08-01/implementation-readiness-report-2026-08-01.md`.
 - Triggering implementation context: Story 4.5, which completed conformance at
   fail-closed seams while deferring live bindings.
 - Issue category: failed approach requiring a different solution, combined with
@@ -247,7 +248,7 @@ supports V1 waits, timers, retries, and restart recovery.
 
 ### 4.3 Epics: Preserve History And Add Epic 5
 
-Artifacts: `epics.md` and `sprint-status.yaml`.
+Artifacts: `../archive-v6/epics.md` and `sprint-status.yaml`.
 
 OLD:
 

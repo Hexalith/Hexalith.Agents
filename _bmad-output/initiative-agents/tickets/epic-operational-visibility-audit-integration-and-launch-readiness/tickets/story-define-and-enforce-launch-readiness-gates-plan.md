@@ -1,5 +1,9 @@
 ---
 baseline_commit: e3e4d1d28000d4bf5d648db48c57898657b06788
+ticket: 4
+status: "done"
+type: "feature"
+baseline_revision: "e3e4d1d28000d4bf5d648db48c57898657b06788"
 ---
 
 # Story 4.4: Define And Enforce Launch Readiness Gates
@@ -112,7 +116,7 @@ This is a **record-and-gate** story modeled almost exactly on **Story 1.7 (Conte
 
 - **Content Safety Policy is already recorded** on the Agent aggregate as `state.ContentSafety` (Story 1.7) and is already an activation blocker (`AgentActivationBlocker.MissingContentSafetyPolicy = 10`). The launch-readiness gate **references/confirms** it (`state.ContentSafety is not null`); it does not redefine it. [Source: Hexalith.Agents/Agent/AgentAggregate.cs; AgentConfigurationPolicy.cs]
 - **Conversation Context Policy is already recorded** as `ContextPolicyReference` (V1 default `full-conversation-v1`) per AD-4/AD-11 and carried on `AgentInteractionContextEvidence`. The readiness gate confirms a context policy is in force; it does not re-implement context bounding (Story 2.3). [Source: ARCHITECTURE-SPINE.md#AD-4 line 94; AgentInteractionContextPolicy.cs]
-- **The "named launch-readiness blocker" precedent already exists**: `Contracts/Operations/AgentAuditGovernanceReadiness.cs` (`IReadOnlyList<string> Blockers` + const `RetentionLegalHoldExportDeletionPolicyUnresolved` + static `MetadataOnlyBlocked`), with port `Server/Ports/IAgentAuditGovernanceReadinessProvider.cs`. It was built in Story 4.2 explicitly "so Story 4.4 can consume it" — consume it as the `UnresolvedAuditGovernance` launch-readiness blocker. [Source: 4-2 dev notes; Contracts/Operations/AgentAuditGovernanceReadiness.cs]
+- **The "named launch-readiness blocker" precedent already exists**: 43 (`IReadOnlyList<string> Blockers` + const `RetentionLegalHoldExportDeletionPolicyUnresolved` + static `MetadataOnlyBlocked`), with port 44. It was built in Story 4.2 explicitly "so Story 4.4 can consume it" — consume it as the `UnresolvedAuditGovernance` launch-readiness blocker. [Source: 4-2 dev notes; Contracts/Operations/AgentAuditGovernanceReadiness.cs]
 - **The activation-gate machinery to mirror**: `AgentConfigurationPolicy.ComputeActivationBlockers(...)` is a pure `internal static` method shared by the write path (`AgentAggregate.Handle(ActivateAgent)`) and the read path (`AgentInspection.ToView`) so the status view's blockers always match what enablement would reject. Build the launch-readiness gate the same way (one pure policy, called from both the enablement handler and the read view). [Source: Hexalith.Agents/Agent/AgentConfigurationPolicy.cs lines 108–178; AgentInspection.cs]
 - **No new aggregate** — launch readiness gates *this Agent's* production-like enablement, so it attaches to the existing `Agent` aggregate alongside content-safety/response-mode/approver-policy. Do not create a tenant-wide aggregate or fold onto `ProviderCatalog`/`AgentInteraction`. [Source: ARCHITECTURE-SPINE.md#AD-2]
 
@@ -145,10 +149,10 @@ This is a **record-and-gate** story modeled almost exactly on **Story 1.7 (Conte
 
 ### Project Structure Notes
 
-- **Module root:** `Hexalith.Agents/` (the sibling `Hexalith.Conversations`/`Parties`/`Tenants`/etc. are source dependencies, not this module). Solution: `Hexalith.Agents.slnx`. Stack: `net10.0`, C# `14`, nullable enabled, implicit usings, `TreatWarningsAsErrors=true`, Central Package Management (`Directory.Packages.props` — **no new packages are needed**; add versions there only if one is). [Source: Directory.Build.props; ARCHITECTURE-SPINE.md#Stack]
+- **Module root:** 45 (the sibling `Hexalith.Conversations`/`Parties`/`Tenants`/etc. are source dependencies, not this module). Solution: `Hexalith.Agents.slnx`. Stack: `net10.0`, C# `14`, nullable enabled, implicit usings, `TreatWarningsAsErrors=true`, Central Package Management (`Directory.Packages.props` — **no new packages are needed**; add versions there only if one is). [Source: Directory.Build.props; ARCHITECTURE-SPINE.md#Stack]
 - **Base types:** `EventStoreAggregate<TState>` + `[EventStoreDomain("agent")]`; `CommandEnvelope`, `DomainResult` (Success/Rejection/NoOp); `IEventPayload` / `IRejectionEvent` (global-used). Commands/events/queries auto-register via assembly scan of `AgentsAssemblyMarker` + `ServerAssemblyMarker` — **no manual serializer registration and no host wiring for a new `Handle`.** No PolymorphicSerialization in this module; enums use `[JsonStringEnumConverter]` + `Unknown = 0`. [Source: 4-x codebase map; ARCHITECTURE-SPINE.md#Stack]
 - **Project map & InternalsVisibleTo:** `Hexalith.Agents` (domain) → `Hexalith.Agents.Tests` + `Hexalith.Agents.Server` (so the Server can reuse internal pure policies and stay in lock-step); `Hexalith.Agents.Server` → `Hexalith.Agents.Server.Tests`; `Hexalith.Agents.UI` → `Hexalith.Agents.UI.Tests`. UI references only `Contracts` + `Client` (AD-15). [Source: Hexalith.Agents.csproj]
-- **Read-model binding stays deferred** (AD-3 purity + AD-12 fail-closed; deferred per ARCHITECTURE-SPINE.md#Deferred): `Server/Projections/` is `.gitkeep`-only; do not add live projections. Read paths are pure functions over rehydrated state + fail-closed deferred gateways/ports. Cross-process dispatch goes through the deferred `IAgentCommandDispatcher`/`DeferredAgentCommandDispatcher` (still throws — public API must map deferred/unavailable to structured results; leaking the deferred exception is a contract bug). [Source: 4-1/4-2/4-3 dev notes]
+- **Read-model binding stays deferred** (AD-3 purity + AD-12 fail-closed; deferred per ARCHITECTURE-SPINE.md#Deferred): 46 is `.gitkeep`-only; do not add live projections. Read paths are pure functions over rehydrated state + fail-closed deferred gateways/ports. Cross-process dispatch goes through the deferred `IAgentCommandDispatcher`/`DeferredAgentCommandDispatcher` (still throws — public API must map deferred/unavailable to structured results; leaking the deferred exception is a contract bug). [Source: 4-1/4-2/4-3 dev notes]
 - **FrontComposer:** Fluent UI Blazor `5.0.0-rc.3`; `Fc*` shell components (`FcPageLayout`, `FcPageHeader`, `FcContentLabel`); `Fluent*` widgets (`FluentStack`, `FluentBadge`, `FluentButton`, `FluentRadioGroup`); status surfaces use semantic HTML + `<AgentSurfaceState>` for non-success states; every interactive element gets `data-testid="agents-..."`. Policy constants in `AgentsFrontComposerRegistration.cs`: `AgentsAdministratorPolicy`, `AgentsOperatorPolicy`, etc.; the existing nav has eight ordered entries (Order 0–7) — the launch-readiness page is Order 8. [Source: 4-3 codebase map; AgentsFrontComposerRegistration.cs]
 
 ### Testing standards
@@ -277,10 +281,38 @@ Claude Opus 4.8 (1M context) — claude-opus-4-8[1m]
 - `tests/Hexalith.Agents.UI.Tests/LocalizationResourceTests.cs`
 
 **Story tracking**
-- `_bmad-output/implementation-artifacts/4-4-define-and-enforce-launch-readiness-gates.md` (frontmatter baseline_commit, checkboxes, Dev Agent Record, Status)
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` (4.4 → in-progress → review)
+- `_bmad-output/initiative-agents/tickets/epic-operational-visibility-audit-integration-and-launch-readiness/tickets/story-define-and-enforce-launch-readiness-gates-plan.md` (frontmatter baseline_commit, checkboxes, Dev Agent Record, Status)
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` (4.4 → in-progress → review)
 
 ### Change Log
 
 - 2026-06-25 — Implemented Story 4.4 (launch-readiness record-and-gate): contracts + aggregate command/event/state, pure launch-readiness policy + production-like enablement gate, read-path view/inspection + additive status surfaces, public API/client + endpoints, additive fail-closed invocation-gate check, Admin UI launch-readiness surface, and full test coverage (domain/contracts/server/UI). Release build 0/0; 2,365 tests pass. Status → review.
 - 2026-06-25 — Senior Developer Review (AI, auto-fix) by Administrator. Verified all 9 tasks and AC1–AC4 against the implementation; Release build 0/0; 2,365 tests green. Auto-fixed: (1) [Security/defense-in-depth] added the Story-4.4 reserved trust key `audit:governanceResolved` to `AgentInteractionGateOrchestrator._reservedExtensionKeys` (its three sibling server-populated keys were already stripped) + extended the stripping test; (2) [Doc] refreshed stale Debug Log test counts (708/324/941, total 2,334 → 716/327/961, total 2,365); (3) [Doc] added omitted `LaunchReadinessPresentationTests.cs` to the File List. No CRITICAL/HIGH findings. Status → done.
+
+## v6 epic acceptance and dependencies
+
+As a Release Operator,
+I want explicit launch-readiness controls for metrics, latency, context, safety, and cost,
+So that production-like generation cannot be enabled on implicit assumptions.
+
+**Acceptance Criteria:**
+
+**Given** production or production-like generation is requested
+**When** launch readiness is evaluated
+**Then** Content Safety Policy, Conversation Context Policy, launch metric thresholds, latency targets, and cost-control posture must be recorded
+**And** missing readiness decisions block enablement.
+
+**Given** SM-2 or SM-3 is used for launch readiness
+**When** readiness configuration is saved
+**Then** each metric defines numerator, denominator, target, measurement window, and launch cohort
+**And** the system distinguishes primary metrics, secondary metrics, and counter-metrics.
+
+**Given** latency and cost posture are configured
+**When** readiness is inspected
+**Then** Automatic Response Mode and Confirmation Response Mode have explicit latency targets
+**And** cost controls are recorded as quotas, budgets, Provider/model limits, reporting-only monitoring, or explicitly accepted launch risk.
+
+**Given** readiness gates fail
+**When** administrators inspect status or attempt enablement
+**Then** generation remains disabled for production-like launch validation
+**And** blockers are visible through API/client contracts and admin UI without exposing secrets or unsafe content.

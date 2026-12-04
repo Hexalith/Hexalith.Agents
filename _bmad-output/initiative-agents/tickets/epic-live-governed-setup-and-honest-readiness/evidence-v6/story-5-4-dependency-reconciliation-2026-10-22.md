@@ -1,6 +1,6 @@
 # Story 5.4 owner delivery reconciliation — 2026-10-22
 
-**Disposition: blocked before replacement acceptance and installation.** New owner work completes source/component scopes, not the complete installed deliveries required by the [external dependency register](../planning-artifacts/external-dependency-register.md). No complete replacement commitment can be submitted from these packets: required deployment, trust, implementation and date fields are unresolved. Accepting a canonical source commit alone would not meet the requested commitment standard.
+**Disposition: blocked before replacement acceptance and installation.** New owner work completes source/component scopes, not the complete installed deliveries required by the [external dependency register](../../../external-dependency-register.md). No complete replacement commitment can be submitted from these packets: required deployment, trust, implementation and date fields are unresolved. Accepting a canonical source commit alone would not meet the requested commitment standard.
 
 The [2026-10-18 reconciliation](story-5-4-dependency-reconciliation-2026-10-18.md) and its acceptance remain authoritative. This document changes no commitment, status, integration date, checkout, installed configuration or attempt. No owner Live/Full command, qualification receiver, OQ-5.4-1 phase or consuming Agents path ran. No cohort attempt was reserved. Existing journals and attempts were not opened for writing. Story 5.4 remains in progress; the condition for resuming its build is unmet.
 
@@ -8,11 +8,11 @@ The [2026-10-18 reconciliation](story-5-4-dependency-reconciliation-2026-10-18.m
 
 The investigation read all ten new Platform acceptance packets (completion, continuation preview/final, F1, and three shared host/secrets generations), the new Conversations blocked acceptance packet and readiness/review/publish records, the Parties direct runtime handoff and Platform prerequisite decision packet, and EventStore's full updated protection acceptance packet including the October 21 proposal and October 22 checkpoint. It also reconciled the subsequent Dapr-only custody architecture approval. Exact paths, file hashes, commands, complete missing-input lists and scope distinctions are retained in:
 
-- [Platform owner packets](tests/story-5-4-reconciliation-2026-10-22/platform-owner-packets.md)
-- [Parties and Conversations owner packets](tests/story-5-4-reconciliation-2026-10-22/identity-owner-packets.md)
-- [Protection owner packets](tests/story-5-4-reconciliation-2026-10-22/protection-owner-packets.md)
-- [Machine-readable reconciliation](tests/story-5-4-reconciliation-2026-10-22/reconciliation.json)
-- [Static verification receipt](tests/story-5-4-reconciliation-2026-10-22/verification.json)
+- [Platform owner packets](../../../../implementation-artifacts/tests/story-5-4-reconciliation-2026-10-22/platform-owner-packets.md)
+- [Parties and Conversations owner packets](../../../../implementation-artifacts/tests/story-5-4-reconciliation-2026-10-22/identity-owner-packets.md)
+- [Protection owner packets](../../../../implementation-artifacts/tests/story-5-4-reconciliation-2026-10-22/protection-owner-packets.md)
+- [Machine-readable reconciliation](../../../../implementation-artifacts/tests/story-5-4-reconciliation-2026-10-22/reconciliation.json)
+- [Static verification receipt](../../../../implementation-artifacts/tests/story-5-4-reconciliation-2026-10-22/verification.json)
 
 Hashes identify exact evidence bytes, not owner acceptance or installed trust. Canonical ancestry was checked directly against each repository's locally recorded `origin/main`; no fetch was performed. Sibling working trees have unrelated ongoing work, which was preserved. Root `references/` checkouts differ from the sibling checkouts addressed by the owner commands. No submodule was initialized or updated.
 
@@ -78,7 +78,7 @@ Protection explicitly proposes **2026-11-02**, unaccepted. It supplies no comple
 
 ## Acceptance and execution boundary
 
-There are **zero complete changed commitments ready for acceptance**. The [draft build spec](spec-5-4-reconcile-owner-deliveries.md) records the authorized full objective and is not ready for development while these owner deliveries remain missing. Neither “approve source” nor accepting null fields can establish the requested complete commitments. The existing accepted records are not relabeled Uncommitted merely because unsubmitted candidate packets exist.
+There are **zero complete changed commitments ready for acceptance**. The [draft build spec](../../../archive-v6/spec-5-4-reconcile-owner-deliveries.md) records the authorized full objective and is not ready for development while these owner deliveries remain missing. Neither “approve source” nor accepting null fields can establish the requested complete commitments. The existing accepted records are not relabeled Uncommitted merely because unsubmitted candidate packets exist.
 
 When owners return complete deliveries, compare the final immutable bytes, present all changed nine-field commitments and operational hash bindings for explicit acceptance, and only then install the exact clean target set without disturbing unrelated owner work. Preserve OQ-5.4-1 exactly:
 

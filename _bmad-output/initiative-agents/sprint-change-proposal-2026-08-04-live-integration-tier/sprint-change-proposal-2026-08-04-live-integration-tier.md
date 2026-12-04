@@ -12,15 +12,15 @@ approval_required: false
 approved_by: Administrator
 approved_on: 2026-08-04
 builds_on:
-  - sprint-change-proposal-2026-08-03.md
-  - sprint-change-proposal-2026-08-04.md
+  - ../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md
+  - ../sprint-change-proposal-2026-08-04/sprint-change-proposal-2026-08-04.md
 trigger_artifacts:
-  - ../implementation-artifacts/epic-4-retro-2026-06-25.md
-  - ../implementation-artifacts/4-5-governance-conformance-report.md
+  - ../tickets/epic-operational-visibility-audit-integration-and-launch-readiness/epic-operational-visibility-audit-integration-and-launch-readiness-retrospective.md
+  - ../../implementation-artifacts/4-5-governance-conformance-report.md
 proposed_artifact_changes:
   - epics.md during the approved 44-story canonical materialization
-  - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-  - ../implementation-artifacts/sprint-status.yaml
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - ../archive-v6/sprint-status.yaml
   - eng verification catalog created by target Story 5.1
   - test/Hexalith.Agents.IntegrationTests created by target Story 5.6
 preserves:
@@ -29,6 +29,7 @@ preserves:
   - Dapr Workflow as the sole V1 durable execution owner
   - MCP, A2A, tools, and tool schemas as deferred beyond V1
   - completed Epic 4 report and retrospective as historical evidence
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Live Integration-Test Tier Activation
@@ -40,7 +41,7 @@ Epic 4 retrospective Action 4 requires `Hexalith.Agents.IntegrationTests` to be 
 The action is directionally correct but is not executable against current planning authority:
 
 - `sprint-status.yaml` says it is tracked across superseded Stories 5.3-5.18.
-- The approved target is the 44-story Epic 5-10 graph in `sprint-change-proposal-2026-08-03.md`, pending canonical materialization through the approved 2026-08-04 recovery proposal.
+- The approved target is the 44-story Epic 5-10 graph in `../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md`, pending canonical materialization through the approved 2026-08-04 recovery proposal.
 - The 2026-06-25 report predates the corrected architecture. AD-18 now assigns sole V1 durable ownership to Dapr Workflow, not Agent Framework workflow/session state. AD-19 now places MCP, A2A, tools, and tool schemas outside V1.
 - The architecture Structural Seed already names `test/Hexalith.Agents.IntegrationTests/`, but no story states exactly when the project appears, which row each story closes, or which persisted end state each live test must assert.
 

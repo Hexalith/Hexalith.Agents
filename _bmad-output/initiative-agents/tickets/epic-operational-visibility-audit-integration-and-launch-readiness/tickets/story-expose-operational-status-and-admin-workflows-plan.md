@@ -1,7 +1,12 @@
 ---
 baseline_commit: 1334e07f9eb25857f9167437f3ffd001e73dcaab
 created: 2026-06-25T05:20:00+02:00
+ticket: 3
+status: "done"
+type: "feature"
+baseline_revision: "1334e07f9eb25857f9167437f3ffd001e73dcaab"
 ---
+
 <!-- Powered by BMAD-CORE™ -->
 
 # Story 4.3: Expose Operational Status And Admin Workflows
@@ -42,7 +47,7 @@ so that I can diagnose and operate `hexa` safely after enablement.
 **Then** authorized users can inspect recent Agent Call outcomes, proposal queues, terminal-state rates, posting outcomes, and readiness blockers
 **And** raw prompt/generated content is not used as telemetry dimensions or list-summary text.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-4.3 (lines 966–992); epics.md#Requirements-Inventory (FR22, FR23, FR25); ARCHITECTURE-SPINE.md#AD-12, #AD-14, #AD-15, #AD-17; ux-designs/ux-agents-2026-06-23/DESIGN.md; ux-designs/ux-agents-2026-06-23/EXPERIENCE.md]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-4.3 (lines 966–992); epics.md#Requirements-Inventory (FR22, FR23, FR25); ARCHITECTURE-SPINE.md#AD-12, #AD-14, #AD-15, #AD-17; ux-designs/ux-agents-2026-06-23/DESIGN.md; ux-designs/ux-agents-2026-06-23/EXPERIENCE.md]
 
 ## Scope & Boundaries (read first)
 
@@ -52,7 +57,7 @@ so that I can diagnose and operate `hexa` safely after enablement.
 - **No new aggregates, events, commands, domain logic, or projection handlers.** No `AgentInteraction`/`Agent`/`ProviderCatalog` aggregate edits. Contract additions are **additive-first and content-free** (AD-17): a safe summary view + read query + result wrapper, plus an additive extension of the UI `AgentSurfaceKind` enum (for the `degraded`/`unavailable` AC2 states).
 - **No live read path, no Client proxies wired live, no runnable host/AppHost.** The host `Program.cs` auth-policy registration and the AppHost runtime topology stay deferred (as in every prior story). Do not bind `IAgentsClient` to a live BFF transport here.
 - **Out of scope (later stories):** launch-readiness gates / metric threshold definitions (Story 4.4 — it *consumes* the readiness blockers this story surfaces); end-to-end governance/contract conformance (Story 4.5); the durable action-time-revalidation states (`revalidating`/`authorization stale`) flagged by UX governance — surface stale/degraded distinctly here, but adding durable revalidation states is runtime/domain work (carry-forward). Conversation-originated invocation entry pattern stays pattern-agnostic (PRD OQ-1 open; 2.6 already built it). Content-bearing audit stays **blocked** (4.2/OQ-8) — the audit panel is **metadata-only**.
-- **Module is `Hexalith.Agents/`** — all `src/`/`tests/` paths below are under `/home/administrator/projects/hexalith/agents/Hexalith.Agents/`. Sibling submodules (`Hexalith.Conversations`, `Hexalith.Tenants`, etc.) are read-only reference.
+- **Module is 2** — all `src/`/`../../../../implementation-artifacts/tests` paths below are under `/home/administrator/projects/hexalith/agents/Hexalith.Agents/`. Sibling submodules (`Hexalith.Conversations`, `Hexalith.Tenants`, etc.) are read-only reference.
 
 ## Tasks / Subtasks
 
@@ -172,7 +177,7 @@ so that I can diagnose and operate `hexa` safely after enablement.
 
 ### AC4 read-source reconciliation (decisive scoping fact)
 
-- **`src/Hexalith.Agents.Server/Projections/` is `.gitkeep`-only — no aggregate/list read-model exists.** The 4.2 server `IDomainQueryHandler`s are **single-aggregate** reads via the deferred `IAgentInteractionAuditStateReader` (fail-closed). So AC4's *recent Agent Call outcomes*, *terminal-state rates*, and aggregate *posting outcomes* have **no live source** today.
+- **65 is `.gitkeep`-only — no aggregate/list read-model exists.** The 4.2 server `IDomainQueryHandler`s are **single-aggregate** reads via the deferred `IAgentInteractionAuditStateReader` (fail-closed). So AC4's *recent Agent Call outcomes*, *terminal-state rates*, and aggregate *posting outcomes* have **no live source** today.
 - **Resolution (mirrors 1.8's UX-DR2-vs-AC2 and 3.2's deferred-queue handling):** ship the **safe queryable summary surface** (additive view + query + result wrapper + UI gateway, Task 4) and render it through the operational-status page (Task 5). The default deferred gateway fails closed → the page renders the safe surface states; signals with no live source render an explicit **"not available yet"** affordance — never fabricated counts. The AC4 binding gate is the queryable safe surface + fail-closed read, exactly as 3.2 satisfied its AC. Proposal-queue count reuses 3.2's `PendingProposalsResult.PendingCount`; readiness blockers reuse `AgentActivationBlocker` + the 4.2 governance blocker. The live aggregate projection binding is the deferred operational read-model/topology work.
 
 ### Known traps / carry-forward (from 1.x–4.2 Dev Agent Records, retros & UX governance)
@@ -206,7 +211,7 @@ so that I can diagnose and operate `hexa` safely after enablement.
 - **New (UI Gateways):** `Services/Gateways/IOperationalStatusGateway.cs` + `DeferredOperationalStatusGateway.cs`, `IAuditEvidenceGateway.cs` + `DeferredAuditEvidenceGateway.cs`.
 - **New (Contracts, additive):** `Operations/AgentOperationalStatusSummaryView.cs`, `Operations/AgentOperationalStatusSummaryResult.cs`, `AgentInteraction/Queries/GetAgentOperationalStatusSummaryQuery.cs` (+ any new safe enum, `Unknown=0`).
 - **Edited (additive):** `Components/Shared/AgentSurfaceKind.cs` (+`Degraded`/`Unavailable`), `Components/Shared/AgentSurfaceState.razor` (render the two), `Composition/AgentsFrontComposerRegistration.cs` (+2 nav entries, +2 policy consts, doc "six"→"eight"), `Services/Gateways/AgentsUiServiceCollectionExtensions.cs` (+2 `TryAddScoped`), `Components/_Imports.razor` (`@using …Operations` if needed), `Resources/AgentsResources.resx` + `AgentsResources.fr.resx` (nav/page/panel/guidance/surface keys).
-- **No Server changes expected** — orchestrators/ports/`Program.cs`/`Projections/` stay as-is (the live read-model binding is deferred). If a structural/boundary guard forces a minimal server touch, keep it contract-only and minimal. **No new UI host / AppHost topology / Client live binding.**
+- **No Server changes expected** — orchestrators/ports/`Program.cs`/81 stay as-is (the live read-model binding is deferred). If a structural/boundary guard forces a minimal server touch, keep it contract-only and minimal. **No new UI host / AppHost topology / Client live binding.**
 - Dependency direction + package boundaries enforced by `ProjectReferenceDirectionTests` / `PublicContractPackageBoundaryTests` / `StructuralSeedConformanceTests` / `PackageVersionCentralizationTests` — keep them green.
 
 ### References
@@ -284,7 +289,7 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]` (BMAD dev-story workflow)
 - `Hexalith.Agents/src/Hexalith.Agents.UI/Components/Shared/AgentSurfaceState.razor` (render the two new kinds)
 - `Hexalith.Agents/src/Hexalith.Agents.UI/Composition/AgentsFrontComposerRegistration.cs` (+2 policy consts, +2 nav entries, doc "six"→"eight")
 - `Hexalith.Agents/src/Hexalith.Agents.UI/Services/Gateways/AgentsUiServiceCollectionExtensions.cs` (+2 `TryAddScoped`)
-- `Hexalith.Agents/src/Hexalith.Agents.UI/Resources/AgentsResources.resx` (en — surface/presentation/recovery/page/panel/audit keys)
+- 109 (en — surface/presentation/recovery/page/panel/audit keys)
 - `Hexalith.Agents/src/Hexalith.Agents.UI/Resources/AgentsResources.fr.resx` (fr parity)
 
 **New — Tests:**
@@ -329,3 +334,31 @@ No CRITICAL or HIGH issues. 0 CRITICAL remaining → Status → **done**.
 | 2026-06-25 | 0.1 | Initial story context created (create-story workflow) | Administrator |
 | 2026-06-25 | 1.0 | Implemented operational-status + audit UI surface and navigation: extended `AgentSurfaceKind` (+Degraded/Unavailable); added `OperationalStatusPresentation`/`RecoveryActionGroup`, `OperationalStatusPanel`, `AuditAvailabilityBadge`, `AuditEvidencePanel`, the operational-status + audit pages, two policy-gated nav entries, the additive content-free summary contract + query + result, and two fail-closed UI gateways; full en/fr localization; one bUnit/contract suite per AC. Build 0/0; Contracts 316, UI 876, Server 351 — all green. Status → review. | Amelia (Dev) |
 | 2026-06-25 | 1.1 | Story-automator adversarial review: re-verified build (0/0) and tests (Contracts 316 / UI 876 / Server 351, all green). Corrected the stale UI test count (840 → 876) in the Debug Log References and Change Log. No code defects found. Status → done. | Administrator (AI Review) |
+
+## v6 epic acceptance and dependencies
+
+As an Agent Administrator or Operator,
+I want operational status surfaces for readiness, calls, proposals, failures, and posting outcomes,
+So that I can diagnose and operate `hexa` safely after enablement.
+
+**Acceptance Criteria:**
+
+**Given** Agents setup, invocation, and proposal workflows emit status
+**When** an authorized administrator opens operational status
+**Then** the UI/API distinguishes Agent readiness, Provider/model readiness, configuration errors, authorization failures, context policy failures, content safety failures, Provider failures, generation failures, pending approvals, approval completion, posting pending, posting failures, and successful posts
+**And** recovery guidance is grouped by action rather than raw subsystem names.
+
+**Given** status data is loading, empty, filtered-empty, stale, degraded, unavailable, error, or permission-denied
+**When** operational grids and panels render
+**Then** each state is visibly and accessibly distinct
+**And** empty and error states do not leak unauthorized records.
+
+**Given** admin UI slices were delivered in earlier epics
+**When** Epic 4 completes the operational surface
+**Then** provider administration, `hexa` configuration, lifecycle, policy, proposal operations, status, and audit entry points are coherent through the Agents domain navigation
+**And** the UI uses public Agents contracts instead of raw EventStore streams, provider SDKs, or aggregate internals.
+
+**Given** launch monitoring needs adoption and approval workflow metrics
+**When** status projections are queried
+**Then** authorized users can inspect recent Agent Call outcomes, proposal queues, terminal-state rates, posting outcomes, and readiness blockers
+**And** raw prompt/generated content is not used as telemetry dimensions or list-summary text.

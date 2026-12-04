@@ -1,6 +1,6 @@
-# Polish — Prose Lens (bmad-review) — `prd.md`, second 2026-09-09 update
+# Polish — Prose Lens (bmad-review) — `prd-agents-2026-06-23.md`, second 2026-09-09 update
 
-- **Target:** `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md`
+- **Target:** `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md`
 - **Scope:** same 2026-09-09 material as the structure pass (see `polish-structure-prd-2026-09-09-2.md`); ran after it, on the restructured text.
 - **Style guide:** Microsoft Writing Style Guide baseline; author choices preserved — spaced em dashes, US spelling, Title Case headings with capitalized "And"/"Of", code-styled typed identifiers, defined terms capitalized (Agent, Party, Conversation, Approver, Provider), "post hoc" adverbial / "post-hoc" adjectival.
 - **Voice noted and preserved:** declarative normative register ("The system …", "A … does not satisfy this requirement"), negative-test sentences that name what fails the requirement, parenthetical FR cross-references at clause end.

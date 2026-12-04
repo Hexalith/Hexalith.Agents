@@ -29,11 +29,11 @@ per (`ProviderId`, `ModelId`); a separate `TenantProviderEnablement` (`TenantId`
 platform entries a tenant may see/select.
 
 **Code reality:**
-- `/home/administrator/projects/hexalith/agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs:17` — doc comment: *"Pure, replay-safe aggregate for the **tenant-scoped** governed provider/model catalog (AD-2, AD-3, AD-9, AD-10)."* Authorization gate at lines 297-299 (`IsProviderAdmin`) is a raw string check on `envelope.Extensions["actor:agentsProviderAdmin"] == "true"` with no tenant/system split.
+- 8 — doc comment: *"Pure, replay-safe aggregate for the **tenant-scoped** governed provider/model catalog (AD-2, AD-3, AD-9, AD-10)."* Authorization gate at lines 297-299 (`IsProviderAdmin`) is a raw string check on `envelope.Extensions["actor:agentsProviderAdmin"] == "true"` with no tenant/system split.
 - `grep -rn "TenantProviderEnablement" src/ test/` → **zero hits**. The aggregate, commands, events, and projection do not exist anywhere in the tree.
-- `src/Hexalith.Agents/` contains only `Agent/`, `AgentInteraction/`, `ProviderCatalog/` — none of the other eleven AD-2 aggregate folders exist (expected, their stories are backlog, but `TenantProviderEnablement` specifically is Story 5.3's twin and is the one the spine text repeatedly pairs with `ProviderCatalog`).
+- 9 contains only 10, 11, 12 — none of the other eleven AD-2 aggregate folders exist (expected, their stories are backlog, but `TenantProviderEnablement` specifically is Story 5.3's twin and is the one the spine text repeatedly pairs with `ProviderCatalog`).
 
-**Tracking:** `_bmad-output/planning-artifacts/sprint-change-proposal-2026-09-09.md` (approved 2026-09-09) explicitly reopens Story 5.3 for this ("platform catalog migration plus `TenantProviderEnablement`"). `_bmad-output/implementation-artifacts/sprint-status.yaml:89` — `5-3-govern-provider-models-and-pricing-through-live-operations: backlog`. No commit has touched `src/Hexalith.Agents/ProviderCatalog/` since `a191d24` (2026-09-08 16:37), which predates the spine amendment/proposal. **Unchanged since `review-2026-09-09-brownfield-drift-v2.md` Finding 1.**
+**Tracking:** `_bmad-output/initiative-agents/sprint-change-proposal-2026-09-09/sprint-change-proposal-2026-09-09.md` (approved 2026-09-09) explicitly reopens Story 5.3 for this ("platform catalog migration plus `TenantProviderEnablement`"). `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml:89` — `5-3-govern-provider-models-and-pricing-through-live-operations: backlog`. No commit has touched `src/Hexalith.Agents/ProviderCatalog/` since `a191d24` (2026-09-08 16:37), which predates the spine amendment/proposal. **Unchanged since `review-2026-09-09-brownfield-drift-v2.md` Finding 1.**
 
 **Fix:** implementation debt — track in register (already tracked as Story 5.3 / `sprint-change-proposal-2026-09-09.md`). No spine amendment needed; the spine correctly states the target.
 
@@ -47,11 +47,11 @@ or lifecycle event."*
 **Code reality:** `/home/administrator/projects/hexalith/agents/src/Hexalith.Agents/Agent/AgentAggregate.cs:267` — `DomainResult.Success([new AgentActivated(agentId)])`; line 298 — `DomainResult.Success([new AgentDisabled(agentId)])`. Neither event carries a `ConfigurationVersion` argument (contrast line 346 `AgentPartyIdentityLinked(agentId, command.PartyId, state.ConfigurationVersion + 1)`, which does). `AgentState.Apply(AgentActivated)`/`Apply(AgentDisabled)` likewise never touch `ConfigurationVersion`.
 
 **What's new since v2:** `_bmad-output/planning-artifacts/epics.md:1247-1248` — Story 5.2's *current, approved* acceptance criteria (amended by `sprint-change-proposal-2026-09-09.md`, `execution_status: complete` in that proposal's own frontmatter) now explicitly require: *"`ConfigurationVersion` increments exactly once and the evolved `AgentActivated`/`AgentDisabled` schemas carry the new version... This closes DW-4"*, and name `AgentLifecycleConfigurationVersionTests` as required evidence (`epics.md:1263`). Yet:
-- `_bmad-output/implementation-artifacts/sprint-status.yaml:88` — `5-2-configure-hexa-through-live-eventstore-operations: done`.
+- 21 — `5-2-configure-hexa-through-live-eventstore-operations: done`.
 - `find test -iname "*LifecycleConfigurationVersion*"` → **no hits**; `grep -rl "AgentLifecycleConfigurationVersionTests" test/` → **no hits**.
 - The code gap above is unchanged.
 
-So the authoritative tracker (`sprint-status.yaml`) currently asserts a completed status for a story whose own current acceptance criteria are not met in code and whose named test does not exist. A reader trusting `sprint-status.yaml: done` (rather than re-deriving from `epics.md` + code) would wrongly conclude AD-4 is satisfied. `_bmad-output/implementation-artifacts/deferred-work.md` DW-4 (status: `open`) correctly keeps this open, so the two tracking artifacts disagree with each other, not just with the spine.
+So the authoritative tracker (`sprint-status.yaml`) currently asserts a completed status for a story whose own current acceptance criteria are not met in code and whose named test does not exist. A reader trusting `sprint-status.yaml: done` (rather than re-deriving from `epics.md` + code) would wrongly conclude AD-4 is satisfied. `_bmad-output/initiative-agents/deferred-work.md` DW-4 (status: `open`) correctly keeps this open, so the two tracking artifacts disagree with each other, not just with the spine.
 
 **Fix:** implementation debt — track in register. Additionally: `sprint-status.yaml` should not carry `5-2: done` while its own linked acceptance criteria (`epics.md:1247-1248`) and required test (`AgentLifecycleConfigurationVersionTests`) are unmet — either regenerate `sprint-status.yaml` to reopen 5.2 (or split off the DW-4 patch as its own trackable line) or land the code+test. This is a sprint-tracking correction, not a spine amendment.
 
@@ -210,13 +210,13 @@ Critical/High items C1-C2, H1-H3, and Medium items M1-M3.
 
 ## Files Consulted
 
-- `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` (full, 758 lines)
-- `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/reviews/review-2026-09-09-brownfield-drift-v2.md`
-- `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/sprint-change-proposal-2026-09-09.md`
-- `/home/administrator/projects/hexalith/agents/_bmad-output/implementation-artifacts/deferred-work.md`
-- `/home/administrator/projects/hexalith/agents/_bmad-output/implementation-artifacts/sprint-status.yaml`
-- `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/epics.md` (Story 5.2 section, lines ~1214-1263)
-- `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/launch-readiness-register.md`
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md` (full, 758 lines)
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/reviews/review-2026-09-09-brownfield-drift-v2.md`
+- `_bmad-output/initiative-agents/sprint-change-proposal-2026-09-09/sprint-change-proposal-2026-09-09.md`
+- `_bmad-output/initiative-agents/deferred-work.md`
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml`
+- `_bmad-output/initiative-agents/archive-v6/epics.md` (Story 5.2 section, lines ~1214-1263)
+- `_bmad-output/initiative-agents/launch-readiness-register.md`
 - `/home/administrator/projects/hexalith/agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs`
 - `/home/administrator/projects/hexalith/agents/src/Hexalith.Agents/Agent/AgentAggregate.cs`
 - `/home/administrator/projects/hexalith/agents/src/Hexalith.Agents.Server/Application/AgentInteractions/*.cs`

@@ -1,3 +1,7 @@
+---
+epic: "epic-proposal-review-and-approval-workflow"
+---
+
 # Retrospective - Epic 3: Proposal Review And Approval Workflow
 
 - **Date:** 2026-06-26
@@ -6,7 +10,7 @@
 - **Mode:** Autonomous (#YOLO) - Project Lead input synthesized from sprint-status, story records (3.1-3.7), QA summaries, the Epic 2 retrospective, the architecture spine, PRD, and Epic 4 follow-through evidence. No live user prompts were taken.
 - **Epic status:** Complete - 7 / 7 stories `done`
 - **Sprint-status note:** Story 3.7 is marked done under a misspelled key (`3-7-proposal-detail-version-histopstory-and-accessibility`); the story file itself uses `history`.
-- **Previous retrospective:** Epic 2 (`epic-2-retro-2026-06-24.md`)
+- **Previous retrospective:** Epic 2 (`../epic-safe-conversation-invocation-and-automatic-replies/epic-safe-conversation-invocation-and-automatic-replies-retrospective.md`)
 - **Next epic:** Epic 4 - Operational Visibility, Audit, Integration, And Launch Readiness. Epic 4 is already complete, so this retro evaluates both planned readiness and actual follow-through.
 
 ---

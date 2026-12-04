@@ -19,15 +19,16 @@ routed_to:
 trigger_report: implementation-readiness-report-2026-08-03.md
 compares_with: implementation-readiness-report-2026-08-03.pre-rerun.md
 amends_if_approved:
-  - sprint-change-proposal-2026-08-03.md
-  - epics.md
-  - external-dependency-register.md
-  - launch-readiness-register.md
-  - ../implementation-artifacts/sprint-status.yaml
+  - ../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md
+  - ../archive-v6/epics.md
+  - ../external-dependency-register.md
+  - ../launch-readiness-register.md
+  - ../archive-v6/sprint-status.yaml
 preserves:
   - sprint-change-proposal-2026-08-03.md as the approved major remediation authority
-  - sprint-change-proposal-2026-08-02-readiness-remediation.md
+  - ../sprint-change-proposal-2026-08-02-readiness-remediation/sprint-change-proposal-2026-08-02-readiness-remediation.md
   - completed Epics 1-4 as non-executable historical evidence
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Implementation Readiness Rerun Follow-Up
@@ -48,7 +49,7 @@ The remaining failure is execution readiness:
 
 ### Discovery Context
 
-The approved `sprint-change-proposal-2026-08-03.md` already defines a 44-story remediation across Epics 5-10. It was produced from the more severe report now preserved as `implementation-readiness-report-2026-08-03.pre-rerun.md`. The later rerun replaced the unsuffixed report path, so the approved proposal's current `trigger_report` metadata no longer identifies the evidence whose findings it describes.
+The approved `../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md` already defines a 44-story remediation across Epics 5-10. It was produced from the more severe report now preserved as `../implementation-readiness-report-2026-08-03.pre-rerun/implementation-readiness-report-2026-08-03.pre-rerun.md`. The later rerun replaced the unsuffixed report path, so the approved proposal's current `trigger_report` metadata no longer identifies the evidence whose findings it describes.
 
 This follow-up does not create a competing backlog. It corrects that provenance, reconciles the rerun findings with the approved 44-story plan, and adds the one missing sizing gate.
 
@@ -102,7 +103,7 @@ Use **direct adjustment plus synchronization of the already approved major remed
 
 ### 4.1 Approved Proposal Provenance
 
-**Artifact:** `sprint-change-proposal-2026-08-03.md`  
+**Artifact:** `../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md`  
 **Section:** Frontmatter and Issue Summary
 
 **OLD:**
@@ -124,7 +125,7 @@ Add a short note that the unsuffixed rerun reduced the assessment from 14 issue 
 
 ### 4.2 Story 7.4 Posting Dependency
 
-**Artifact:** `epics.md`  
+**Artifact:** `../archive-v6/epics.md`  
 **Story:** 7.4, `Dependencies`
 
 **CURRENT OLD:**
@@ -143,7 +144,7 @@ Add a short note that the unsuffixed rerun reduced the assessment from 14 issue 
 
 ### 4.3 Story 8.1 Retention Scope
 
-**Artifact:** `epics.md`  
+**Artifact:** `../archive-v6/epics.md`  
 **Story:** 8.1, Dependencies and Primary Demonstrable Outcome
 
 **OLD:**
@@ -177,7 +178,7 @@ Current Stories 5.4, 5.6, 6.1, 6.4, 6.5, 8.4, 8.5, and 8.6 combine multiple capa
 
 ### 4.5 Historical Authority
 
-**Artifact:** `epics.md` and `epics-completed-1-4.md`
+**Artifact:** `../archive-v6/epics.md` and `epics-completed-1-4.md`
 
 **OLD:**
 
@@ -185,13 +186,13 @@ Historical Stories 2.3, 2.6, 4.4, and 4.5 remain beside active stories and conta
 
 **NEW:**
 
-Apply the approved archive plan: preserve the completed text verbatim in `epics-completed-1-4.md` with `status: completed-historical` and `executable: false`; keep only a concise history/link section in canonical `epics.md`. If archiving cannot occur atomically, attach local `historical: true` and `mustNotImplement: true` markers next to every conflicting criterion before any implementation agent consumes the file.
+Apply the approved archive plan: preserve the completed text verbatim in `epics-completed-1-4.md` with `status: completed-historical` and `executable: false`; keep only a concise history/link section in canonical `../archive-v6/epics.md`. If archiving cannot occur atomically, attach local `historical: true` and `mustNotImplement: true` markers next to every conflicting criterion before any implementation agent consumes the file.
 
 **Rationale:** A global preamble is insufficient for machine consumers when contradictory acceptance criteria remain in the executable artifact.
 
 ### 4.6 External Dependencies
 
-**Artifact:** `external-dependency-register.md`
+**Artifact:** `../external-dependency-register.md`
 
 **OLD:**
 
@@ -205,7 +206,7 @@ For each existing record, require owner, repository, artifact, immutable target,
 
 ### 4.7 Tracker And Traceability Hygiene
 
-**Artifacts:** `epics.md`, `sprint-status.yaml`
+**Artifacts:** `../archive-v6/epics.md`, `sprint-status.yaml`
 
 **OLD:**
 

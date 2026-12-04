@@ -1,6 +1,6 @@
 # Architecture Spine Update Report - Hexalith Agents - 2026-09-10 (round 5)
 
-- **Spine:** `ARCHITECTURE-SPINE.md` (status `final`, updated 2026-09-10, AD-1..AD-31; `architecture_assumption_index_version` 3 -> 5)
+- **Spine:** `architecture-agents-2026-06-23-2.md` (status `final`, updated 2026-09-10, AD-1..AD-31; `architecture_assumption_index_version` 3 -> 5)
 - **Trigger:** `VALIDATION-REPORT-2026-09-09-4.md` (round 5, v8 lenses) recommended rolling its findings into an Update pass, priority-ordered by the user.
 - **Path:** autonomous application per the user's stated priority order; two genuine design calls (C-5, and the new AD-8 exclusion surfaced this round) are flagged rather than silently decided - both landed as `[ASSUMPTION ARCH-A-n]` rows for Product/Architecture review, not silent authority.
 

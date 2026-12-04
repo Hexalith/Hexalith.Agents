@@ -1,7 +1,7 @@
 # Validation Report — Hexalith Agents
 
-- **DESIGN.md:** `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md`
-- **EXPERIENCE.md:** `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md`
+- **DESIGN.md:** `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md`
+- **EXPERIENCE.md:** `_bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md`
 - **Run at:** 2026-09-08T18:13:16Z
 - **Lenses:** rubric walker, accessibility, governance & audit, implementation readiness
 

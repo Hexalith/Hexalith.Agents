@@ -8,7 +8,7 @@ Finding count: **1 Critical, 2 High, 3 Medium, 0 Low**.
 
 ## Review Scope And Evidence
 
-- Target: `../ARCHITECTURE-SPINE.md` (`status: final`, `updated: 2026-09-12`, initiative altitude).
+- Target: `../architecture-agents-2026-06-23-2.md` (`status: final`, `updated: 2026-09-12`, initiative altitude).
 - Authoritative prior findings: `../VALIDATION-REPORT-2026-09-12.md` (3 Critical, 12 High, 4 Medium, 1 Low).
 - Binding sources inspected: the current bound PRD, external-dependency register, launch-readiness register, architecture memlog, implementation conventions, current epics/story ownership, focused contracts/code, and the current spine.
 - Frozen-input hashes: spine `fbbf7a6cc33a40ad08735c6025ab2bc1d0aea21eec459168fa25caf9ad9cf82d`; validation report `950993a4aa262c9209ac5b42a70e4db3b67761e74b201b39e26529d64af71529`; PRD `c24f560346598799fc759a29882d7e4d63e7306204f53a4f0ed6f8a10177d2c1`; external register `86c0b1eaada959610efe763e35619c6aa941bf2e54717037db44115c30d044e0`; launch register `20c8cd3f4e93cf1ca1375725ee2fcbca0832f7fe5b5fd6b3c137c1fe37d2c792`.

@@ -5,26 +5,26 @@ status: final
 created: 2026-06-23
 updated: 2026-09-16
 sources:
-  - ../../briefs/brief-agents-2026-06-23/brief.md
-  - ../../prds/prd-agents-2026-06-23/prd.md
-  - ../../prds/prd-agents-2026-06-23/addendum.md
-  - ../../prds/prd-agents-2026-06-23/reconcile-brief.md
-  - ../../sprint-change-proposal-2026-08-02.md
-  - ../../sprint-change-proposal-2026-09-16.md
-  - ../../architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-  - ../../launch-readiness-register.md
-  - ../../external-dependency-register.md
-  - ../../epics.md
-  - ./reconcile-validation-2026-09-08.md
-  - ./reconcile-validation-2026-09-09.md
-  - ./reconcile-validation-2026-09-09-2.md
-  - ./reconcile-validation-2026-09-10.md
-  - ./reconcile-validation-2026-09-12.md
-  - ../../../../references/Hexalith.Tenants/_bmad-output/planning-artifacts/ux-designs/ux-tenants-2026-06-02/DESIGN.md
-  - ../../../../references/Hexalith.FrontComposer/_bmad-output/project-context.md
-  - ../../../../references/Hexalith.FrontComposer/docs/reference/components/front-composer-shell.md
-  - ../../../../references/Hexalith.FrontComposer/docs/reference/components/navigation.md
-  - ../../../../references/Hexalith.FrontComposer/docs/reference/components/datagrid.md
+  - ../brief-agents-2026-06-23/brief-agents-2026-06-23.md
+  - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
+  - ../prd-agents-2026-06-23/addendum.md
+  - ../prd-agents-2026-06-23/reconcile-brief.md
+  - ../sprint-change-proposal-2026-08-02/sprint-change-proposal-2026-08-02.md
+  - ../sprint-change-proposal-2026-09-16/sprint-change-proposal-2026-09-16.md
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - ../launch-readiness-register.md
+  - ../external-dependency-register.md
+  - ../archive-v6/epics.md
+  - reconcile-validation-2026-09-08.md
+  - reconcile-validation-2026-09-09.md
+  - reconcile-validation-2026-09-09-2.md
+  - reconcile-validation-2026-09-10.md
+  - reconcile-validation-2026-09-12.md
+  - ../../../references/Hexalith.Tenants/_bmad-output/planning-artifacts/ux-designs/ux-tenants-2026-06-02/DESIGN.md
+  - ../../../references/Hexalith.FrontComposer/_bmad-output/project-context.md
+  - ../../../references/Hexalith.FrontComposer/docs/reference/components/front-composer-shell.md
+  - ../../../references/Hexalith.FrontComposer/docs/reference/components/navigation.md
+  - ../../../references/Hexalith.FrontComposer/docs/reference/components/datagrid.md
 colors:
   status-success:
     note: 'Inherit Fluent BadgeColor.Success. Proven truth only; see Colors.'

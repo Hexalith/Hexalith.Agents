@@ -1,6 +1,6 @@
-# Polish — Prose Lens (bmad-review) — `prd.md`, third 2026-09-09 update
+# Polish — Prose Lens (bmad-review) — `prd-agents-2026-06-23.md`, third 2026-09-09 update
 
-- **Target:** `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md`
+- **Target:** `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md`
 - **Scope:** the whole PRD, run after the structure pass on the restructured text (see `polish-structure-prd-2026-09-09-3.md`). 1,081 lines, 30,239 words before this pass; 1,081 lines, 30,244 words after it.
 - **Style guide:** Microsoft Writing Style Guide baseline; author choices preserved — spaced em dashes, US spelling, Title Case headings with capitalized "And"/"Of", code-styled typed identifiers, defined terms capitalized per §3, "post hoc" adverbial / "post-hoc" adjectival, "at-least-once" adjectival / "at least once" adverbial, "fail-closed" adjectival / "fails closed" verbal.
 - **Voice noted and preserved:** declarative normative register ("The system …", "A … does not satisfy this requirement"), negative-test sentences that name what fails the requirement, parenthetical FR cross-references at clause end, labelled sub-bullets ("Setting:", "Enablement:").

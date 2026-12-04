@@ -1,5 +1,9 @@
 ---
 baseline_commit: c01d8c44746e7b50ac320d36308dac96316dbe3b
+ticket: 4
+status: "done"
+type: "feature"
+baseline_revision: "c01d8c44746e7b50ac320d36308dac96316dbe3b"
 ---
 
 # Story 1.4: Link `hexa` To A Party Identity
@@ -40,7 +44,7 @@ so that future Agent responses are attributable to a known AI participant rather
 **Then** readiness includes Party identity state as a distinct gate
 **And** audit/status output identifies the presence of a valid Party reference without exposing personal Party data.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-1.4-Link-hexa-To-A-Party-Identity; _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-2-Link-Agent-To-Party-Identity; _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-7-Agent-Party-Identity-And-Membership]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.4-Link-hexa-To-A-Party-Identity; _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-2-Link-Agent-To-Party-Identity; _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-7-Agent-Party-Identity-And-Membership]
 
 ## Tasks / Subtasks
 
@@ -125,15 +129,15 @@ Rationale for putting the verdict in a **trusted envelope extension** (not the c
 
 Read these completely before editing — they are the exact patterns to extend (do not reshape Story 1.3's events):
 
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`, `IsAgentAdmin`/`Denied`/`Invalid` helpers, `AgentAdminExtensionKey = "actor:agentsAdmin"` (server-populated). Add the link/replace handlers here using the same cascade.
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs` — replay state; `Apply(success)` mutates, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`; `IsCreated` guard. Add `PartyId` + the four new `Apply` overloads here.
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs` — `ComputeActivationBlockers(displayName, instructions)`; centralizes the gate so the read path and the activation path stay in lock-step. Add the `hasPartyIdentity` parameter + `MissingPartyIdentity` blocker here (one place updates both callers).
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentInspection.cs` — pure read path → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`NotFound`). Add `HasPartyIdentity` to `ToView` and pass party presence to the policy.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentActivationBlocker.cs` and `AgentStatusView.cs` — the exact enum/record shapes to extend additively (preserve ordinals; append fields).
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/Commands/*`, `Events/*`, `Events/Rejections/*` — record/XML-doc style, `IEventPayload`/`IRejectionEvent` markers, no wall-clock fields. Mirror these for the new types.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs` + `Hexalith.Agents.Server.csproj` — the host scans `typeof(AgentsAssemblyMarker).Assembly`, so the new aggregate handlers auto-register (no `Handle` wiring needed). The csproj is where the Parties `Client`+`Contracts` references and `AddPartiesClient` go.
-- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentTestData.cs` — `Envelope<T>(... isAgentsAdmin ...)` builder (extend with `party:linkValidation`), `ApplyAll` dispatch switch (add new events), `ProcessAndApplyAsync` E2E driver.
-- `Hexalith.Agents/tests/Hexalith.Agents.Server.Tests/{ProjectReferenceDirectionTests,PublicContractPackageBoundaryTests,StructuralSeedConformanceTests,ModuleLayout}.cs` — boundary guards. The in-module direction guard only inspects `Hexalith.Agents*` references, so adding `Hexalith.Parties.*` to `Server` is allowed; do not add Parties refs to Contracts/Client/domain.
+- 15 — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`, `IsAgentAdmin`/`Denied`/`Invalid` helpers, `AgentAdminExtensionKey = "actor:agentsAdmin"` (server-populated). Add the link/replace handlers here using the same cascade.
+- 16 — replay state; `Apply(success)` mutates, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`; `IsCreated` guard. Add `PartyId` + the four new `Apply` overloads here.
+- 17 — `ComputeActivationBlockers(displayName, instructions)`; centralizes the gate so the read path and the activation path stay in lock-step. Add the `hasPartyIdentity` parameter + `MissingPartyIdentity` blocker here (one place updates both callers).
+- 18 — pure read path → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`NotFound`). Add `HasPartyIdentity` to `ToView` and pass party presence to the policy.
+- 19 and `AgentStatusView.cs` — the exact enum/record shapes to extend additively (preserve ordinals; append fields).
+- 20, 21, 22 — record/XML-doc style, `IEventPayload`/`IRejectionEvent` markers, no wall-clock fields. Mirror these for the new types.
+- 23 + `Hexalith.Agents.Server.csproj` — the host scans `typeof(AgentsAssemblyMarker).Assembly`, so the new aggregate handlers auto-register (no `Handle` wiring needed). The csproj is where the Parties `Client`+`Contracts` references and `AddPartiesClient` go.
+- 24 — `Envelope<T>(... isAgentsAdmin ...)` builder (extend with `party:linkValidation`), `ApplyAll` dispatch switch (add new events), `ProcessAndApplyAsync` E2E driver.
+- 25 — boundary guards. The in-module direction guard only inspects `Hexalith.Agents*` references, so adding `Hexalith.Parties.*` to `Server` is allowed; do not add Parties refs to Contracts/Client/domain.
 
 What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit usings, warnings-as-errors, Central Package Management (no inline versions), provider-SDK-free + secret-value-free public contracts, pure replay-safe aggregates, and the Agents-module **no-`UtcNow`-in-aggregates** convention (occurrence time comes from EventStore metadata; actor from `envelope.UserId`). [Source: 1-3-configure-and-manage-hexa-lifecycle.md#Current-Code-State-To-Preserve; Hexalith.AI.Tools/CLAUDE.md]
 
@@ -213,20 +217,20 @@ The Agents Server consumes only the **public** `Hexalith.Parties.Client` + `Hexa
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.4-Link-hexa-To-A-Party-Identity]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-2-Link-Agent-To-Party-Identity]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-19-Tenant-Isolation]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-20-Enforce-Role-And-Policy-Authorization]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-21-Fail-Closed-On-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-7-Agent-Party-Identity-And-Membership]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-13-Idempotent-External-Effects]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#Agent-Readiness]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#agent-readiness-badge]
-- [Source: _bmad-output/implementation-artifacts/1-3-configure-and-manage-hexa-lifecycle.md#Dev-Agent-Record]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.4-Link-hexa-To-A-Party-Identity]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-2-Link-Agent-To-Party-Identity]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-19-Tenant-Isolation]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-20-Enforce-Role-And-Policy-Authorization]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-21-Fail-Closed-On-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-7-Agent-Party-Identity-And-Membership]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-13-Idempotent-External-Effects]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#Agent-Readiness]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#agent-readiness-badge]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-configure-and-manage-hexa-lifecycle-plan.md#Dev-Agent-Record]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs]
@@ -336,3 +340,31 @@ Adversarial review of the full File List against the four ACs. All tasks marked 
 | 2026-06-24 | 1.1     | Senior Developer review (auto-fix): hardened `ReadPartyLinkValidation` to an exact by-name match so numeric/aliased verdict strings fail closed to `Unknown` (+regression theory); documented the adapter's ambient-tenant scoping; added the missing `DeferredAgentCommandDispatcherTests.cs` to the File List. Build 0/0; 241 tests pass. No CRITICAL findings → Status → done. | Administrator (Review) |
 | 2026-06-24 | 0.1     | Created Story 1.4 context (Link `hexa` To A Party Identity): Party-identity link/replace contracts + pure aggregate handlers, `IAgentPartyDirectory` port + Parties adapter, application orchestration with server-populated `party:linkValidation` trust model, and the `MissingPartyIdentity` readiness gate. Status → ready-for-dev. | Bob (Scrum Master) |
 | 2026-06-24 | 1.0     | Implemented Story 1.4: Party-identity link/replace contracts + pure aggregate handlers (trusted `party:linkValidation` verdict, fail-closed), `AgentState.PartyId` replay, `IAgentPartyDirectory` port + `PartiesAgentPartyDirectory` adapter (verdict mapping + deterministic Organization provisioning, no PII), `AgentPartyIdentityOrchestrator` (client-stripped server-populated extensions), and the `MissingPartyIdentity` activation gate. Updated Story 1.3 activation tests for the new gate; added domain/contracts/server suites (228 tests, 0 warnings). Live Parties-client + command-dispatch binding deferred. Status → review. | Amelia (Dev) |
+
+## v6 epic acceptance and dependencies
+
+As an Agent Administrator,
+I want to link or provision `hexa` with exactly one Party identity,
+So that future Agent responses are attributable to a known AI participant rather than a caller or generic system account.
+
+**Acceptance Criteria:**
+
+**Given** `hexa` exists for a tenant
+**When** an authorized administrator links an existing Party identity or provisions a new Agent Party identity through the Parties adapter
+**Then** `hexa` stores only the stable `PartyId` reference
+**And** no Party display names, contact values, personal identifiers, or Parties personal-data objects are persisted in Agents durable events.
+
+**Given** Party validation returns missing, disabled, ambiguous, unavailable, or unauthorized state
+**When** the administrator attempts to link that Party identity
+**Then** the link is rejected
+**And** `hexa` remains not callable for posting-dependent workflows.
+
+**Given** `hexa` already has a linked Party identity
+**When** an administrator attempts to link a second active Party identity
+**Then** the system rejects the operation or requires an explicit replacement command
+**And** the Agent can never have more than one active Party identity.
+
+**Given** Party identity linking succeeds
+**When** Agent readiness is evaluated
+**Then** readiness includes Party identity state as a distinct gate
+**And** audit/status output identifies the presence of a valid Party reference without exposing personal Party data.

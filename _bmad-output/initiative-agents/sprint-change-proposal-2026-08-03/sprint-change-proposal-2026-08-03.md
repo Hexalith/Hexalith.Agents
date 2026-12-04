@@ -17,21 +17,22 @@ routed_to:
   - Product Owner
 trigger_report: implementation-readiness-report-2026-08-03.md
 amends_if_approved:
-  - sprint-change-proposal-2026-08-02-readiness-remediation.md
-  - prds/prd-agents-2026-06-23/prd.md
-  - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-  - ux-designs/ux-agents-2026-06-23/DESIGN.md
-  - ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
-  - epics.md
-  - external-dependency-register.md
-  - launch-readiness-register.md
+  - ../sprint-change-proposal-2026-08-02-readiness-remediation/sprint-change-proposal-2026-08-02-readiness-remediation.md
+  - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - ../ux-agents-2026-06-23/DESIGN.md
+  - ../ux-agents-2026-06-23/EXPERIENCE.md
+  - ../archive-v6/epics.md
+  - ../external-dependency-register.md
+  - ../launch-readiness-register.md
   - sprint-status.yaml
 preserves:
   - prds/prd-agents-2026-06-23/prd-addendum-2026-07-29.md
-  - architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
-  - sprint-change-proposal-2026-08-02.md
-  - epic-5-superseded-2026-08-01.md
+  - ../architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+  - ../sprint-change-proposal-2026-08-02/sprint-change-proposal-2026-08-02.md
+  - ../epic-5-superseded-2026-08-01.md
   - completed Epics 1-4 as non-executable historical evidence
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Implementation Readiness Closure Amendment
@@ -40,11 +41,11 @@ preserves:
 
 The 2026-08-03 implementation-readiness assessment declares the Hexalith Agents planning package **NOT READY**. The product definition remains strong and complete: all 28 Functional Requirements are covered, all 14 Non-Functional Requirements remain measurable, and the PRD, UX, and architecture describe the same V1 product. The failure is execution readiness.
 
-This proposal amends, rather than replaces, the approved `sprint-change-proposal-2026-08-02-readiness-remediation.md`. That proposal authorized dependency freezing and a 27-to-39-story reslice, but its canonical `epics.md` and `sprint-status.yaml` changes were not applied. The new assessment found additional issues that the approved reslice did not fully close: the Conversation-owned UI seam, owner-versus-Facilitator terminology, a retention forward dependency, absent verification infrastructure, current implementation non-conformance, and remaining oversized/umbrella work.
+This proposal amends, rather than replaces, the approved `../sprint-change-proposal-2026-08-02-readiness-remediation/sprint-change-proposal-2026-08-02-readiness-remediation.md`. That proposal authorized dependency freezing and a 27-to-39-story reslice, but its canonical `../archive-v6/epics.md` and `sprint-status.yaml` changes were not applied. The new assessment found additional issues that the approved reslice did not fully close: the Conversation-owned UI seam, owner-versus-Facilitator terminology, a retention forward dependency, absent verification infrastructure, current implementation non-conformance, and remaining oversized/umbrella work.
 
 ### Trigger And Evidence
 
-- Formal trigger: `implementation-readiness-report-2026-08-03.md`, status `NOT READY`.
+- Formal trigger: `../implementation-readiness-report-2026-08-03/implementation-readiness-report-2026-08-03.md`, status `NOT READY`.
 - External readiness: all seven declared critical external dependencies remain `Uncommitted`.
 - Story graph: current Stories 6.4 and 8.1 promise outcomes completed only by later stories.
 - UI integration: no committed Conversation-specific action contribution contract binds **Call hexa** to the Source Conversation. Generic FrontComposer projection customization exists, but its applicability and ownership for this action are not defined.
@@ -449,17 +450,17 @@ Do not add `RQ-1` as a story row.
 
 **Before**
 
-Completed historical Epics 1-4 and current replacement Epics 5-8 coexist in `epics.md`; the replacement header limits authority, but superseded criteria remain easy for an implementation agent to consume accidentally.
+Completed historical Epics 1-4 and current replacement Epics 5-8 coexist in `../archive-v6/epics.md`; the replacement header limits authority, but superseded criteria remain easy for an implementation agent to consume accidentally.
 
 **After**
 
 - Move the full completed Epic 1-4 story bodies to `epics-completed-1-4.md`.
 - Add frontmatter `status: completed-historical` and `executable: false`.
 - Preserve all historical acceptance/evidence text verbatim except navigation links and an explicit supersession banner.
-- Keep a concise non-executable history/link section in canonical `epics.md`.
+- Keep a concise non-executable history/link section in canonical `../archive-v6/epics.md`.
 - Remove the two stray `+` lines.
 - Normalize FR/NFR references and the new readiness/verification vocabulary.
-- Keep `epic-5-superseded-2026-08-01.md` unchanged as historical evidence.
+- Keep `../epic-5-superseded-2026-08-01.md` unchanged as historical evidence.
 
 ### 4.10 Implementation Non-Conformance
 
@@ -587,13 +588,13 @@ This course correction is successful when:
 - Scope classification: Major.
 - Route: Product Manager and Solution Architect for replan and architecture acceptance; Product Owner for backlog and sprint-status synchronization.
 - Proposal state: Approved; no canonical PRD, architecture, UX, epic, dependency-register, launch-register, sprint-status, or implementation edits were applied by this workflow.
-- Prior authority: the approved `sprint-change-proposal-2026-08-02-readiness-remediation.md` remains intact and is amended by this proposal.
+- Prior authority: the approved `../sprint-change-proposal-2026-08-02-readiness-remediation/sprint-change-proposal-2026-08-02-readiness-remediation.md` remains intact and is amended by this proposal.
 - Authorization boundary: approval authorizes the planning-artifact changes and handoff described here. It does **not** authorize fabricated external commitments, evidence claims, destructive removal of hosting projects before their replacement is committed, broad feature implementation, or execution of `RQ-1`.
 - Developer agents remain gated by the Definition of Ready, executable verification, and the external dependency register.
 
 ## 10. Handoff And Workflow Execution Log
 
-- 2026-08-03 — Correct Course activated in Batch mode for `implementation-readiness-report-2026-08-03.md`.
+- 2026-08-03 — Correct Course activated in Batch mode for `../implementation-readiness-report-2026-08-03/implementation-readiness-report-2026-08-03.md`.
 - 2026-08-03 — Repository instructions, workflow customization, persistent project contexts, PRD, architecture, UX, active epics, registers, tracker, prior approved proposal, readiness report, and current implementation indicators were assessed.
 - 2026-08-03 — The repository check confirmed generic FrontComposer projection customization but no committed Conversation-specific action registration contract; `EXT-CONV-UI-1` was therefore proposed without inventing a commitment.
 - 2026-08-03 — Checklist Sections 1-4 completed: trigger/context, epic impact, artifact conflict, and path evaluation.

@@ -1,6 +1,6 @@
 # Story 5.4 build resume entry check — 2026-10-08
 
-Three independent read-only investigations rechecked installed and sibling Parties/Tenants, Conversations and Platform delivery. The existing full-story approval remains accepted. Every required record still has `Uncommitted` status and `TBD` complete target, integration date and executable compatibility command. The [register entry gate](../planning-artifacts/external-dependency-register.md#authority-and-entry-gate) therefore keeps Story 5.4 draft/backlog.
+Three independent read-only investigations rechecked installed and sibling Parties/Tenants, Conversations and Platform delivery. The existing full-story approval remains accepted. Every required record still has `Uncommitted` status and `TBD` complete target, integration date and executable compatibility command. The [register entry gate](../../../external-dependency-register.md#authority-and-entry-gate) therefore keeps Story 5.4 draft/backlog.
 
 | Record | Delivery fields still needed |
 | --- | --- |

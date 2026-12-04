@@ -1,5 +1,9 @@
 ---
 baseline_commit: b2a5a2d6570f29cbf1cd7d3013ae990b6370e5fe
+ticket: 1
+status: "done"
+type: "feature"
+baseline_revision: "b2a5a2d6570f29cbf1cd7d3013ae990b6370e5fe"
 ---
 
 # Story 3.1: Create Proposed Agent Replies In Confirmation Mode
@@ -40,7 +44,7 @@ so that generated content can be reviewed before it becomes durable Conversation
 **Then** duplicate Proposed Agent Replies and duplicate generated versions are prevented
 **And** replay produces deterministic proposal state.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-3.1-Create-Proposed-Agent-Replies-In-Confirmation-Mode; prds/prd-agents-2026-06-23/prd.md#4-6-proposed-agent-reply-workflow (FR-13, FR-14); prd.md#4-10-content-safety-and-launch-readiness (FR-27); architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries; #AD-4-Interaction-Snapshot; #AD-5-Proposal-Lifecycle; #AD-6-Conversations-Boundary; #AD-13-Idempotent-External-Effects; #AD-14-Sensitive-Content-And-Secret-Safety]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-3.1-Create-Proposed-Agent-Replies-In-Confirmation-Mode; prds/prd-agents-2026-06-23/prd.md#4-6-proposed-agent-reply-workflow (FR-13, FR-14); prd.md#4-10-content-safety-and-launch-readiness (FR-27); architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries; #AD-4-Interaction-Snapshot; #AD-5-Proposal-Lifecycle; #AD-6-Conversations-Boundary; #AD-13-Idempotent-External-Effects; #AD-14-Sensitive-Content-And-Secret-Safety]
 
 ## Tasks / Subtasks
 
@@ -116,7 +120,7 @@ so that generated content can be reviewed before it becomes durable Conversation
 - **A Proposed Agent Reply is NEVER a Conversation Message (AD-6, AC2).** Proposal creation performs NO Conversations write and reads NO Party identity/membership — those are posting/approval concerns (Stories 2.5/3.5). The generated content's sole durable home stays the Story 2.4 `AgentOutputGenerated` event + `AgentInteractionState.GeneratedVersions`; the proposal references the version *id* only. The orchestrator reuses `IAgentGeneratedVersionReader` to obtain the authoritative `VersionId` and **deliberately ignores the returned `GeneratedContent`**. AC2 holds by construction. [Source: ARCHITECTURE-SPINE.md#AD-6-Conversations-Boundary; prd.md#8 ("must not treat unapproved proposals as Conversation Messages"); prd.md#5 (non-goal "will not make unapproved generated content a Conversation Message")]
 - **Unsafe content can never become an approvable proposal — and this is structural, not a re-check (AC3, FR-27).** Story 2.4 already gates Content Safety BEFORE any artifact: a safety failure records `SafetyFailed` and creates NO `AgentGeneratedVersion`. Story 3.1's generation precondition (`requested.Status != AgentInteractionStatus.Generated → OutputNotGenerated` rejection) means a `SafetyFailed`/`GenerationFailed` interaction can never reach proposal creation — there is structurally nothing approvable to propose (AD-5: "nothing approvable on failure"). The safety failure was already recorded as fail-closed Audit Evidence by 2.4. **Do NOT re-evaluate safety in this story** and do NOT carry content to do so. [Source: prd.md#4-10 (FR-27 "Generated content that fails Content Safety Policy cannot become an approvable Proposed Agent Reply"); 2-4-generate-and-safety-check-agent-output.md; ARCHITECTURE-SPINE.md#AD-5; #AD-14]
 - **Idempotency & determinism (AC4, AD-13).** The deterministic `ProposalId = SHA-256(interactionId, versionId)` plus the aggregate's terminal no-op (`ProposalCreated`/`ProposalCreationFailed` → `NoOp`) prevent duplicate proposals on retry; the deterministic `VersionId` (derived from the 2.4 attempt id) ensures the same proposal id for the same `(interaction, version)`. Replay is total — the two success `Apply` mutate under `if (!IsRequested) return;` and the rejection `Apply` is a no-op. `ExpiresAt` is excluded from the idempotency identity (only interaction+version derive `ProposalId`), so a differing expiry across retries cannot fork the proposal. No `UtcNow`/`Guid.NewGuid` in the aggregate (occurrence time = EventStore metadata). [Source: ARCHITECTURE-SPINE.md#AD-13-Idempotent-External-Effects; AgentResponsePostingIdentity.cs; AgentInteractionAggregate.cs (PostAgentResponse no-op precedent)]
-- **Fail closed before any recorded proposal (AD-12, FR-21).** Every orchestration read is wrapped fail-closed (`try/catch` excluding `OperationCanceledException`, returning the not-available default). The all-deferred default DI graph (deferred version reader/expiry reader/dispatcher) resolves every path to `ProposalCreationFailed` — content-bearing proposal creation stays disabled until the live read-model + content protection are wired (AD-14). A direct `CreateProposedAgentReply` on a non-Confirmation or non-`Generated` interaction is a structural rejection, never a silent proposal. [Source: ARCHITECTURE-SPINE.md#AD-12; prd.md#4-7 (FR-21); 2-5 posting orchestrator fail-closed precedent]
+- **Fail closed before any recorded proposal (AD-12, FR-21).** Every orchestration read is wrapped fail-closed (20 excluding `OperationCanceledException`, returning the not-available default). The all-deferred default DI graph (deferred version reader/expiry reader/dispatcher) resolves every path to `ProposalCreationFailed` — content-bearing proposal creation stays disabled until the live read-model + content protection are wired (AD-14). A direct `CreateProposedAgentReply` on a non-Confirmation or non-`Generated` interaction is a structural rejection, never a silent proposal. [Source: ARCHITECTURE-SPINE.md#AD-12; prd.md#4-7 (FR-21); 2-5 posting orchestrator fail-closed precedent]
 - **Authorization / approver resolution is an *approval-time* concern (Story 3.5), not a *creation-time* one.** 3.1 creates the proposal so authorized Approvers can later discover and act on it; WHO may approve is enforced when the approval is attempted (3.5), using the snapshotted `ApproverPolicyVersion` (frozen at request time, AD-4) plus current dependency availability (AD-8/AD-12). The proposal evidence records `ApproverPolicyVersion` for that later policy-basis reporting (Story 1.6 stored it; Story 3.5 enforces it). Do NOT call `IApproverPolicyResolver` in this story. [Source: 1-6-configure-response-mode-and-approver-policy.md#Critical-Guardrails (config-time vs approval-time split); ARCHITECTURE-SPINE.md#AD-4; #AD-8; epics.md#Story-3.5]
 
 ### Design: Where Each Responsibility Lives (the AD-3 round-trip, Confirmation branch)
@@ -150,14 +154,14 @@ CONFIRMATION path (create proposal — no Conversations write, no content carrie
 
 Read these completely before editing — they are the exact patterns to extend (do NOT reshape the 2.1–2.5 events, commands, or handler structure):
 
-- `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs` — `[EventStoreDomain("agent-interaction")]`; five static `Handle(command, AgentInteractionState?, CommandEnvelope) → DomainResult` (Request/EvaluateGate/BuildContext/Generate/Post). Each: `ThrowIfNull` → `interactionId = envelope.AggregateId` → positive `state is { IsRequested: true } requested` bind → terminal idempotent `NoOp` → precondition rejection(s) → pure policy `Evaluate`. **Add the 6th `Handle(CreateProposedAgentReply, …)` mirroring `Handle(PostAgentResponse, …)`** (the response-mode precondition is the exact inverse: it requires `Confirmation`, posting requires `Automatic`).
-- `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionState.cs` — `IsRequested`, `Status` (default `Unknown`), the append-only `GeneratedVersions`, the `PostingEvidence`/`PostingFailureReason` fields; `Apply(success)` mutates under `if (!IsRequested) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`. **Add the 3 proposal fields + 2 success `Apply` + 1 rejection no-op `Apply`** (mirror the posting trio).
-- `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentResponsePostingPolicy.cs` — the **exact twin-policy template** (`internal static`, `Evaluate` emits the event, `Decide` returns the status, private `Compute` + `record struct` decision + `MapFailureReason`). Copy its shape for `AgentProposalCreationPolicy`.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionStatus.cs` (`Unknown=0 … PostingFailed=11`) — append `ProposalCreated=12`, `ProposalCreationFailed=13`, ordinals preserved, by-name serialization, `Unknown` sentinel.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/{AgentResponsePostingResult,AgentPostedMessageEvidence,AgentResponsePostingFailureReason}.cs`, `Commands/PostAgentResponse.cs`, `Events/{AgentResponsePosted,AgentResponsePostingFailed}.cs`, `Events/Rejections/AgentResponseNotPostableRejection.cs`, `AgentResponseNotPostableReason.cs` — the bare-record + `IEventPayload`/`IRejectionEvent` marker style, no wall-clock, safe-ids-only evidence. Mirror these for the proposal command/result/evidence/events/rejection/reasons. `AgentGenerationKind.cs` is the template for the reserved-additive `ProposedAgentReplyState`.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionStatusView.cs` + `AgentInteractionInspectionResult.cs` — the safe handle Story 2.6's feedback UI polls; it already carries `Status` (which becomes `ProposalCreated`/`ProposalCreationFailed`). **Not modified in this story** — proposal read fields belong to the 3.2/3.7 read surfaces.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Application/AgentInteractions/{AgentInteractionPostingOrchestrator,AgentInteractionPostingRequest,AgentResponsePostingIdentity}.cs` — the exact orchestrator/request-outcome/deterministic-id templates. `Ports/{IAgentGeneratedVersionReader,AgentGeneratedVersionReadResult,DeferredAgentGeneratedVersionReader,DeferredAgentCommandDispatcher,IAgentCommandDispatcher}.cs` — the reused version reader + dispatcher and the deferred-reader template for `DeferredProposalExpiryPolicyReader`. `Program.cs` — the per-story registration block style (the aggregate `Handle` auto-registers via the assembly scan; only the orchestrator + new port need wiring).
-- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentInteractionTestData.cs` — `ConfirmationSnapshot` + `StateGenerated(snapshot)`/`StateGeneratedConfirmationMode()` already exist (Story 2.5). Add `ProposalResult`/`ProposalCommand` builders + the 3 new `ApplyAll` cases. `AgentInteractionPostingAggregateTests.cs` + `tests/Hexalith.Agents.Contracts.Tests/AgentInteractionPostingContractsTests.cs` + `tests/Hexalith.Agents.Server.Tests/AgentInteractionPostingOrchestratorTests.cs` are the per-layer test templates to mirror.
+- 21 — `[EventStoreDomain("agent-interaction")]`; five static `Handle(command, AgentInteractionState?, CommandEnvelope) → DomainResult` (Request/EvaluateGate/BuildContext/Generate/Post). Each: `ThrowIfNull` → `interactionId = envelope.AggregateId` → positive `state is { IsRequested: true } requested` bind → terminal idempotent `NoOp` → precondition rejection(s) → pure policy `Evaluate`. **Add the 6th `Handle(CreateProposedAgentReply, …)` mirroring `Handle(PostAgentResponse, …)`** (the response-mode precondition is the exact inverse: it requires `Confirmation`, posting requires `Automatic`).
+- 22 — `IsRequested`, `Status` (default `Unknown`), the append-only `GeneratedVersions`, the `PostingEvidence`/`PostingFailureReason` fields; `Apply(success)` mutates under `if (!IsRequested) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`. **Add the 3 proposal fields + 2 success `Apply` + 1 rejection no-op `Apply`** (mirror the posting trio).
+- 23 — the **exact twin-policy template** (`internal static`, `Evaluate` emits the event, `Decide` returns the status, private `Compute` + `record struct` decision + `MapFailureReason`). Copy its shape for `AgentProposalCreationPolicy`.
+- 24 (`Unknown=0 … PostingFailed=11`) — append `ProposalCreated=12`, `ProposalCreationFailed=13`, ordinals preserved, by-name serialization, `Unknown` sentinel.
+- 25, 26, 27, 28, `AgentResponseNotPostableReason.cs` — the bare-record + `IEventPayload`/`IRejectionEvent` marker style, no wall-clock, safe-ids-only evidence. Mirror these for the proposal command/result/evidence/events/rejection/reasons. `AgentGenerationKind.cs` is the template for the reserved-additive `ProposedAgentReplyState`.
+- 29 + `AgentInteractionInspectionResult.cs` — the safe handle Story 2.6's feedback UI polls; it already carries `Status` (which becomes `ProposalCreated`/`ProposalCreationFailed`). **Not modified in this story** — proposal read fields belong to the 3.2/3.7 read surfaces.
+- 30 — the exact orchestrator/request-outcome/deterministic-id templates. `Ports/{IAgentGeneratedVersionReader,AgentGeneratedVersionReadResult,DeferredAgentGeneratedVersionReader,DeferredAgentCommandDispatcher,IAgentCommandDispatcher}.cs` — the reused version reader + dispatcher and the deferred-reader template for `DeferredProposalExpiryPolicyReader`. `Program.cs` — the per-story registration block style (the aggregate `Handle` auto-registers via the assembly scan; only the orchestrator + new port need wiring).
+- 32 — `ConfirmationSnapshot` + `StateGenerated(snapshot)`/`StateGeneratedConfirmationMode()` already exist (Story 2.5). Add `ProposalResult`/`ProposalCommand` builders + the 3 new `ApplyAll` cases. `AgentInteractionPostingAggregateTests.cs` + `tests/Hexalith.Agents.Contracts.Tests/AgentInteractionPostingContractsTests.cs` + `tests/Hexalith.Agents.Server.Tests/AgentInteractionPostingOrchestratorTests.cs` are the per-layer test templates to mirror.
 
 What must be preserved: `.slnx` only, `net10.0`, nullable, implicit usings, **warnings-as-errors** (CA2007 `ConfigureAwait(false)` on every await), Central Package Management (no inline versions), provider-SDK-free + secret-value-free + content-free + Party-PII-free public contracts, pure replay-safe aggregates, the **no-`UtcNow`/`Guid.NewGuid`-in-aggregates** convention, and ULID-not-GUID id handling. [Source: Hexalith.EventStore/_bmad-output/project-context.md; ARCHITECTURE-SPINE.md#Stack; #Consistency-Conventions; 1-6-…md#Current-Code-State-To-Preserve]
 
@@ -216,30 +220,30 @@ What must be preserved: `.slnx` only, `net10.0`, nullable, implicit usings, **wa
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.1-Create-Proposed-Agent-Replies-In-Confirmation-Mode]
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.2-Discover-Pending-Proposals-In-Product]
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.5-Approve-A-Selected-Version-And-Post-It]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-6-proposed-agent-reply-workflow]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-7-authorization-tenant-isolation-and-governance]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-9-audit-evidence-and-operational-visibility]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-10-content-safety-and-launch-readiness]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#3-definitions (Proposed Agent Reply, Confirmation Response Mode, Versioned Proposal Content, Approver)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#5-non-goals]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-4-Interaction-Snapshot]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-5-Proposal-Lifecycle]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-6-Conversations-Boundary]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-8-Approver-Policy-Resolution]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-13-Idempotent-External-Effects]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#accessibility-floor (proposal created live-region announcement)]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#state-patterns-proposal-lifecycle]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#proposal-editor (never styled as a posted Conversation Message)]
-- [Source: _bmad-output/implementation-artifacts/2-4-generate-and-safety-check-agent-output.md]
-- [Source: _bmad-output/implementation-artifacts/2-5-post-automatic-responses-through-conversations.md]
-- [Source: _bmad-output/implementation-artifacts/1-6-configure-response-mode-and-approver-policy.md#Critical-Guardrails]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-3.1-Create-Proposed-Agent-Replies-In-Confirmation-Mode]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-3.2-Discover-Pending-Proposals-In-Product]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-3.5-Approve-A-Selected-Version-And-Post-It]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-6-proposed-agent-reply-workflow]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-7-authorization-tenant-isolation-and-governance]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-9-audit-evidence-and-operational-visibility]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-10-content-safety-and-launch-readiness]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#3-definitions (Proposed Agent Reply, Confirmation Response Mode, Versioned Proposal Content, Approver)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#5-non-goals]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-4-Interaction-Snapshot]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-5-Proposal-Lifecycle]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-6-Conversations-Boundary]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-8-Approver-Policy-Resolution]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-13-Idempotent-External-Effects]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#accessibility-floor (proposal created live-region announcement)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#state-patterns-proposal-lifecycle]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#proposal-editor (never styled as a posted Conversation Message)]
+- [Source: _bmad-output/initiative-agents/tickets/epic-safe-conversation-invocation-and-automatic-replies/tickets/story-generate-and-safety-check-agent-output-plan.md]
+- [Source: _bmad-output/initiative-agents/tickets/epic-safe-conversation-invocation-and-automatic-replies/tickets/story-post-automatic-responses-through-conversations-plan.md]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-configure-response-mode-and-approver-policy-plan.md#Critical-Guardrails]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionState.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentResponsePostingPolicy.cs]
@@ -307,18 +311,18 @@ Notable fix during dev: one CS4014 (warnings-as-error) in the retry test from a 
 **Server (`Hexalith.Agents/src/Hexalith.Agents.Server/`):**
 
 - `Application/AgentInteractions/AgentProposalIdentity.cs` (new)
-- `Application/AgentInteractions/AgentInteractionProposalRequest.cs` (new — request + outcome records)
+- 58 (new — request + outcome records)
 - `Application/AgentInteractions/AgentInteractionProposalOrchestrator.cs` (new)
-- `Ports/IProposalExpiryPolicyReader.cs` (new — interface + `ProposalExpiryPolicyResult` record)
+- 60 (new — interface + `ProposalExpiryPolicyResult` record)
 - `Ports/DeferredProposalExpiryPolicyReader.cs` (new)
 - `Program.cs` (modified — Story 3.1 registration block)
 
 **Tests:**
 
-- `tests/Hexalith.Agents.Tests/AgentInteractionTestData.cs` (modified — proposal fixtures + 3 `ApplyAll` cases)
+- 62 (modified — proposal fixtures + 3 `ApplyAll` cases)
 - `tests/Hexalith.Agents.Tests/AgentInteractionProposalAggregateTests.cs` (new)
-- `tests/Hexalith.Agents.Tests/AgentInteractionProposalLifecycleE2ETests.cs` (new — full request→gate→context→generation→proposal command-chain E2E + safety-blocked AC3 end-to-end)
-- `tests/Hexalith.Agents.Tests/AgentInteractionStateReplayTests.cs` (modified — proposal replay coverage)
+- 64 (new — full request→gate→context→generation→proposal command-chain E2E + safety-blocked AC3 end-to-end)
+- 65 (modified — proposal replay coverage)
 - `tests/Hexalith.Agents.Contracts.Tests/AgentInteractionProposalContractsTests.cs` (new)
 - `tests/Hexalith.Agents.Server.Tests/AgentInteractionProposalOrchestratorTests.cs` (new)
 - `tests/Hexalith.Agents.Server.Tests/AgentProposalIdentityTests.cs` (new)
@@ -356,3 +360,31 @@ No HIGH/CRITICAL issues. No code changes required — the only defects were in t
 |---|---|---|---|
 | 2026-06-24 | 0.1 | Story 3.1 implemented: Confirmation-mode Proposed Agent Reply creation (contracts + aggregate handler/state/policy + Server orchestrator/identity/expiry port + wiring + tests across 3 projects). Build 0/0; 1011 tests pass across the touched projects (+352 UI regression guard). Status → review. | Amelia (Dev) |
 | 2026-06-24 | 0.2 | Senior Developer Review (AI): build + all 4 test projects re-verified green (557/204/253/352). Auto-fixed 2 MEDIUM documentation findings — added the omitted `AgentInteractionProposalLifecycleE2ETests.cs` to the File List and corrected stale Debug Log counts (555→557, 252→253). No code defects. Status → done. | Administrator (Review) |
+
+## v6 epic acceptance and dependencies
+
+As an Approver,
+I want successful confirmation-mode generation to create a Proposed Agent Reply outside the Conversation,
+So that generated content can be reviewed before it becomes durable Conversation content.
+
+**Acceptance Criteria:**
+
+**Given** an AgentInteraction is in Confirmation Response Mode and generation plus safety checks pass
+**When** the response-mode branch runs
+**Then** the system creates a Proposed Agent Reply linked to the AgentInteraction and Source Conversation
+**And** it records caller, Agent, Source Conversation, generated version, Provider/model, response mode, proposal state, expiry metadata where configured, and policy snapshots.
+
+**Given** a Proposed Agent Reply exists
+**When** Conversation content is inspected
+**Then** the proposal is not present as a Conversation Message
+**And** generated content is visible only through authorized proposal workflow surfaces.
+
+**Given** generated content fails Content Safety Policy
+**When** confirmation mode handles the output
+**Then** no approvable Proposed Agent Reply is created
+**And** authorized status/audit records a safety failure according to policy without exposing unsafe content where forbidden.
+
+**Given** proposal creation is retried
+**When** the same AgentInteraction and generated version are used
+**Then** duplicate Proposed Agent Replies and duplicate generated versions are prevented
+**And** replay produces deterministic proposal state.

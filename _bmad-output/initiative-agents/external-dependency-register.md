@@ -11,7 +11,7 @@ authority: sprint-change-proposal-2026-09-09-2.md
 
 ## Approved MVP custody amendment — 2026-10-28
 
-The owner instruction **apply recommended** adopts the [pragmatic MVP custody scope](sprint-change-proposal-2026-10-28-mvp-custody.md). For current work priority and milestone acceptance, separate ordinary identity/operational-security work from deferred Luna/independent-authority/immutable-archive provisioning. The full requirements below remain applicable to deferred features. This is a planning/development milestone: current Human/approver evidence still requires custody, and no protected-content, history, export, destruction, live readiness or release path gains an exception. Full dependency contracts, target/date/command/status pins, FR-34, existing retention and RQ-1 remain enforced. The amendment's scope matrix and acceptance criteria govern this bounded milestone; it supplies no reduced executable contract or availability claim.
+The owner instruction **apply recommended** adopts the [pragmatic MVP custody scope](sprint-change-proposal-2026-10-28-mvp-custody/sprint-change-proposal-2026-10-28-mvp-custody.md). For current work priority and milestone acceptance, separate ordinary identity/operational-security work from deferred Luna/independent-authority/immutable-archive provisioning. The full requirements below remain applicable to deferred features. This is a planning/development milestone: current Human/approver evidence still requires custody, and no protected-content, history, export, destruction, live readiness or release path gains an exception. Full dependency contracts, target/date/command/status pins, FR-34, existing retention and RQ-1 remain enforced. The amendment's scope matrix and acceptance criteria govern this bounded milestone; it supplies no reduced executable contract or availability claim.
 
 
 ## Authority And Entry Gate
@@ -57,7 +57,7 @@ A runtime, test, or qualification path that would execute a seam whose record is
 
 *Run the four pinned commands from the Hexalith.Agents repository root against exact clean owner checkouts. The `Command:` marker is part of the Parties readiness parser contract.*
 
-*Replacement acceptance 2026-10-18: the project owner accepted the recommended replacement records R-CONV, R-SECRETS and R-HOST ("apply recommended") from the [2026-10-18 reconciliation](../implementation-artifacts/story-5-4-dependency-reconciliation-2026-10-18.md). `EXT-CONV-AI-1` moves to canonical `87e8b4a6ec3224b20a560b0e83de857805925572` with a manifest-bearing Live command. `EXT-SECRETS-1` and `EXT-HOST-1` move from the non-canonical `f448db29493c1b30b0f18380188fe99b8b7606fe` (unreachable from any ref) to canonical `abbec4093715c1db854433119b32d4e16df20d08`. `EXT-SECRETS-1` also carries the `RuntimeQualificationBinding` its owner command reads.*
+*Replacement acceptance 2026-10-18: the project owner accepted the recommended replacement records R-CONV, R-SECRETS and R-HOST ("apply recommended") from the [2026-10-18 reconciliation](tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-dependency-reconciliation-2026-10-18.md). `EXT-CONV-AI-1` moves to canonical `87e8b4a6ec3224b20a560b0e83de857805925572` with a manifest-bearing Live command. `EXT-SECRETS-1` and `EXT-HOST-1` move from the non-canonical `f448db29493c1b30b0f18380188fe99b8b7606fe` (unreachable from any ref) to canonical `abbec4093715c1db854433119b32d4e16df20d08`. `EXT-SECRETS-1` also carries the `RuntimeQualificationBinding` its owner command reads.*
 
 *`EXT-PARTIES-1` is unchanged. No new integration date was accepted: `2026-10-08` is retained, was not met, and is literally required by the `EXT-SECRETS-1` verifier. The owner also accepted the [bounded owner-qualification cohort `OQ-5.4-1`](#oq-541--bounded-owner-qualification-cohort). All four records remain `Committed`; none is `Available`. The reconciliation records that the `EXT-HOST-1` and `EXT-PARTIES-1` commands have no pass path at their targets.*
 
@@ -94,7 +94,7 @@ A runtime, test, or qualification path that would execute a seam whose record is
 
 *Party-type compatibility correction 2026-09-12: every membership check always verifies the immutable provisioned Party by id. AI-type verification applies only when `EXT-PARTIES-1` selects Branch A and is `Available`; under Branch B the Product/Parties-approved Organization-typed identity remains valid by id and must not be rejected or replaced on type alone. An `Uncommitted` record supports no launch execution under either branch.*
 
-*Owner declaration 2026-10-07: the project owner authorized this complete delivery scope. [Owner commitment packet](../implementation-artifacts/story-5-4-owner-commitments-2026-10-07.md) records accountability and repository selection. Immutable target, integration date and complete executable compatibility command remain unresolved; this is not a complete Committed or Available record.*
+*Owner declaration 2026-10-07: the project owner authorized this complete delivery scope. [Owner commitment packet](tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-owner-commitments-2026-10-07.md) records accountability and repository selection. Immutable target, integration date and complete executable compatibility command remain unresolved; this is not a complete Committed or Available record.*
 
 ### EXT-CONV-RETRACTION-1 — Optional AI Message Retraction Signal
 
@@ -150,7 +150,7 @@ A runtime, test, or qualification path that would execute a seam whose record is
 
 *Implementation direction 2026-09-27: the user selected **Branch B** after reviewing the Parties-first implementation proposal. Owner work should preserve the existing Organization-typed `hexa` Party and prove identity everywhere by its immutable tenant-scoped ID. This direction does not establish formal Product or Parties Maintainer acceptance of the complete Branch B launch contract. The immutable target, integration date and executable command remain `TBD`; `AcceptedStatus` remains `Uncommitted`, and no consumer may execute the seam or cite this direction as launch evidence.*
 
-*Owner declaration 2026-10-07: the project owner authorized this complete delivery scope. [Owner commitment packet](../implementation-artifacts/story-5-4-owner-commitments-2026-10-07.md) records accountability and repository selection; Branch B remains the selected Party contract. Immutable target, integration date and complete executable compatibility command remain unresolved; this is not a complete Committed or Available record.*
+*Owner declaration 2026-10-07: the project owner authorized this complete delivery scope. [Owner commitment packet](tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-owner-commitments-2026-10-07.md) records accountability and repository selection; Branch B remains the selected Party contract. Immutable target, integration date and complete executable compatibility command remain unresolved; this is not a complete Committed or Available record.*
 
 ### EXT-HOST-1 — Platform-Owned Agents Host Composition
 
@@ -176,7 +176,7 @@ A runtime, test, or qualification path that would execute a seam whose record is
 
 *Story 5.1 consumed that accepted prior commitment only as its platform-ownership entry gate and is complete. It is not a consumer of the later expanded contract above. Story 5.6 owns production-like host composition, and every current consumer plus `RQ-1` remains fail-closed while this record is `Uncommitted`.*
 
-*Owner declaration 2026-10-07: the project owner authorized this complete delivery scope. [Owner commitment packet](../implementation-artifacts/story-5-4-owner-commitments-2026-10-07.md) records accountability and repository selection. Immutable target, integration date and complete executable compatibility command remain unresolved; this is not a complete Committed or Available record.*
+*Owner declaration 2026-10-07: the project owner authorized this complete delivery scope. [Owner commitment packet](tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-owner-commitments-2026-10-07.md) records accountability and repository selection. Immutable target, integration date and complete executable compatibility command remain unresolved; this is not a complete Committed or Available record.*
 
 ### EXT-PROVIDER-1 — Provider Generation Adapter
 
@@ -247,7 +247,7 @@ A runtime, test, or qualification path that would execute a seam whose record is
 
 **Required v23 signing and compromise extension:** The key family is per tenant. Signed bytes contain the once-assigned stable `DestructionSealId`, `IntendedIssuedGuardRevision`, and `SigningAttemptOrdinal`; `DeletionBatchCapabilitySigningRequestId` binds all three with batch, manifest, attestation, key version, and audience. If conditional issue loses, only exact guard no-issue proof permits terminal `SignedAttestationObsoleteUnissued`; a successor pre-issue attempt retains stable seal id/batch/manifest/attestation ordinal, increments signing attempt, and binds the returned current guard revision/current healthy key. Two or more consecutive stale attempts change only signing-attempt ordinal, intended revision, and—if rotation requires—the current healthy key; the actual successful issue revision remains separate. Unknown signer/issue outcome cannot retry. Emergency re-attestation remains post-issue only and requires an authenticated protection-owner `ConsumptionBlocked(CapabilityKeyCompromise)` receipt. The authenticated emergency-revocation envelope binds issuer, audience, tenant, key family/version, revocation revision, trust-profile revision, event identity, and signature digest for the non-public registrar; duplicates/lost acknowledgement use exact lookup and cross-tenant or changed evidence rejects. The registrar cannot request a signature, mint an attestation, or act as a human Platform/Workflow principal.
 
-*Owner declaration 2026-10-07: the project owner authorized this complete delivery scope. [Owner commitment packet](../implementation-artifacts/story-5-4-owner-commitments-2026-10-07.md) records accountability and repository selection. Immutable target, integration date and complete executable compatibility command remain unresolved; this is not a complete Committed or Available record.*
+*Owner declaration 2026-10-07: the project owner authorized this complete delivery scope. [Owner commitment packet](tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-owner-commitments-2026-10-07.md) records accountability and repository selection. Immutable target, integration date and complete executable compatibility command remain unresolved; this is not a complete Committed or Available record.*
 
 ### EXT-EXPORT-STORE-1 — Protected Export Artifact Store
 
@@ -307,7 +307,7 @@ For overlap between deletion and first delivery of the export key, the export cu
 
 ### OQ-5.4-1 — Bounded Owner-Qualification Cohort
 
-Accepted by the project owner on 2026-10-18 ("apply recommended") from the [2026-10-18 reconciliation](../implementation-artifacts/story-5-4-dependency-reconciliation-2026-10-18.md#qualification-dependency-cycles). It resolves two qualification cycles:
+Accepted by the project owner on 2026-10-18 ("apply recommended") from the [2026-10-18 reconciliation](tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-dependency-reconciliation-2026-10-18.md#qualification-dependency-cycles). It resolves two qualification cycles:
 
 - **Cycle A:** `EXT-SECRETS-1` ⇄ `EXT-HOST-1`.
 - **Cycle B:** `EXT-CONV-AI-1` → Agents 8.3 receiver → `EXT-HOST-1`/`EXT-CONV-AI-1`.
@@ -379,6 +379,6 @@ At this date all twelve dependency records were `Uncommitted`, so their then-cur
 
 ## 2026-10-07 Project Owner Commitment Instruction
 
-The user declared project ownership and requested the Story 5.4 commitments. [Recorded owner packet](../implementation-artifacts/story-5-4-owner-commitments-2026-10-07.md) names the project owner acting as Parties, Conversations and Platform Maintainer, preserves the complete contract scope and explicitly selects Hexalith.Platform for EXT-SECRETS-1. The preceding historical coordination requests remain evidence of earlier missing packets, not a requirement for another owner to respond on GitHub after this direct declaration.
+The user declared project ownership and requested the Story 5.4 commitments. [Recorded owner packet](tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-owner-commitments-2026-10-07.md) names the project owner acting as Parties, Conversations and Platform Maintainer, preserves the complete contract scope and explicitly selects Hexalith.Platform for EXT-SECRETS-1. The preceding historical coordination requests remain evidence of earlier missing packets, not a requirement for another owner to respond on GitHub after this direct declaration.
 
 As of 2026-10-07, target versions/full commits, integration dates and complete executable compatibility commands remained TBD. The four records were then Uncommitted under the register's status semantics. The existing Live/Full script paths were proposed delivery entry points only; their guards refused incomplete implementations. No availability, live qualification or consuming execution was inferred from owner authorization. The 2026-10-10 accepted commitment rows above supersede those historical field and status observations; they do not establish availability.

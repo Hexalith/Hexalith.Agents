@@ -1,7 +1,7 @@
 # Validation Report — agents (Hexalith Agents)
 
-- **DESIGN.md:** `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md`
-- **EXPERIENCE.md:** `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md`
+- **DESIGN.md:** `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md`
+- **EXPERIENCE.md:** `_bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md`
 - **Run at:** 2026-09-09
 - **Lenses:** rubric walker · accessibility · governance · implementation readiness (all with regression duty)
 - **Findings:** 96 filings — 7 critical, 35 high, 33 medium, 21 low. FR-33 was filed independently by two lenses, so the criticals are **6 distinct issues**; they are consolidated into one entry below.
@@ -230,7 +230,7 @@ Fix: add the interim to the `provider-catalog-grid` row (platform scope named, i
 
 **[Implementation readiness]** — Story 6.2 owns a route its acceptance criteria never mention (§ epics.md:1585-1607 vs § Information Architecture). No UI read model, no route, and none of the tokenizer basis, reserved output allowance, safety margin or Agent Instructions size the panel renders. The route is unbuildable and the owning story does not know it owns it. Same for the Operational status extras. *Fix (Epics):* one AC clause each.
 
-**[Implementation readiness]** — `sprint-status.yaml` is still not regenerated and is now a full epic-set behind (§ _bmad-output/implementation-artifacts/sprint-status.yaml). It tracks superseded `5-1 … 5-18` slugs and **stops at `epic-5`; Epics 6, 7 and 8 are absent entirely**, so no story in Epics 6–8 can be picked up, sequenced or reported. The brownfield-drift review already cites stories the file does not contain. *Fix:* regenerate against Epics 5–8 before Epic 6 planning.
+**[Implementation readiness]** — `sprint-status.yaml` is still not regenerated and is now a full epic-set behind (§ _bmad-output/initiative-agents/archive-v6/sprint-status.yaml). It tracks superseded `5-1 … 5-18` slugs and **stops at `epic-5`; Epics 6, 7 and 8 are absent entirely**, so no story in Epics 6–8 can be picked up, sequenced or reported. The brownfield-drift review already cites stories the file does not contain. *Fix:* regenerate against Epics 5–8 before Epic 6 planning.
 
 ### Low (21)
 
@@ -283,13 +283,13 @@ Verified against source, not against the reconciliation's claims.
 - **The icon contract is now exact** — twelve `TryCreate` names and no others, thirteen no-arg 16 px factories matching item for item, none reachable through `TryCreate` as stated, all seven status roles bound to real methods so **no status glyph is a FrontComposer request**, and the seven glyphs visually distinct enough to survive forced-colors.
 - **The route-heading split is right** — `FcAggregateListPage` has the three parameters and `FocusHeadingAsync()`; `FcAggregateDetailPage` has 18 parameters and none heading-related; `FcPageHeader` renders a real `h1`, suppresses a blank heading, emits `role="presentation"`, and throws rather than silently no-oping.
 - **The `FcAggregateDetailState` mapping matches the component** — one slot per state, a degraded banner over the ready body, failing closed to `UnavailableContent`.
-- **Every Fluent v5 name in the pair exists under that name.** `Appearance.Accent` does not exist and has zero occurrences in either spine or anywhere in `src/` — that prior finding is fully closed.
+- **Every Fluent v5 name in the pair exists under that name.** `Appearance.Accent` does not exist and has zero occurrences in either spine or anywhere in 14 — that prior finding is fully closed.
 - **Shell ownership of connection loss is real** — `FcProjectionConnectionStatus` is rendered inside `FrontComposerShell`, not by the domain.
 - **"A confirmation is never opened by a selection event"** closes the whole arrow-key-opens-a-modal class in one sentence.
 - **Localization is already the shipped practice** — 599 keys at exact EN/FR parity, the `Agents.<Surface>.<Item>` convention, and the parity gate at the path the spine names.
 - **Terminal-state and double-post integrity, tenant isolation, provider-secret handling and the pricing/currency circularity all held under adversarial re-attack.**
 - **Reflow at 320 px / 400%** is a positive obligation on every route including the confirmation, with evidence in the launch lane.
-- **Every story named anywhere in the pair exists in `epics.md`** — every IA owning story, Key Flows list, Known gaps owner and corrections absorbing story resolves to a real heading. That was not true two runs ago.
+- **Every story named anywhere in the pair exists in 15** — every IA owning story, Key Flows list, Known gaps owner and corrections absorbing story resolves to a real heading. That was not true two runs ago.
 - **Repo UX law compliance:** zero legacy v4/FAST tokens anywhere in `src/` or the spines except as named prohibitions, so there is no migration backlog to allowlist.
 
 ## Mechanical notes
@@ -317,8 +317,8 @@ The two unresolved: "operator-only visible" is still a disclosure category with 
 
 ## Reviewer files
 
-- `review-rubric.md` — 19 findings (1 critical, 5 high, 8 medium, 5 low)
-- `review-accessibility.md` — 22 findings (1 critical, 9 high, 8 medium, 4 low)
-- `review-governance.md` — 30 findings (5 critical, 14 high, 6 medium, 5 low)
-- `review-implementation-readiness.md` — 25 findings (0 critical, 7 high, 11 medium, 7 low)
+- 19 — 19 findings (1 critical, 5 high, 8 medium, 5 low)
+- 20 — 22 findings (1 critical, 9 high, 8 medium, 4 low)
+- 21 — 30 findings (5 critical, 14 high, 6 medium, 5 low)
+- 22 — 25 findings (0 critical, 7 high, 11 medium, 7 low)
 - Prior run archived at `.working/validation-2026-09-09-pre-update/`

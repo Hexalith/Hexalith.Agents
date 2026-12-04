@@ -1,6 +1,6 @@
 # Validation Report — Hexalith Agents
 
-- **PRD:** `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md`
+- **PRD:** `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md`
 - **Rubric:** `/home/administrator/projects/hexalith/agents/.claude/skills/bmad-prd/assets/prd-validation-checklist.md`
 - **Run at:** 2026-09-08T22:59:47+02:00
 - **Grade:** Poor

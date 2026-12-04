@@ -10,18 +10,21 @@ overallReadinessStatus: NOT READY
 assessmentDate: 2026-08-03
 documentsIncluded:
   prd:
-    - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md
-    - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/addendum.md
+    - _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md
+    - _bmad-output/initiative-agents/prd-agents-2026-06-23/addendum.md
   architecture:
-    - _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-    - _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+    - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+    - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
   epics:
-    - _bmad-output/planning-artifacts/epics.md
+    - _bmad-output/initiative-agents/archive-v6/epics.md
   ux:
-    - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
+    - _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md
+    - _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md
 documentsExcluded:
-  - _bmad-output/planning-artifacts/epic-5-superseded-2026-08-01.md
+  - _bmad-output/initiative-agents/epic-5-superseded-2026-08-01.md
+type: "implementation-readiness"
+title: "Implementation Readiness Assessment Report"
+created: "2026-08-03"
 ---
 
 # Implementation Readiness Assessment Report
@@ -34,28 +37,28 @@ documentsExcluded:
 ### PRD
 
 - No whole PRD document was found at the planning-artifacts root.
-- Selected `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md` (54,600 bytes; modified 2026-08-01).
-- Selected `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/addendum.md` (1,950 bytes; modified 2026-08-01).
+- Selected `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md` (54,600 bytes; modified 2026-08-01).
+- Selected `_bmad-output/initiative-agents/prd-agents-2026-06-23/addendum.md` (1,950 bytes; modified 2026-08-01).
 - The PRD folder has no `index.md`; its review, reconciliation, polishing, validation, and memory-log artifacts are not assessment inputs.
 
 ### Architecture
 
 - No whole architecture document was found at the planning-artifacts root.
-- Selected `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` (58,356 bytes; modified 2026-08-02).
-- Selected `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md` (6,176 bytes; modified 2026-07-31).
+- Selected `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md` (58,356 bytes; modified 2026-08-02).
+- Selected `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md` (6,176 bytes; modified 2026-07-31).
 - The architecture folder has no `index.md`; its review and memory-log artifacts are not assessment inputs.
 
 ### Epics and Stories
 
-- Selected `_bmad-output/planning-artifacts/epics.md` (208,716 bytes; modified 2026-08-02).
-- Excluded `_bmad-output/planning-artifacts/epic-5-superseded-2026-08-01.md` (32,080 bytes; modified 2026-08-02) because it is explicitly superseded.
+- Selected `_bmad-output/initiative-agents/archive-v6/epics.md` (208,716 bytes; modified 2026-08-02).
+- Excluded `_bmad-output/initiative-agents/epic-5-superseded-2026-08-01.md` (32,080 bytes; modified 2026-08-02) because it is explicitly superseded.
 - No sharded epic document was found.
 
 ### UX Design
 
 - No whole UX document was found at the planning-artifacts root.
-- Selected `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md` (23,049 bytes; modified 2026-08-02).
-- Selected `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md` (39,907 bytes; modified 2026-08-02).
+- Selected `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md` (23,049 bytes; modified 2026-08-02).
+- Selected `_bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md` (39,907 bytes; modified 2026-08-02).
 - The UX folder has no `index.md`; its review, validation, and memory-log artifacts are not assessment inputs.
 
 ### Discovery Resolution
@@ -68,8 +71,8 @@ documentsExcluded:
 
 **Sources analyzed completely:**
 
-- `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md`
-- `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/addendum.md`
+- `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md`
+- `_bmad-output/initiative-agents/prd-agents-2026-06-23/addendum.md`
 
 ### Functional Requirements
 
@@ -694,8 +697,8 @@ The addendum is explicitly contextual: it supplies competitive positioning and r
 
 **Found and complete.** The assessment used both final UX spines:
 
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md` — final, updated 2026-08-02.
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md` — final, updated 2026-08-02.
+- 13 — final, updated 2026-08-02.
+- 14 — final, updated 2026-08-02.
 
 Both documents were read completely. They explicitly make the UX spines authoritative over mockups, wireframes, imports, and source-derived sketches.
 
@@ -767,7 +770,7 @@ The final UX spines are comprehensive and substantially aligned with the final P
 
 ### Review Scope And Authority
 
-The complete `epics.md` was reviewed. Replacement Epics 5–8 and their 27 stories are the executable forward backlog. Epics 1–4 were reviewed only for historical-authority contamination because the document explicitly marks them completed historical evidence rather than current implementation instructions.
+The complete `../archive-v6/epics.md` was reviewed. Replacement Epics 5–8 and their 27 stories are the executable forward backlog. Epics 1–4 were reviewed only for historical-authority contamination because the document explicitly marks them completed historical evidence rather than current implementation instructions.
 
 ### Epic Best-Practice Compliance
 
@@ -862,7 +865,7 @@ The story delivers the sole Conversation-owned invocation UI, but neither its de
 
 - Story 7.3 should not require Story 7.2; regeneration is valid from the initial generated version.
 - Evidence-manifest `Result` vocabulary is inconsistent: some stories with uncommitted required dependencies say `Not run — backlog`, while others say `Blocked — backlog`. Normalize this for machine consumption.
-- `epics.md` contains two stray literal `+` lines at lines 1511 and 1889.
+- `../archive-v6/epics.md` contains two stray literal `+` lines at lines 1511 and 1889.
 - Historical Stories 1–4 retain superseded criteria, including bounded-context behavior and broader invocation choices. The replacement-authority header contains the conflict, but moving historical stories to a clearly non-executable archive would reduce accidental implementation risk.
 
 ### Best-Practice Strengths

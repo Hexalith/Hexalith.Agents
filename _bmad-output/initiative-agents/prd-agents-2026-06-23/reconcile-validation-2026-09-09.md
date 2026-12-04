@@ -1,9 +1,9 @@
 # Reconciliation — Validation Change Extract 2026-09-08 vs Updated PRD (2026-09-09)
 
 - **Change extract:** `change-extract-validation-2026-09-08.md` (C1–C6, H1–H15, cross-finding conflicts 1–10, plus the 17 co-located M/L IDs the update run committed to apply)
-- **PRD reviewed:** `prd.md` (frontmatter `status: final`, `updated: 2026-09-08`; body cites the "2026-09-09 reconciliation" throughout)
+- **PRD reviewed:** `prd-agents-2026-06-23.md` (frontmatter `status: final`, `updated: 2026-09-08`; body cites the "2026-09-09 reconciliation" throughout)
 - **Register reviewed:** `external-dependency-register.md`, records `EXT-CONV-AI-1` and `EXT-CONV-UI-1` only
-- **Method:** each finding's recommended fix was compared against the PRD text; line numbers below are `prd.md` line numbers at the time of this reconciliation. Status vocabulary: FULLY / PARTIALLY / NOT ADDRESSED / DELIBERATELY DIVERGED.
+- **Method:** each finding's recommended fix was compared against the PRD text; line numbers below are `prd-agents-2026-06-23.md` line numbers at the time of this reconciliation. Status vocabulary: FULLY / PARTIALLY / NOT ADDRESSED / DELIBERATELY DIVERGED.
 
 ## Summary
 
@@ -156,7 +156,7 @@ Mechanical checks: no `PostFailed`, no "platform Agents service principal", and 
 
 ## 5. Assumption round-trip (§8.1)
 
-24 `[ASSUMPTION` strings occur in `prd.md`. Six are meta-references to the tag mechanism, not assumptions (lines 14, 419, 702, 780, 831, and the FR-33 preamble's "Rows marked `[ASSUMPTION]`"). The 18 substantive tags map as follows.
+24 `[ASSUMPTION` strings occur in `prd-agents-2026-06-23.md`. Six are meta-references to the tag mechanism, not assumptions (lines 14, 419, 702, 780, 831, and the FR-33 preamble's "Rows marked `[ASSUMPTION]`"). The 18 substantive tags map as follows.
 
 | Tag location | Index row | Match |
 | --- | --- | --- |

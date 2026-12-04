@@ -95,7 +95,7 @@ capture, even though AD-7's own Binds line cites FR-2 and FR-33 by number:**
   set the block, evaluated at clear time, or the Tenant Agent Administrator; **a Conversation
   Facilitator cannot clear an Administrator's block.** An `ExternallyRemoved` record is cleared by the
   Tenant Agent Administrator or any current Conversation Facilitator."*
-- `prd.md` OQ-25 (Resolved/amended 2026-09-09 — the same row the AD-2 `BlockVersion`/`MirrorPending`
+- 4 OQ-25 (Resolved/amended 2026-09-09 — the same row the AD-2 `BlockVersion`/`MirrorPending`
   amendment cites as its driver): *"a block is cleared only by the setting authority (evaluated at
   clear time) or the Tenant Agent Administrator, an `ExternallyRemoved` record by the Tenant Agent
   Administrator or any current Facilitator..."*

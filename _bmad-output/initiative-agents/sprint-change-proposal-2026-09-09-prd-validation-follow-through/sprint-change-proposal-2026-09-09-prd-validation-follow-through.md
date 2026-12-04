@@ -23,21 +23,22 @@ routed_to:
   - Test Architect
   - UX Owner
 trigger_artifacts:
-  - prds/prd-agents-2026-06-23/reconcile-validation-2026-09-09-2.md
-  - prds/prd-agents-2026-06-23/prd.md
-  - prds/prd-agents-2026-06-23/review-implementation-drift-2026-09-09-validate.md
+  - ../prd-agents-2026-06-23/reconcile-validation-2026-09-09-2.md
+  - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
+  - ../prd-agents-2026-06-23/review-implementation-drift-2026-09-09-validate.md
 amends_if_approved:
-  - launch-readiness-register.md
-  - external-dependency-register.md
-  - epics.md
-  - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-  - ../implementation-artifacts/sprint-status.yaml
+  - ../launch-readiness-register.md
+  - ../external-dependency-register.md
+  - ../archive-v6/epics.md
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - ../archive-v6/sprint-status.yaml
 preserves:
   - the final updated PRD as product authority
   - the V1 vision, MVP scope, and Epics 5 through 8 outcomes
   - completed Epics 1 through 4 as historical evidence
   - the approved 2026-09-09 architecture-backlog reconciliation
   - RQ-1 as an operational release gate outside the story backlog
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: 2026-09-09 PRD Validation Follow-Through
@@ -63,7 +64,7 @@ The implementation-drift review separately confirms four open code-debt clusters
 | Evidence | Current downstream drift | Consequence |
 | --- | --- | --- |
 | Validation `CONS-1` | `LR-PRODUCT-METRICS` and `product-metrics` still say SM-1 through SM-6 | SM-2 and SM-3 are incorrectly treated as pre-enablement inputs and SM-7 has no launch-health home |
-| Validation `CONS-3` | `epics.md` still names caller as an Approver source, summarizes the old FR-18 lifecycle, and stops at FR-28 | A story can implement a retired authority source or incomplete state/requirement contract |
+| Validation `CONS-3` | `../archive-v6/epics.md` still names caller as an Approver source, summarizes the old FR-18 lifecycle, and stops at FR-28 | A story can implement a retired authority source or incomplete state/requirement contract |
 | Validation `CONS-7` | The readiness register has no closed blocker-code vocabulary containing the new blockers | `RQ-1` and runtime surfaces can disagree on why enablement is blocked |
 | Validation `CONS-8` | Story 5.3 is reopened, but the dependency register has no explicit non-conformance record | Shipped tenant-scoped catalog work can be mistaken for current architecture conformance |
 | Validation `CONS-9` | `EXT-CONV-AI-1` consumers list only Stories 6.6 and 7.4 | Stories consuming Facilitator, context/roster/existence, MessageId lookup, and metric-denominator seams can enter readiness prematurely |
@@ -93,10 +94,10 @@ The active backlog grows from 29 to 33 stories. No new epic, rollback, or epic r
 | Artifact | Required adjustment |
 | --- | --- |
 | `prd.md` | None. It is the authority being propagated. |
-| `launch-readiness-register.md` | Correct metric ownership, introduce launch-health reporting, add closed blocker vocabulary, and update the projection/initial-record descriptions. |
-| `epics.md` | Refresh the requirements inventory and coverage map; remove active caller-source requirements; add four remediation stories and collateral acceptance criteria. |
-| `sprint-status.yaml` | Add the four exact backlog story slugs after `epics.md` changes; preserve all current statuses and action items. |
-| `external-dependency-register.md` | Add the Story 5.3 non-conformance record and expand `EXT-CONV-AI-1` consumers to every seam consumer. |
+| `../launch-readiness-register.md` | Correct metric ownership, introduce launch-health reporting, add closed blocker vocabulary, and update the projection/initial-record descriptions. |
+| `../archive-v6/epics.md` | Refresh the requirements inventory and coverage map; remove active caller-source requirements; add four remediation stories and collateral acceptance criteria. |
+| `sprint-status.yaml` | Add the four exact backlog story slugs after `../archive-v6/epics.md` changes; preserve all current statuses and action items. |
+| `../external-dependency-register.md` | Add the Story 5.3 non-conformance record and expand `EXT-CONV-AI-1` consumers to every seam consumer. |
 | `ARCHITECTURE-SPINE.md` | Clarify provisioning authority, correct kill-switch state behavior and trigger review, and explicitly version the ARCH-A index. |
 | UX `DESIGN.md` / `EXPERIENCE.md` | No route, layout, component, or user-flow change. Existing UX already distinguishes the ten proposal states; active epic wording is the remaining planning drift. |
 
@@ -272,7 +273,7 @@ Dependencies: Stories 6.8 and 7.1–7.6. Owner: Agents Runtime Maintainer.
 
 ### 4.4 Sprint Status
 
-After, and only after, the approved `epics.md` edit lands, add:
+After, and only after, the approved `../archive-v6/epics.md` edit lands, add:
 
 ```yaml
   5-9-reject-prohibited-cost-control-postures-at-readiness-recording: backlog
@@ -281,7 +282,7 @@ After, and only after, the approved `epics.md` edit lands, add:
   7-7-restore-posting-failed-recovery-and-proposal-state-parity: backlog
 ```
 
-Preserve every existing epic/story status, retrospective row, and action item. Update comments only where the new story owns the open debt. Validate exact bidirectional parity with the 33 active story headings in `epics.md` and parse the YAML.
+Preserve every existing epic/story status, retrospective row, and action item. Update comments only where the new story owns the open debt. Validate exact bidirectional parity with the 33 active story headings in `../archive-v6/epics.md` and parse the YAML.
 
 ### 4.5 External Dependency Register
 
@@ -371,7 +372,7 @@ Update the spine frontmatter/bindings to include FR-34 where payload protection 
 ### Sequencing
 
 1. Apply register and Architecture corrections together so story readiness evaluates the intended authority.
-2. Update `epics.md`, including the four stories and collateral criteria.
+2. Update `../archive-v6/epics.md`, including the four stories and collateral criteria.
 3. Regenerate `sprint-status.yaml` from the updated active story headings.
 4. Renegotiate/create executable specs for 5.9, 5.10, 6.8, and 7.7; keep them `backlog` until their declared prior stories and external dependencies permit readiness.
 
@@ -384,7 +385,7 @@ Update the spine frontmatter/bindings to include FR-34 where payload protection 
 5. `EXT-CONV-AI-1` names all six current seams and every exact consuming story; Story 5.3 has an open non-conformance record.
 6. AD-2/AD-30 distinguish Platform provisioning from tenant administration; AD-12 holds `Approved` during suspension and preserves all other PRD effects.
 7. The current `ARCH-A-INDEX-2` is explicit and `RQ-1` can cite the exact version evaluated.
-8. `epics.md` and `sprint-status.yaml` have exact parity over 33 active stories; all four new stories are `backlog` and owned by Agents Runtime Maintainer.
+8. `../archive-v6/epics.md` and `sprint-status.yaml` have exact parity over 33 active stories; all four new stories are `backlog` and owned by Agents Runtime Maintainer.
 9. Markdown link/reference checks, YAML parsing, story-count/parity checks, stale-vocabulary sweeps, and `git diff --check` pass after implementation.
 
 ## 6. Checklist Record
@@ -399,7 +400,7 @@ Update the spine frontmatter/bindings to include FR-34 where payload protection 
 | 6.1 Proposal review | [x] | Cross-artifact story counts, owners, metric split, and authority boundaries reviewed. |
 | 6.2 Proposal accuracy | [x] | Changes are derived from the final updated PRD and the named validation/drift evidence. |
 | 6.3 User approval | [x] | Administrator explicitly approved the proposal on 2026-09-09. |
-| 6.4 Sprint-status update | [x] | The four approved story slugs were added as `backlog` after `epics.md`; active story parity is 33. |
+| 6.4 Sprint-status update | [x] | The four approved story slugs were added as `backlog` after `../archive-v6/epics.md`; active story parity is 33. |
 | 6.5 Handoff | [x] | The completed artifacts route the four implementation stories to Agents Runtime Maintainer and retain the named architecture, dependency, release, test, and UX responsibilities. |
 
 ## Approval Gate
@@ -410,8 +411,8 @@ Administrator approved this proposal on 2026-09-09. The coordinated changes list
 
 Execution completed after explicit Administrator approval:
 
-- verified the approved `RQ-1` SM-1/SM-4/SM-5/SM-6, NFR-9/NFR-14, audit-completeness, launch-health, and blocker-vocabulary reconciliation in `launch-readiness-register.md`;
-- reconciled `epics.md` to FR-1 through FR-34, the ten-state FR-18 lifecycle, the three supported Approver sources, the Story 5.3 non-conformance reference, and all direct `EXT-CONV-AI-1` consumers;
+- verified the approved `RQ-1` SM-1/SM-4/SM-5/SM-6, NFR-9/NFR-14, audit-completeness, launch-health, and blocker-vocabulary reconciliation in `../launch-readiness-register.md`;
+- reconciled `../archive-v6/epics.md` to FR-1 through FR-34, the ten-state FR-18 lifecycle, the three supported Approver sources, the Story 5.3 non-conformance reference, and all direct `EXT-CONV-AI-1` consumers;
 - added Stories 5.9, 5.10, 6.8, and 7.7 with owner Agents Runtime Maintainer and matching `backlog` rows in `sprint-status.yaml`;
 - aligned AD-2/AD-30 provisioning and AD-12 kill-switch behavior while preserving the intervening Architecture Spine assumption update at `ARCH-A-INDEX-2`;
 - verified `NC-5.3-PLATFORM-CATALOG-SCOPE` remains open and added Story 6.8 to the dependency register's exact consumer set;

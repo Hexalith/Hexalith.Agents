@@ -43,7 +43,7 @@ The parent-authoritative root commit is `46936c9e63cabb7b329ee9f5ebd847666cbbadd
 Command:
 
 ```text
-python3 .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+python3 .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: `ok: true`, `total_findings: 0`, no severity entries. The stable AD inventory is exactly one occurrence each of AD-1 through AD-31, with no missing, duplicate, or renumbered id. Mechanical validity does not close the semantic High below.

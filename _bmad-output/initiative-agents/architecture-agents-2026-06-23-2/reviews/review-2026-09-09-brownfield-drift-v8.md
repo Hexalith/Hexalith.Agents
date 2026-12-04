@@ -20,7 +20,7 @@ round-4 history) for context on what prior rounds already found/fixed.
 spine's own last edits (`f691486`, `9aa784f`, `4ec626d`, `606712f`, `c4121b0`, all 2026-09-08/09). The one
 commit that looked like a code change by its message — `606712f "Refactor code structure for improved
 readability and maintainability"` — touches only six UX validation-report files under
-`_bmad-output/planning-artifacts/ux-designs/...`, zero `src/`/`test/` files (`git diff a191d24 606712f --
+`_bmad-output/initiative-agents.`, zero `src/`/`test/` files (`git diff a191d24 606712f --
 src/ test/` is empty). **Verdict: `src/`/`test/` are byte-identical to the last brownfield-drift pass (v6);
 this round's fresh verification is a re-derivation of the same code facts, not a re-review of new code.**
 The spine's own text changed only in small, non-substantive ways since the last full pass (`architecture_
@@ -125,7 +125,7 @@ contradiction is hidden here; it is openly acknowledged in three separate places
 
 ### M1 — `sprint-status.yaml`'s Story 5.3 `backlog` entry has no inline annotation explaining a completed, tested prior implementation exists underneath it
 
-`_bmad-output/implementation-artifacts/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md`
+`_bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md`
 carries a full Dev Agent Record: "Latest Release Test Evidence... Run (UTC): 2026-09-08T15:32:15Z... Total
 2569, Passed 2569, Failed 0... Result: PASS," with a File List and Suggested Review Order pointing at real,
 merged code (`ProviderCatalogAdministrationOrchestrator.cs`, `ProviderCatalogProjectionHandler.cs`, etc.),
@@ -236,16 +236,16 @@ contradicting the spine/code state — was not found anywhere this round:
 ## Files/Commands Consulted
 
 - `ARCHITECTURE-SPINE.md` (full, 798 lines)
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` (full)
-- `_bmad-output/planning-artifacts/external-dependency-register.md` (full)
-- `_bmad-output/planning-artifacts/launch-readiness-register.md` (full)
-- `_bmad-output/implementation-artifacts/deferred-work.md` (DW-4/DW-5 entries)
-- `_bmad-output/planning-artifacts/epics.md` (Epic 5 stories, 2026-09-09 reconciliation table, Story 5.7/5.10)
-- `_bmad-output/implementation-artifacts/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md`
-- `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md` (FR-23 register references)
-- `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/validation-report-2026-09-09.md`
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` (full)
+- `_bmad-output/initiative-agents/external-dependency-register.md` (full)
+- `_bmad-output/initiative-agents/launch-readiness-register.md` (full)
+- `_bmad-output/initiative-agents/deferred-work.md` (DW-4/DW-5 entries)
+- `_bmad-output/initiative-agents/archive-v6/epics.md` (Epic 5 stories, 2026-09-09 reconciliation table, Story 5.7/5.10)
+- `_bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md`
+- `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md` (FR-23 register references)
+- `_bmad-output/initiative-agents/prd-agents-2026-06-23/validation-report-2026-09-09.md`
   (`EnableProductionLikeGeneration` classification)
-- `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/.memlog.md` (full, round-3/4
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/.memlog.md` (full, round-3/4
   history)
 - `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/reviews/review-2026-09-09-
   brownfield-drift-v6.md` (full, for context on what was already found — re-derived, not trusted)

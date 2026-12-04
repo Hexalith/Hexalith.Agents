@@ -1,3 +1,9 @@
+---
+type: "change-proposal"
+title: "Sprint Change Proposal - Move Agents Tests To Root Test Folder"
+created: "2026-06-26"
+---
+
 # Sprint Change Proposal - Move Agents Tests To Root Test Folder
 
 Date: 2026-06-26 13:14:17 CEST (+0200)
@@ -59,7 +65,7 @@ Timeline impact: No sprint replanning required.
 
 ### Architecture
 
-Artifact: `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md`
+Artifact: `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md`
 
 OLD:
 
@@ -90,7 +96,7 @@ Rationale: The structural seed now reflects the requested workspace-root solutio
 
 ### Epics
 
-Artifact: `_bmad-output/planning-artifacts/epics.md`
+Artifact: `_bmad-output/initiative-agents/archive-v6/epics.md`
 
 OLD:
 

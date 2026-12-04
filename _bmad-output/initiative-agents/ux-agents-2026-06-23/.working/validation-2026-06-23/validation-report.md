@@ -1,7 +1,7 @@
 # Validation Report - agents
 
-- **DESIGN.md:** `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md`
-- **EXPERIENCE.md:** `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md`
+- **DESIGN.md:** `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md`
+- **EXPERIENCE.md:** `_bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md`
 - **Run at:** 2026-06-23T16:54:29+02:00
 
 ## Overall verdict

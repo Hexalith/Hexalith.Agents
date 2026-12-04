@@ -21,16 +21,16 @@ routed_to:
 trigger_story: 5.2
 corrective_story: 5.1
 trigger_artifacts:
-  - ../implementation-artifacts/spec-5-2-configure-hexa-through-live-eventstore-operations-2.md
-  - ../implementation-artifacts/deferred-work.md
-  - ../implementation-artifacts/sprint-status.yaml
+  - ../archive-v6/spec-5-2-configure-hexa-through-live-eventstore-operations-2.md
+  - ../deferred-work.md
+  - ../archive-v6/sprint-status.yaml
 amends_if_approved:
-  - epics.md
-  - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-  - ux-designs/ux-agents-2026-06-23/DESIGN.md
-  - ../implementation-artifacts/sprint-status.yaml
-  - ../implementation-artifacts/spec-5-2-configure-hexa-through-live-eventstore-operations-2.md
-  - ../implementation-artifacts/deferred-work.md
+  - ../archive-v6/epics.md
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - ../ux-agents-2026-06-23/DESIGN.md
+  - ../archive-v6/sprint-status.yaml
+  - ../archive-v6/spec-5-2-configure-hexa-through-live-eventstore-operations-2.md
+  - ../deferred-work.md
 implementation_repositories:
   - Hexalith.Builds
   - Hexalith.Agents
@@ -40,6 +40,7 @@ preserves:
   - Debug source-reference and Release package-reference dependency modes
   - the Story 5.2 EventStore package floor
   - all existing user worktree changes until they are deliberately reconciled
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Adopt Hexalith.Builds As The Sole Package Version Authority
@@ -89,7 +90,7 @@ No new epic is required. No epic becomes obsolete, and no epic resequencing is n
 | Artifact | Required adjustment |
 | --- | --- |
 | PRD | None. PRD §10 explicitly leaves concrete package pins to downstream architecture/dependency governance. |
-| `epics.md` | Amend Stories 5.1, 5.2, and 5.6; remove stale duplicated package-version narration from the active stack baseline. |
+| `../archive-v6/epics.md` | Amend Stories 5.1, 5.2, and 5.6; remove stale duplicated package-version narration from the active stack baseline. |
 | `ARCHITECTURE-SPINE.md` | Make the Builds catalog the sole version authority, refresh the Builds/Dapr observations, and remove language that treats root overrides as intended alignment. |
 | UX `DESIGN.md` | Keep the same Fluent package and behavior, but identify the imported Builds catalog as its owner instead of an Agents-local pin. |
 | UX `EXPERIENCE.md` | No change. No route, flow, interaction, accessibility, or state behavior changes. |
@@ -216,7 +217,7 @@ The current worktree attempts to satisfy the floor with an Agents-local `Hexalit
 
 ### 4.5 Epics — Active Stack Baseline
 
-**Artifact:** `epics.md`  
+**Artifact:** `../archive-v6/epics.md`  
 **Section:** Additional Requirements / active stack baseline
 
 **OLD**

@@ -1,5 +1,9 @@
 ---
 baseline_commit: c9fc081bc7ac53525ae08f2f0c98846341f7c0e3
+ticket: 6
+status: "done"
+type: "feature"
+baseline_revision: "c9fc081bc7ac53525ae08f2f0c98846341f7c0e3"
 ---
 
 # Story 1.6: Configure Response Mode And Approver Policy
@@ -40,7 +44,7 @@ so that the tenant can choose automatic posting or governed confirmation before 
 **Then** the system records a policy version and disclosure category for policy-basis reporting
 **And** API/client contracts and future UI surfaces can expose user-visible, operator-only, redacted, or omitted basis consistently.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-1.6-Configure-Response-Mode-And-Approver-Policy; prds/prd-agents-2026-06-23/prd.md#4-3-response-policy-and-approver-configuration; architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries; #AD-4-Interaction-Snapshot; #AD-8-Approver-Policy-Resolution; #AD-12-Authorization-And-Dependency-Uncertainty]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.6-Configure-Response-Mode-And-Approver-Policy; prds/prd-agents-2026-06-23/prd.md#4-3-response-policy-and-approver-configuration; architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries; #AD-4-Interaction-Snapshot; #AD-8-Approver-Policy-Resolution; #AD-12-Authorization-And-Dependency-Uncertainty]
 
 ## Tasks / Subtasks
 
@@ -148,15 +152,15 @@ Rationale for the trusted envelope extension (identical to 1.4 `party:linkValida
 
 Read these completely before editing — they are the exact patterns to extend (do not reshape 1.3/1.4/1.5 events or contracts):
 
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`; helpers `IsAgentAdmin`/`Denied`/`Invalid`/`ReadPartyLinkValidation`/`ReadProviderSelectionValidation`; consts `AgentAdminExtensionKey`, `PartyLinkValidationExtensionKey`, `ProviderSelectionValidationExtensionKey`. Add the two config handlers + `ReadApproverPolicyValidation` + `ApproverPolicyValidationExtensionKey`, and extend `Handle(ActivateAgent)`.
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs` — replay state (`IsCreated`, `ConfigurationVersion`, `Lifecycle`, `PartyId`, `ProviderId`/`ModelId`/`ProviderCapabilityVersion`); `Apply(success)` mutates under `if (!IsCreated) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`. Add the four new fields + two new success `Apply` overloads.
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs` — `ComputeActivationBlockers(displayName, instructions, hasPartyIdentity, hasProviderSelection, selectedProviderReady)`; centralizes the gate so the read path and the activation path stay in lock-step (one place updates both callers). Add the three response/approver params + blockers here.
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentInspection.cs` — pure read → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`AgentNotFound`). Add the new view fields + pass the new gate inputs (`approverPolicyResolved: true`); keep it pure (no dependency reads — copy the existing provider boundary comment).
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentActivationBlocker.cs` (`Unknown=0 … ProviderUnavailable=6`) and `AgentStatusView.cs` (trailing `IReadOnlyList<AgentActivationBlocker> ActivationBlockers`) — the exact enum/record shapes to extend additively (preserve ordinals; append fields, keep `ActivationBlockers` last).
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/{PartyLinkValidationStatus,ProviderSelectionValidationStatus}.cs` — the verdict-enum template (`[JsonStringEnumConverter]`, `Unknown = 0` sentinel) to mirror for `ApproverPolicyValidationStatus`. `AgentLifecycleStatus.cs` is the template for `AgentResponseMode`.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/Commands/{LinkAgentPartyIdentity,SelectAgentProviderModel}.cs`, `Events/{AgentPartyIdentityLinked,AgentProviderModelSelected}.cs` — bare-record + `IEventPayload` marker style, no wall-clock fields. Mirror these for the new commands/events.
+- 16 — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`; helpers `IsAgentAdmin`/`Denied`/`Invalid`/`ReadPartyLinkValidation`/`ReadProviderSelectionValidation`; consts `AgentAdminExtensionKey`, `PartyLinkValidationExtensionKey`, `ProviderSelectionValidationExtensionKey`. Add the two config handlers + `ReadApproverPolicyValidation` + `ApproverPolicyValidationExtensionKey`, and extend `Handle(ActivateAgent)`.
+- 17 — replay state (`IsCreated`, `ConfigurationVersion`, `Lifecycle`, `PartyId`, `ProviderId`/`ModelId`/`ProviderCapabilityVersion`); `Apply(success)` mutates under `if (!IsCreated) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`. Add the four new fields + two new success `Apply` overloads.
+- 18 — `ComputeActivationBlockers(displayName, instructions, hasPartyIdentity, hasProviderSelection, selectedProviderReady)`; centralizes the gate so the read path and the activation path stay in lock-step (one place updates both callers). Add the three response/approver params + blockers here.
+- 19 — pure read → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`AgentNotFound`). Add the new view fields + pass the new gate inputs (`approverPolicyResolved: true`); keep it pure (no dependency reads — copy the existing provider boundary comment).
+- 20 (`Unknown=0 … ProviderUnavailable=6`) and `AgentStatusView.cs` (trailing `IReadOnlyList<AgentActivationBlocker> ActivationBlockers`) — the exact enum/record shapes to extend additively (preserve ordinals; append fields, keep `ActivationBlockers` last).
+- 21 — the verdict-enum template (`[JsonStringEnumConverter]`, `Unknown = 0` sentinel) to mirror for `ApproverPolicyValidationStatus`. `AgentLifecycleStatus.cs` is the template for `AgentResponseMode`.
+- 22, 23 — bare-record + `IEventPayload` marker style, no wall-clock fields. Mirror these for the new commands/events.
 - `Hexalith.Agents/src/Hexalith.Agents.Server/{Program.cs, Ports/{IProviderCatalogReader,DeferredProviderCatalogReader,IAgentPartyDirectory,IAgentCommandDispatcher,DeferredAgentCommandDispatcher}.cs, Application/Agents/{AgentProviderSelectionOrchestrator,ProviderSelectionVerdict,AgentActivationProviderRevalidation,AgentActivationRevalidationRequest,AgentProviderSelectionRequest,AgentProviderSelectionOutcome}.cs}` — the host scans `typeof(AgentsAssemblyMarker).Assembly` + `typeof(ServerAssemblyMarker).Assembly`, so new aggregate `Handle` methods auto-register (no wiring needed). `AgentProviderSelectionOrchestrator` + `ProviderSelectionVerdict` + `DeferredProviderCatalogReader` + the activation re-validation step are the exact templates to mirror for the approver-policy resolver/verdict/orchestrations.
-- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentTestData.cs` — `Envelope<T>(... isAgentsAdmin ...)`, `SelectEnvelope<T>(... provider verdict ...)`, `StateWith*` builders, `ApplyAll` dispatch switch, `ProcessAndApplyAsync`. Extend with response-mode/approver helpers + the new `ApplyAll` cases.
+- 24 — `Envelope<T>(... isAgentsAdmin ...)`, `SelectEnvelope<T>(... provider verdict ...)`, `StateWith*` builders, `ApplyAll` dispatch switch, `ProcessAndApplyAsync`. Extend with response-mode/approver helpers + the new `ApplyAll` cases.
 
 What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit usings, warnings-as-errors, Central Package Management (no inline versions), provider-SDK-free + secret-value-free + Party-PII-free public contracts, pure replay-safe aggregates, and the **no-`UtcNow`-in-aggregates** convention (occurrence time from EventStore metadata; actor from `envelope.UserId`). [Source: ARCHITECTURE-SPINE.md#Stack; #Consistency-Conventions; 1-5-select-provider-and-model-for-hexa.md#Current-Code-State-To-Preserve]
 
@@ -234,30 +238,30 @@ Policy verdict (`ApproverPolicyVerdict.Evaluate`, worst-first precedence — fai
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.6-Configure-Response-Mode-And-Approver-Policy]
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.7-Configure-Content-Safety-Policy-And-Activation-Gate]
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.8-Admin-Setup-UI-And-Readiness-Overview]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-3-response-policy-and-approver-configuration]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-6-proposed-agent-reply-workflow]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-7-authorization-tenant-isolation-and-governance]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-9-audit-evidence-and-operational-visibility]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-10-content-safety-and-launch-readiness]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#12-open-questions-and-deferred-decisions]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-4-Interaction-Snapshot]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-8-Approver-Policy-Resolution]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-13-Idempotent-External-Effects]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-17-Contract-And-Test-Gates]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#agent-readiness-badge]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#response-mode-toggle]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#approver-policy-builder]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#agent-readiness]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#uj-1---nora-configures-hexa-for-a-tenant-launch]
-- [Source: _bmad-output/implementation-artifacts/1-5-select-provider-and-model-for-hexa.md#Design-Where-Each-Responsibility-Lives]
-- [Source: _bmad-output/implementation-artifacts/1-4-link-hexa-to-a-party-identity.md#Current-Code-State-To-Preserve]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.6-Configure-Response-Mode-And-Approver-Policy]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.7-Configure-Content-Safety-Policy-And-Activation-Gate]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.8-Admin-Setup-UI-And-Readiness-Overview]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-3-response-policy-and-approver-configuration]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-6-proposed-agent-reply-workflow]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-7-authorization-tenant-isolation-and-governance]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-9-audit-evidence-and-operational-visibility]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-10-content-safety-and-launch-readiness]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#12-open-questions-and-deferred-decisions]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-4-Interaction-Snapshot]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-8-Approver-Policy-Resolution]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-13-Idempotent-External-Effects]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-17-Contract-And-Test-Gates]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#agent-readiness-badge]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#response-mode-toggle]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#approver-policy-builder]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#agent-readiness]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#uj-1---nora-configures-hexa-for-a-tenant-launch]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-select-provider-and-model-for-hexa-plan.md#Design-Where-Each-Responsibility-Lives]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-link-hexa-to-a-party-identity-plan.md#Current-Code-State-To-Preserve]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs]
@@ -376,3 +380,31 @@ Claude Opus 4.8 (1M context) — claude-opus-4-8[1m]
 ## Story Completion Status
 
 Implementation complete and verified — all tasks/subtasks checked, all acceptance criteria satisfied, full regression suite green (395 tests), senior review fixes applied. Story status is `done`.
+
+## v6 epic acceptance and dependencies
+
+As an Agent Administrator,
+I want to configure response mode and approval authority for `hexa`,
+So that the tenant can choose automatic posting or governed confirmation before generated content reaches a Conversation.
+
+**Acceptance Criteria:**
+
+**Given** `hexa` exists with base configuration
+**When** an authorized administrator chooses Automatic Response Mode
+**Then** the Agent records the mode and configuration version
+**And** the system makes clear that mode changes apply only to future Agent Calls.
+
+**Given** an administrator chooses Confirmation Response Mode
+**When** the administrator configures Approver Policy sources
+**Then** the policy can include caller `PartyId`, predefined `PartyId`s, tenant roles from the local Tenants projection, and conversation authority resolved from Conversations detail
+**And** Conversation owner authority uses the V1 facilitator-based resolver unless an explicit Conversations owner resolver exists.
+
+**Given** an Approver Policy source is missing, stale, ambiguous, disabled, or unavailable
+**When** readiness is evaluated for confirmation mode
+**Then** activation is blocked with a policy readiness reason
+**And** the system fails closed rather than treating missing policy state as permissive.
+
+**Given** approval policy decisions will later be used in proposal workflows
+**When** the policy is stored
+**Then** the system records a policy version and disclosure category for policy-basis reporting
+**And** API/client contracts and future UI surfaces can expose user-visible, operator-only, redacted, or omitted basis consistently.

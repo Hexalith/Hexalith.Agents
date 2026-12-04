@@ -1,6 +1,6 @@
 # Story 5.4 build resume entry check — 2026-10-07
 
-Resumed the existing approved full draft through bmad-build planning. Three independent read-only investigations checked installed and sibling Parties/Tenants, Conversations and Platform delivery. All four records still lack an accepted complete target, integration date and executable complete verification command. The [dependency register](../planning-artifacts/external-dependency-register.md#authority-and-entry-gate) therefore blocks ready-for-dev; original Story 5.4 stays draft/backlog with its approval preserved.
+Resumed the existing approved full draft through bmad-build planning. Three independent read-only investigations checked installed and sibling Parties/Tenants, Conversations and Platform delivery. All four records still lack an accepted complete target, integration date and executable complete verification command. The [dependency register](../../../external-dependency-register.md#authority-and-entry-gate) therefore blocks ready-for-dev; original Story 5.4 stays draft/backlog with its approval preserved.
 
 | Record | Accepted status | Missing delivery fields |
 | --- | --- | --- |

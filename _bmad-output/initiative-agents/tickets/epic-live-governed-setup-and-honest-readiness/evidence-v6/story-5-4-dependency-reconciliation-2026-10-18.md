@@ -1,6 +1,6 @@
 # Story 5.4 dependency packet reconciliation — 2026-10-18
 
-Reconciles the four delivered owner packets against the [dependency register](../planning-artifacts/external-dependency-register.md). It proposes replacement records and a bounded owner-qualification cohort.
+Reconciles the four delivered owner packets against the [dependency register](../../../external-dependency-register.md). It proposes replacement records and a bounded owner-qualification cohort.
 
 **Acceptance (2026-10-18):** the project owner replied "apply recommended".
 
@@ -9,7 +9,7 @@ Reconciles the four delivered owner packets against the [dependency register](..
 - **Date:** no new integration date was proposed, so `2026-10-08` is retained.
 - **Not decided:** `PLAT-ACTOR-HISTORY-1`, which had no recommendation, is not registered.
 
-The register records this acceptance. The EXT-SECRETS-1 detached packet was regenerated at `abbec40` under `/home/administrator/hexalith-secrets-evidence/ext-secrets-1/acceptance-abbec40-20261018/`, with `runtime.acceptedReplacementCommit` set to the accepted commit. The qualification run that follows is recorded under `tests/story-5-4-owner-qualification-2026-10-18/`.
+The register records this acceptance. The EXT-SECRETS-1 detached packet was regenerated at `abbec40` under `/home/administrator/hexalith-secrets-evidence/ext-secrets-1/acceptance-abbec40-20261018/`, with `runtime.acceptedReplacementCommit` set to the accepted commit. The qualification run that follows is recorded under `../../../../implementation-artifacts/tests/story-5-4-owner-qualification-2026-10-18`.
 
 When this document was written, no owner command, Live/Full verifier, deployment, Git mutation or consuming Agents path had run. All four records remain `Committed`, none `Available`.
 
@@ -41,7 +41,7 @@ Each pinned target hardcodes a closed Live/Full gate:
 - **Platform** `f448db2:eng/verify-ext-secrets-1.ps1:12-13`: Live mode always throws `DependencyNotAvailable: EXT-SECRETS-1`.
 - **Platform** `f448db2:eng/verify-agents-host.sh`: Full mode refuses.
 
-The [2026-10-10 exact-target run](tests/owner-delivery-2026-10-08/root-revision12-exact-20261010T1212Z/README.md) already recorded all four exiting 1 at these gates. Re-running them would reproduce that result and could not establish `Available`.
+The [2026-10-10 exact-target run](../../../../implementation-artifacts/tests/owner-delivery-2026-10-08/root-revision12-exact-20261010T1212Z/README.md) already recorded all four exiting 1 at these gates. Re-running them would reproduce that result and could not establish `Available`.
 
 ### F3 — Candidate commands
 

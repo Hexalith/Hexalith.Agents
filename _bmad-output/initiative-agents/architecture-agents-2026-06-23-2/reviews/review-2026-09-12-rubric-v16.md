@@ -41,7 +41,7 @@ The supplied hashes matched at intake and immediately before report creation:
 Command:
 
 ```text
-uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: `ok: true`, `total_findings: 0`; there are no duplicate AD IDs, placeholders, missing `Binds`/`Prevents`/`Rule` fields, or mechanically unpinned Stack entries. An independent ID scan found exactly one each of AD-1 through AD-31, maximum AD-31, with no gaps or reuse.

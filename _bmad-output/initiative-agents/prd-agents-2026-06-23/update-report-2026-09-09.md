@@ -1,6 +1,6 @@
 # PRD Update Report — Hexalith Agents — 2026-09-09
 
-- **PRD:** `prd.md` (status `final`, updated 2026-09-09)
+- **PRD:** `prd-agents-2026-06-23.md` (status `final`, updated 2026-09-09)
 - **Change signal:** validation report of 2026-09-08 (grade Poor; 6 critical, 15 high), applied at critical + high depth
 - **Product decision recorded:** this run is the separately approved change that reopened the success-metric freeze (SM-1..SM-6, OQ-11, OQ-19)
 

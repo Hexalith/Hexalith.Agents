@@ -161,7 +161,7 @@ Current source still lacks the target decision catalog/records, three ledgers, s
 Command:
 
 ```text
-uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: `ok: true`, `total_findings: 0`, with zero severity entries. Mechanical validity does not close the semantic findings above. All declared local spine sources inspected resolve except the two files in VC10-M1; official technology and standards sources resolve to the named primary authorities.

@@ -2,7 +2,7 @@
 
 - **Source:** `validation-report.md` (run 2026-09-08T22:59:47+02:00, grade Poor; 6 critical · 15 high · 27 medium · 18 low)
 - **Reviewer files consulted:** `review-rubric.md`, `review-adversarial-general.md`, `review-implementation-drift.md`
-- **Target PRD:** `prd.md` (status `final`, updated 2026-09-08)
+- **Target PRD:** `prd-agents-2026-06-23.md` (status `final`, updated 2026-09-08)
 - **Scope of this extract:** every Critical (C1–C6) and High (H1–H15) finding, in report order, plus cross-finding conflicts and co-located medium/low findings. Other mediums/lows are deliberately not extracted.
 
 ---
@@ -30,7 +30,7 @@
 - PRD locations: §4.10 FR-28; §12 SM-1, SM-2 (and SM-3 by extension); §11
 - Defect: FR-28: "Production enablement remains blocked until `RQ-1` records READY from the required live evidence and launch metrics" and "When a primary metric evaluates to `InsufficientEvidence`, `RQ-1` records NOT READY". SM-2 is a primary metric requiring "At least 20% of eligible Conversations ... record one or more accepted Agent Calls during a rolling 30-day window, measured only when the cohort contains at least 50 eligible Conversations." Before production enablement the only source is "production-like launch validation", where the population of Conversations and the callers are the test team. Either the qualification team scripts 50 conversations with 20% calls (metric is gamed and measures nothing) or a real single-tenant launch (SM-1 needs one tenant) with fewer than 50 eligible Conversations returns `InsufficientEvidence` → NOT READY indefinitely. SM-1 is also circular: it requires the tenant "satisfies launch-readiness gates", and readiness requires SM-1.
 - Recommended fix: Move SM-2 and SM-3 out of the `RQ-1` gate into post-enablement launch-health review (they are outcome metrics, not readiness evidence); keep in the gate only what can be produced pre-enablement (latency, isolation, safety, audit completeness on the qualification cohort). Strip "satisfies launch-readiness gates" from SM-1.
-- Code facts cited: n/a (drift ledger notes `InsufficientEvidence`, Evidence Levels and `RQ-1` have no symbol in `src/`/`test/` — process artefact, NOT-YET-IMPLEMENTED)
+- Code facts cited: n/a (drift ledger notes `InsufficientEvidence`, Evidence Levels and `RQ-1` have no symbol in 5/6 — process artefact, NOT-YET-IMPLEMENTED)
 - Depends on / interacts with: C1 and H10 (both keep SM-3 in the gate in a repaired form — must be reconciled with removal), H1 (demote SM-2 to secondary; add governance metric), H2 (status), M-R2 and M-A8 ("accepted Agent Call" defines the SM-2 numerator; regeneration excluded from SM-2), M-A2 (p99 over 30 executions in the FR-28 gate), M-A9 (readiness authority register vs runtime), M-R8 (release content interleaved in FR-28/§11), L-A8 (SM-1 FR coverage claim).
 
 ### C4 — FR-24 audit access rule defeats Compliance Operator

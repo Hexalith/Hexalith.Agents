@@ -9,7 +9,7 @@ Resumed the existing approved full Story 5.4 draft through bmad-build planning. 
 | EXT-SECRETS-1 | Uncommitted | Immutable complete target, integration date, accepted complete command |
 | EXT-HOST-1 | Uncommitted | Immutable complete full commit, integration date, accepted complete command |
 
-The [register](../planning-artifacts/external-dependency-register.md#authority-and-entry-gate) blocks ready-for-dev while these fields remain TBD. Committed permits contract/package work; consumers additionally need Available and passing exact installed-target evidence. The proposed Live/Full script paths in the [owner packet](story-5-4-owner-commitments-2026-10-07.md) are still unconditional refusal branches for incomplete delivery. They were inspected, not executed. No other owner response on GitHub or repeated specification approval is needed.
+The [register](../../../external-dependency-register.md#authority-and-entry-gate) blocks ready-for-dev while these fields remain TBD. Committed permits contract/package work; consumers additionally need Available and passing exact installed-target evidence. The proposed Live/Full script paths in the [owner packet](story-5-4-owner-commitments-2026-10-07.md) are still unconditional refusal branches for incomplete delivery. They were inspected, not executed. No other owner response on GitHub or repeated specification approval is needed.
 
 Current source corrections and delivery limits:
 

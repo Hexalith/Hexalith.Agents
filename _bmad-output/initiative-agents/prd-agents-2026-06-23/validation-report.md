@@ -2,7 +2,7 @@
 
 **Fair** · 0 critical · 5 high · 6 medium · 1 low
 
-Validated 2026-11-20T17:45:48+01:00. Working-tree [PRD](prd.md) dated 2026-11-20, fingerprint `44432642dedf` (SHA-256).
+Validated 2026-11-20T17:45:48+01:00. Working-tree [PRD](prd-agents-2026-06-23.md) dated 2026-11-20, fingerprint `44432642dedf` (SHA-256).
 
 ## Overall verdict
 
@@ -165,4 +165,4 @@ The orchestrator invokes the external append before dispatching the approval res
 - [review-authority-2026-11-20-validate.md](review-authority-2026-11-20-validate.md)
 - [review-behavior-2026-11-20-validate.md](review-behavior-2026-11-20-validate.md)
 
-[Validation rubric](../../../../.agents/skills/bmad-prd/assets/prd-validation-checklist.md)
+[Validation rubric](../../../.agents/skills/bmad-prd/assets/prd-validation-checklist.md)

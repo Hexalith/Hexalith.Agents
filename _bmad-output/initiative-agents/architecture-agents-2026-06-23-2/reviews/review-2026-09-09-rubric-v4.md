@@ -298,7 +298,7 @@ gap above, which is a content gap in an otherwise correctly-indexed row, not an 
 
 ## Notes on checklist items not otherwise covered above
 
-- **Item 4 (technology currency):** spot-checked against the repo — `global.json` SDK `10.0.301`,
+- **Item 4 (technology currency):** spot-checked against the repo — 39 SDK `10.0.301`,
   `Directory.Packages.props` Fluent UI `5.0.0-rc.5-26219.1`, all matching the Stack table exactly; no
   stale or contradictory version claim found. (ARCH-A-8 already self-flags the Fluent UI RC-vs-GA risk,
   which is correct practice, not a finding.)

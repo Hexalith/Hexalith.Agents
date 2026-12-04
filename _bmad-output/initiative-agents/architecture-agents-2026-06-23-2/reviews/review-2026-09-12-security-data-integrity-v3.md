@@ -39,7 +39,7 @@ Additional reviewed context was `.memlog.md` at `fd9d213f4eb7deed29a78648cfcaab1
 Command:
 
 ```text
-uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: **PASS** — `ok: true`, `total_findings: 0`, and no severity entries. Mechanical validity does not close the semantic findings below.

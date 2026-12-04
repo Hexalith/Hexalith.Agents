@@ -43,7 +43,7 @@ Focused repository inspection was read-only at root commit `46936c9e63cabb7b329e
 Command:
 
 ```text
-uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: **PASS**, `ok: true`, `total_findings: 0`. A separate heading scan found exactly one each of AD-1 through AD-31, maximum AD-31, with no gap, duplicate, deletion, reuse, or renumbering.

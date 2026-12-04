@@ -1,6 +1,6 @@
 # Architecture Spine Update Report - Hexalith Agents - 2026-09-09
 
-- **Spine:** `ARCHITECTURE-SPINE.md` (status `final`, updated 2026-09-09, AD-1..AD-31)
+- **Spine:** `architecture-agents-2026-06-23-2.md` (status `final`, updated 2026-09-09, AD-1..AD-31)
 - **Change signals:** validation report of 2026-09-08 (3 critical, 21 high, 33 medium, 25 low), PRD update of 2026-09-09, UX reconcile of 2026-09-09
 - **Path:** autonomous application; product-level calls carry `[ASSUMPTION]` keys (PRD `A-n` or spine `ARCH-A-n`)
 

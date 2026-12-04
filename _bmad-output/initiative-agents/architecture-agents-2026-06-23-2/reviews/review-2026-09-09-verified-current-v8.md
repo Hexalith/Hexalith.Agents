@@ -38,8 +38,8 @@ ARCH-A-4 and the Stack table assert the .NET SDK escalation "has already fired" 
 
 This is the most load-bearing factual claim in the whole document, so it was checked from primary sources rather than accepted on the spine's internal consistency:
 
-- `github.com/dotnet/core/blob/main/release-notes/10.0/10.0.11/10.0.11.md` (2026-08-11 bundle): SDKs shipped = `10.0.400`, **`10.0.303`**, `10.0.111` — i.e. `10.0.303` genuinely was the last `10.0.3xx` SDK ever released.
-- `github.com/dotnet/core/blob/main/release-notes/10.0/10.0.12/10.0.12.md` (2026-09-08 bundle): SDKs shipped = `10.0.401`, `10.0.112` only — **no `10.0.3xx` member**, confirming the band was dropped exactly as the spine states.
+- 6 (2026-08-11 bundle): SDKs shipped = `10.0.400`, **`10.0.303`**, `10.0.111` — i.e. `10.0.303` genuinely was the last `10.0.3xx` SDK ever released.
+- 7 (2026-09-08 bundle): SDKs shipped = `10.0.401`, `10.0.112` only — **no `10.0.3xx` member**, confirming the band was dropped exactly as the spine states.
 - The 10.0.12 release notes list six CVEs fixed, including **CVE-2026-69522**; corroborated independently via Microsoft's own September 2026 servicing/KB pages and third-party CVE trackers (senserva.com Patch Tuesday, cvedetails.com) as a CVSS 8.8 .NET/.NET Framework RCE, patched by the 8.0.31 / 9.0.20 / 10.0.12(→10.0.401/10.0.112) wave released 2026-09-08.
 - Net effect: a project capped at `10.0.303` via `rollForward: latestPatch` (exactly this repo's `global.json`, confirmed directly) genuinely cannot reach the CVE-2026-69522 fix today. The spine's "live unpatched-RCE exposure today, not a future risk" framing is accurate, not alarmist or hallucinated.
 - .NET 10 itself remains in support (documented support window 2025-11-11 to 2028-11-14), so this is a supported-but-exposed-by-pin situation, not an EOL problem.

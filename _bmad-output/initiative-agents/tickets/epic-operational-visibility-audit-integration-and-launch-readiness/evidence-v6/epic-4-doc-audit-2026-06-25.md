@@ -1,6 +1,6 @@
 # Epic 4 Documentation Audit — 2026-06-25
 
-Companion to `epic-4-retro-2026-06-25.md`. After the retrospective, candidate docs that *might* need
+Companion to `../epic-operational-visibility-audit-integration-and-launch-readiness-retrospective.md`. After the retrospective, candidate docs that *might* need
 updates from Epic 4 implementation learnings were enumerated, then each was **verified against the actual
 implementation code**. Only verified discrepancies were updated; proposals where code already matched the
 docs were discarded. Focus areas: architecture decisions that changed during implementation, API docs that
@@ -25,7 +25,7 @@ diverged from specs, READMEs with outdated instructions, and configuration docum
   target/seed or a timestamped planning record that the implementation does not contradict.
 
 The strongest *forward-looking* doc signal is not a discrepancy but a gap recorded in the retro and
-`4-5-governance-conformance-report.md`: the live-binding and integration-test surfaces are deferred, so several
+`../../../../implementation-artifacts/4-5-governance-conformance-report.md`: the live-binding and integration-test surfaces are deferred, so several
 seed/stack entries (live runtime owner, `IntegrationTests`, provider SDK versions) will become genuinely
 verifiable — and may then need doc reconciliation — only when those bindings land. That work is captured as
 Epic 4 Action Items #2 and #4 rather than as a doc edit today.

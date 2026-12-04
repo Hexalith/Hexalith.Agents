@@ -22,7 +22,7 @@ FR-18 specifies the required message identity, author, tenant, Conversation and 
 
 ### Findings
 
-- **Medium, resolved — Participant outcome after an owner refusal (FR-11, FR-18).** The initial wording kept the participant’s reply pending “until Conversations confirms” and left the rejection case ambiguous. FR-11 now limits that display to uncertainty. In both modes, FR-18 requires a definitive owner refusal and authoritative message absence before reporting `PostingFailed` with its typed reason. §11 tests the rejection separately from delayed confirmation and specifies a restart after Conversations persists an automatic reply but before Agents receives its acknowledgement. [Posting requirements and qualification cases](prd.md) · [Workflow qualification](../../launch-readiness-register.md#module-capabilities-and-owner-qualification)
+- **Medium, resolved — Participant outcome after an owner refusal (FR-11, FR-18).** The initial wording kept the participant’s reply pending “until Conversations confirms” and left the rejection case ambiguous. FR-11 now limits that display to uncertainty. In both modes, FR-18 requires a definitive owner refusal and authoritative message absence before reporting `PostingFailed` with its typed reason. §11 tests the rejection separately from delayed confirmation and specifies a restart after Conversations persists an automatic reply but before Agents receives its acknowledgement. [Posting requirements and qualification cases](prd-agents-2026-06-23.md) · [Workflow qualification](../launch-readiness-register.md#module-capabilities-and-owner-qualification)
 
 ## Scope honesty — strong
 

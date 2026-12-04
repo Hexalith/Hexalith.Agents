@@ -1,6 +1,6 @@
 # Implementation Drift Review — Hexalith Agents PRD
 
-Reviewed: `prd.md` (frontmatter `updated: 2026-09-08`, 834 lines, revised 2026-09-09 to name shipped contract values) against `src/` and `test/` at HEAD of `main` on 2026-09-09. Submodules under `references/` were not descended into. The previous review (`review-implementation-drift-2026-09-08-validate.md`) is the baseline; claims it verified and that the PRD did not touch are not re-litigated here except where the revision changed the PRD's position.
+Reviewed: `prd-agents-2026-06-23.md` (frontmatter `updated: 2026-09-08`, 834 lines, revised 2026-09-09 to name shipped contract values) against `src/` and `test/` at HEAD of `main` on 2026-09-09. Submodules under `references/` were not descended into. The previous review (`review-implementation-drift-2026-09-08-validate.md`) is the baseline; claims it verified and that the PRD did not touch are not re-litigated here except where the revision changed the PRD's position.
 
 Classification key: IMPLEMENTED-AS-SPECIFIED · IMPLEMENTED-DIFFERENTLY · NOT-YET-IMPLEMENTED · CONTRADICTED · PRD-NAMES-NONEXISTENT-MEMBER · ADDITIVE-REQUIRED (the PRD names a member that does not exist and FR-23 permits adding it).
 

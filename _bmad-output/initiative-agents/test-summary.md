@@ -3,7 +3,7 @@
 **Workflow:** `bmad-qa-generate-e2e-tests`
 **Date:** 2026-06-25
 **Engineer:** QA automation (Administrator)
-**Story:** `_bmad-output/implementation-artifacts/4-3-expose-operational-status-and-admin-workflows.md`
+**Story:** `_bmad-output/initiative-agents/tickets/epic-operational-visibility-audit-integration-and-launch-readiness/tickets/story-expose-operational-status-and-admin-workflows-plan.md`
 **Mode:** Auto-apply all discovered coverage gaps. **No production code changed** — test-only additions.
 
 ## Framework Detected

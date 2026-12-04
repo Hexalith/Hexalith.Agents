@@ -176,4 +176,4 @@ The root still pins `bunit` `2.9.0`, while the current Builds checkout and offic
 
 ## Final Hash And Lint Verification
 
-**PASS for freeze integrity and deterministic lint.** All eight reviewed input hashes exactly matched the supplied frozen values after the report write. A fresh `uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2` returned `ok: true`, `total_findings: 0`, and no severity entries. This mechanical pass does not override the semantic FAIL verdict or the three High findings.
+**PASS for freeze integrity and deterministic lint.** All eight reviewed input hashes exactly matched the supplied frozen values after the report write. A fresh `uv run .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2` returned `ok: true`, `total_findings: 0`, and no severity entries. This mechanical pass does not override the semantic FAIL verdict or the three High findings.

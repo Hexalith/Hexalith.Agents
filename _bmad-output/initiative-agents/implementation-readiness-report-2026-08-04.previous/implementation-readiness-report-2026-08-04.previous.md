@@ -10,21 +10,24 @@ assessmentStatus: NOT READY
 assessor: Codex — BMAD Implementation Readiness workflow
 inputDocuments:
   prd:
-    - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md
-    - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/addendum.md
+    - _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md
+    - _bmad-output/initiative-agents/prd-agents-2026-06-23/addendum.md
   architecture:
-    - _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-    - _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+    - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+    - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
   epics:
-    - _bmad-output/planning-artifacts/epics.md
+    - _bmad-output/initiative-agents/archive-v6/epics.md
   ux:
-    - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
+    - _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md
+    - _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md
 excludedDocuments:
-  - _bmad-output/planning-artifacts/epic-5-superseded-2026-08-01.md
+  - _bmad-output/initiative-agents/epic-5-superseded-2026-08-01.md
   - PRD polish, reconciliation, review, and validation artifacts
   - Architecture and UX review and validation artifacts
   - Previous implementation-readiness reports
+type: "implementation-readiness"
+title: "Implementation Readiness Assessment Report"
+created: "2026-08-04"
 ---
 
 # Implementation Readiness Assessment Report
@@ -38,28 +41,28 @@ excludedDocuments:
 
 **PRD**
 
-- `prds/prd-agents-2026-06-23/prd.md` — 54,600 bytes; modified 2026-08-01 19:17
-- `prds/prd-agents-2026-06-23/addendum.md` — 1,950 bytes; modified 2026-08-01 19:13
+- 0 — 54,600 bytes; modified 2026-08-01 19:17
+- 1 — 1,950 bytes; modified 2026-08-01 19:13
 
 **Architecture**
 
-- `architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` — 58,356 bytes; modified 2026-08-02 11:34
-- `architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md` — 6,176 bytes; modified 2026-07-31 22:36
+- 2 — 58,356 bytes; modified 2026-08-02 11:34
+- 3 — 6,176 bytes; modified 2026-07-31 22:36
 
 **Epics and Stories**
 
-- `epics.md` — 208,716 bytes; modified 2026-08-02 19:10
+- 4 — 208,716 bytes; modified 2026-08-02 19:10
 
 **UX Design**
 
-- `ux-designs/ux-agents-2026-06-23/DESIGN.md` — 23,049 bytes; modified 2026-08-02 12:04
-- `ux-designs/ux-agents-2026-06-23/EXPERIENCE.md` — 39,907 bytes; modified 2026-08-02 12:06
+- 5 — 23,049 bytes; modified 2026-08-02 12:04
+- 6 — 39,907 bytes; modified 2026-08-02 12:06
 
 ### Discovery Resolution
 
 - No whole-document versus indexed-shard duplicate formats were found.
 - The authoritative assessment set is the set confirmed above.
-- `epic-5-superseded-2026-08-01.md` is excluded because it is explicitly superseded.
+- `../epic-5-superseded-2026-08-01.md` is excluded because it is explicitly superseded.
 - PRD polish, reconciliation, review, and validation files are excluded as intermediate or supporting evidence.
 - Architecture and UX review and validation reports are excluded as supporting evidence.
 - Earlier readiness reports are excluded because they are outputs of previous assessments.

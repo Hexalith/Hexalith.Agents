@@ -20,22 +20,23 @@ routed_to:
   - Test Architect
   - UX Owner
 trigger_artifacts:
-  - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-  - architecture/architecture-agents-2026-06-23-2/UPDATE-REPORT-2026-09-09.md
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - ../architecture-agents-2026-06-23-2/UPDATE-REPORT-2026-09-09.md
 amends_if_approved:
-  - epics.md
-  - prds/prd-agents-2026-06-23/prd.md
-  - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-  - ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
-  - external-dependency-register.md
-  - launch-readiness-register.md
-  - ../implementation-artifacts/sprint-status.yaml
+  - ../archive-v6/epics.md
+  - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - ../ux-agents-2026-06-23/EXPERIENCE.md
+  - ../external-dependency-register.md
+  - ../launch-readiness-register.md
+  - ../archive-v6/sprint-status.yaml
 preserves:
   - PRD V1 vision and MVP scope
   - active Epic 5 through Epic 8 user outcomes
   - completed Epics 1 through 4 as historical evidence
   - Dapr Workflow as the sole V1 durable execution owner
   - RQ-1 as an operational release gate outside the story backlog
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: 2026-09-09 Architecture Spine Backlog Reconciliation
@@ -57,11 +58,11 @@ The architecture also names durable aggregates and external protection behavior 
 | AD-29 | One shared `AgentsIdentity` canonicalizer owns all deterministic identities | Current generation, proposal, edit, and regeneration paths use several incompatible derivation helpers |
 | AD-30 | Principal kind is selected by operation family; reserved extensions are ingress-issued and HMAC verified; JWT roles alone never grant authority | Story 5.4 must replace transitional trusted booleans and close DW-2 |
 | AD-4 | `ConfigurationVersion` increments on every accepted Agent configuration or lifecycle event | Current `AgentActivated` and `AgentDisabled` events do not carry or increment it (DW-4) |
-| AD-17 and readiness register | Matrix version 2, `ScopeKind`, `AuthorizedProducer`, and a Live-Seam Matrix are authoritative | `epics.md` still cites matrix version 1 in three executable locations and does not bind live seam coverage atomically |
+| AD-17 and readiness register | Matrix version 2, `ScopeKind`, `AuthorizedProducer`, and a Live-Seam Matrix are authoritative | `../archive-v6/epics.md` still cites matrix version 1 in three executable locations and does not bind live seam coverage atomically |
 | AD-22 and external register | Content-bearing work requires `EXT-PROTECTION-1`; the shipped EventStore default is a no-op | Content stories lack a dedicated protection-binding prerequisite; the dependency owner is still `TBD` |
 | Structural Seed | `Hexalith.Agents.IntegrationTests` is required; `Server/Aggregates` and `Application/Tools` are absent | Story 5.6 and its conformance tests must correct the repository shape and test stack |
 | AD-31 and UX spine | `/agents/conversation-call` is a pre-integration harness and must be deleted before Story 6.7 closes | Story 6.7 currently declares no new external seam and does not make deletion explicit |
-| Sprint tracker | It still lists the superseded 18-story Epic 5 slugs and marks current completed specs as review | Sprint status is not a faithful projection of current `epics.md` and must be regenerated atomically after approval |
+| Sprint tracker | It still lists the superseded 18-story Epic 5 slugs and marks current completed specs as review | Sprint status is not a faithful projection of current `../archive-v6/epics.md` and must be regenerated atomically after approval |
 
 ### Problem Classification
 
@@ -137,8 +138,8 @@ An aggregate is not automatically a standalone user story. Existing vertical out
 | UX Experience | Provider and safety platform/tenant splits are already directionally aligned; Audit evidence still has a generic `7.x, 8.x` owner and content-safety contracts use Agent-owned names | Assign audit inspection to 8.8 and align safety contract names/authority with 8.4; no redesign or new journey |
 | External dependency register | `EXT-PROTECTION-1` has a repository and consumers but no accepted owner; consumers omit several content-materializing stories | Set Owner to `EventStore Maintainer`; expand consumers to 5.8, 6.1–6.4, 7.1–7.4, 8.1–8.3, 8.8, and `RQ-1`; leave status `Uncommitted` until all fields are accepted |
 | Launch-readiness register | Normative matrix is already v2, but the Live-Seam row combines payload protection with hold/export/deletion and does not name new story ownership | Split/map payload protection to 5.8, hold/export/deletion to 8.1–8.3, and audit inspection to 8.8; do not change gate semantics |
-| `epics.md` | Requirements inventory is stale; matrix version 1 appears in the global requirements and Stories 5.5/5.7; story ownership and dependencies are incomplete | Apply the detailed edits below, update counts/topology/maps, and remove all executable version-1 citations |
-| `sprint-status.yaml` | Tracks obsolete 18-story slugs and stale review statuses | Regenerate only after `epics.md` lands, preserving historical Epics 1–4 and current action items |
+| `../archive-v6/epics.md` | Requirements inventory is stale; matrix version 1 appears in the global requirements and Stories 5.5/5.7; story ownership and dependencies are incomplete | Apply the detailed edits below, update counts/topology/maps, and remove all executable version-1 citations |
+| `sprint-status.yaml` | Tracks obsolete 18-story slugs and stale review statuses | Regenerate only after `../archive-v6/epics.md` lands, preserving historical Epics 1–4 and current action items |
 
 ### Technical Impact
 
@@ -174,7 +175,7 @@ Use **Direct Adjustment**: preserve Epics 5–8, add two stories, reopen Story 5
 
 ## 4. Detailed Change Proposals
 
-### 4.1 `epics.md` — Story 5.3 Rework
+### 4.1 `../archive-v6/epics.md` — Story 5.3 Rework
 
 **OLD**
 
@@ -197,7 +198,7 @@ Replace the acceptance criteria with these obligations:
 
 Remove `EXT-PROVIDER-1` from Story 5.3 readiness, consistent with the current external register. Reopen Story 5.3 as backlog after approval; its completed specification remains historical implementation evidence until renegotiated or superseded.
 
-### 4.2 `epics.md` — Existing Story Rewrites And Patches
+### 4.2 `../archive-v6/epics.md` — Existing Story Rewrites And Patches
 
 #### Story 5.2 — lifecycle configuration version
 
@@ -264,7 +265,7 @@ Remove `EXT-PROVIDER-1` from Story 5.3 readiness, consistent with the current ex
 - 8.3 explicitly owns `ProtectedDeletion`, Platform request plus Compliance Inspector approval, hold-safe expected-revision reads, DEK destruction receipt, named projection/workflow purge outcomes, and restrictive completion.
 - 8.4 removes safety configuration from `Agent`; platform `ContentSafetyPolicy(system)` owns publication/version lineage, while `TenantGovernancePolicy(TenantId)` owns stricter tenant restrictions, caps, rate limits, calling restriction, concurrency limit, and kill switch. Agent retains only proposal expiry, regeneration ceiling, context policy, and response/approver configuration.
 
-### 4.3 `epics.md` — New Story 5.8
+### 4.3 `../archive-v6/epics.md` — New Story 5.8
 
 **Story 5.8: Protect Sensitive Agent Content At The EventStore Boundary**
 
@@ -282,7 +283,7 @@ Acceptance summary:
 6. The shipped no-op protection service blocks content-bearing work and cannot satisfy evidence.
 7. Live tests cover protection, unprotection, sealed transport, hold pins, deletion, erased replay, restore, tenant isolation, and the AD-27 execution-state content sweep.
 
-### 4.4 `epics.md` — New Story 8.8
+### 4.4 `../archive-v6/epics.md` — New Story 8.8
 
 **Story 8.8: Inspect Audit Evidence Under Durable Compliance Governance**
 
@@ -333,7 +334,7 @@ Change Audit evidence ownership from generic `7.x, 8.x` to the contributing prop
 
 ### 4.6 `sprint-status.yaml` Regeneration
 
-After and only after the approved `epics.md` edit lands:
+After and only after the approved `../archive-v6/epics.md` edit lands:
 
 1. Preserve Epics 1–4 and retrospectives as `done` historical evidence.
 2. Preserve `epic-5: in-progress`; add `epic-6`, `epic-7`, and `epic-8` as `backlog` until their first story enters work.
@@ -378,7 +379,7 @@ development_status:
 
 | Recipient | Responsibility |
 | --- | --- |
-| Product Owner / planning owner | Approve story boundaries, apply `epics.md` rewrites/new stories, and regenerate sprint status atomically |
+| Product Owner / planning owner | Approve story boundaries, apply `../archive-v6/epics.md` rewrites/new stories, and regenerate sprint status atomically |
 | Solution Architect | Confirm ARCH-A-5 retirement, AD-29 proposal identity relationship, migration/freeze semantics, and protection prerequisites |
 | EventStore Maintainer | Accept or correct ownership and complete the `EXT-PROTECTION-1` target/date/verification commitment |
 | Developer | Reopen 5.3; implement migrations and rewritten/new stories in dependency order; preserve additive compatibility |
@@ -387,12 +388,12 @@ development_status:
 
 ### Success Criteria
 
-1. `epics.md` has exactly 29 active stories, no executable matrix-v1 references, and a named owner for every AD-2 aggregate.
+1. `../archive-v6/epics.md` has exactly 29 active stories, no executable matrix-v1 references, and a named owner for every AD-2 aggregate.
 2. Story 5.3 explicitly migrates tenant catalogs to system catalog plus tenant enablement and is no longer represented as conformant completed work.
 3. All nine update-report follow-ups are owned by acceptance criteria or a new story, including DW-2 and DW-4.
 4. `EXT-PROTECTION-1` has an accountable owner and exact consuming stories while remaining honestly `Uncommitted` until accepted.
 5. Matrix-v2 `ScopeKind`, `AuthorizedProducer`, and Live-Seam obligations are represented in stories and tests.
-6. `sprint-status.yaml` matches `epics.md` bidirectionally and preserves historical/action-item evidence.
+6. `sprint-status.yaml` matches `../archive-v6/epics.md` bidirectionally and preserves historical/action-item evidence.
 7. No implementation story can claim live content, Provider, Conversation, or readiness evidence while its consumed dependency is not `Available` and its named integration test does not pass.
 
 ## 6. Checklist Record
@@ -406,7 +407,7 @@ development_status:
 | 5. Proposal components | [x] | Issue, impact, approach, edits, dependencies, and handoff are specified |
 | 6.1 Proposal review | [x] | Internal consistency and actionable ownership checked |
 | 6.3 User approval | [x] | Administrator explicitly approved the proposal on 2026-09-09 |
-| 6.4 Sprint-status update | [x] | Regenerated after `epics.md`; 29 active story slugs match bidirectionally and YAML parses |
+| 6.4 Sprint-status update | [x] | Regenerated after `../archive-v6/epics.md`; 29 active story slugs match bidirectionally and YAML parses |
 | 6.5 Handoff | [x] | Moderate change routed to Product Owner, Developer, Architect, EventStore Maintainer, Test Architect, and UX Owner |
 
 ## Approval Gate
@@ -415,9 +416,9 @@ Administrator approved this proposal on 2026-09-09. The backlog, supporting auth
 
 ## Execution Record — 2026-09-09
 
-- Applied the approved direct adjustment to `epics.md`, the PRD dependency/assumption authority, Architecture `ARCH-A-5`, UX ownership/contracts, and both operational registers.
+- Applied the approved direct adjustment to `../archive-v6/epics.md`, the PRD dependency/assumption authority, Architecture `ARCH-A-5`, UX ownership/contracts, and both operational registers.
 - Reopened Story 5.3, added Stories 5.8 and 8.8, and assigned every AD-2 aggregate plus every update-report implementation follow-up.
 - Assigned `EXT-PROTECTION-1` to the EventStore Maintainer and its exact consuming stories while retaining honest `Uncommitted` status until its remaining commitment fields are accepted.
 - Regenerated `sprint-status.yaml`: Epics 1–4 and action items are preserved, Story 5.1 and Story 5.2 are `done`, reopened Story 5.3 is `backlog`, and all remaining active work is represented by the exact 29 current slugs.
-- Validation passed: story distribution 8/7/6/8, exact epic/tracker parity, YAML parse, aggregate/follow-up ownership audit, `git diff --check`, and zero matrix-v1 references in active `epics.md` acceptance criteria.
+- Validation passed: story distribution 8/7/6/8, exact epic/tracker parity, YAML parse, aggregate/follow-up ownership audit, `git diff --check`, and zero matrix-v1 references in active `../archive-v6/epics.md` acceptance criteria.
 - Handoff order: renegotiate the reopened Story 5.3 specification; obtain an accepted `EXT-PROTECTION-1` target/date/verification command; then create or update story specifications in dependency order, with Story 5.6 owning the integration tier and Live-Seam Matrix enforcement.

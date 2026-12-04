@@ -94,7 +94,7 @@ class Story54VerifierTests(unittest.TestCase):
         self.script = self.root / "eng/verify-story-5.4.ps1"
         self.script.parent.mkdir()
         shutil.copyfile(ROOT / "eng/verify-story-5.4.ps1", self.script)
-        register = self.root / "_bmad-output/planning-artifacts/external-dependency-register.md"
+        register = self.root / "_bmad-output/initiative-agents/external-dependency-register.md"
         register.parent.mkdir(parents=True)
         register.write_text("\n".join(f"### {record} — retained\n| `AcceptedStatus` | `Committed` |" for record in
                                       ("EXT-PARTIES-1", "EXT-CONV-AI-1", "EXT-SECRETS-1", "EXT-HOST-1")))

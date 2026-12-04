@@ -13,6 +13,7 @@ approved_on: 2026-08-04
 routed_to:
   - Amelia (Developer)
 amends: sprint-change-proposal-2026-07-31.md
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Recover and Harden the Dev Agent Record Pre-Review Gate
@@ -30,7 +31,7 @@ This is a workflow-integration durability defect, not a defect in the canonical 
 - Epic 2 recorded stale test counts or File List omissions across all six stories.
 - Epic 3 recorded recurrence after the checklist action.
 - Epic 4 recorded recurrence across all five stories and concluded that the checklist was ineffective.
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` correctly retains one consolidated open action, tracked by Story 5.18.
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` correctly retains one consolidated open action, tracked by Story 5.18.
 - `tools/check-story-review-readiness.py` remains the canonical gate.
 - `python3 -m unittest discover -s tests/tooling/story_review_readiness -p '*_test.py' -v` passes all 39 cases.
 - Resolving the `bmad-code-review` customization includes `DEV_AGENT_RECORD_READINESS_GATE`, so the manual path remains guarded.
@@ -94,7 +95,7 @@ Risk: Low to Medium. Product behavior is unaffected. The principal risks are dou
 
 ### 5.1 Preserve the consolidated sprint action
 
-Artifact: `_bmad-output/implementation-artifacts/sprint-status.yaml`
+Artifact: `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml`
 
 OLD and NEW during implementation:
 
@@ -292,7 +293,7 @@ After implementation and verification, restore `status: 'done'` and append a dat
 
 ### 5.9 Preserve the historical proposal
 
-Artifact: `_bmad-output/planning-artifacts/sprint-change-proposal-2026-07-31.md`
+Artifact: `_bmad-output/initiative-agents/sprint-change-proposal-2026-07-31/sprint-change-proposal-2026-07-31.md`
 
 No edit. It remains the record of the approved and implemented 2026-07-31 change. This proposal is its dated revalidation and repair record.
 

@@ -3,7 +3,7 @@
 ## Scope
 
 - PRD authority: `../../prds/prd-agents-2026-06-23/prd.md` and its `.memlog.md`, both updated 2026-09-12.
-- Target: `../ARCHITECTURE-SPINE.md`, updated 2026-09-12, `ARCH-A-INDEX-6`.
+- Target: `../architecture-agents-2026-06-23-2.md`, updated 2026-09-12, `ARCH-A-INDEX-6`.
 - Registers: `../../launch-readiness-register.md` and `../../external-dependency-register.md`, updated 2026-09-12.
 - Focus: the 2026-09-09 PRD decisions, the seven Architecture/Architecture+Conversations gaps routed by the final UX reconciliation, and the 2026-09-12 Product decision on regeneration-requester eligibility.
 - This review changed no source artifact.

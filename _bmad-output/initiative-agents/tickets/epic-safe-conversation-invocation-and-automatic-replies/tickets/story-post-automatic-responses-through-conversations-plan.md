@@ -1,5 +1,9 @@
 ---
 baseline_commit: b8821a09a5ff98aeaf7173627dde9ba485504e8a
+ticket: 5
+status: "done"
+type: "feature"
+baseline_revision: "b8821a09a5ff98aeaf7173627dde9ba485504e8a"
 ---
 
 # Story 2.5: Post Automatic Responses Through Conversations
@@ -44,7 +48,7 @@ so that the Conversation contains an attributed AI response only after all gates
 **Then** the system distinguishes posting failure (`PostingFailed`) from generation failure (`GenerationFailed`), authorization failure (`Denied`), context failure (`ContextBlocked`), and safety failure (`SafetyFailed`)
 **And** generated content is not exposed through unauthorized status or logs, and the posting failure records only a safe reason classification plus safe ids (no generated content, raw provider/Conversations payload, stack trace, or secret).
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-2.5; prd FR11, FR12, FR2, FR19, FR20, FR21, NFR1, NFR3; ARCHITECTURE-SPINE.md#AD-3, #AD-6, #AD-7, #AD-12, #AD-13, #AD-14, #AD-17, #AD-18; _bmad-output/planning-artifacts/sprint-change-proposal-2026-06-23.md (Story 2.0a membership-seam prerequisite)]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.5; prd FR11, FR12, FR2, FR19, FR20, FR21, NFR1, NFR3; ARCHITECTURE-SPINE.md#AD-3, #AD-6, #AD-7, #AD-12, #AD-13, #AD-14, #AD-17, #AD-18; _bmad-output/initiative-agents/sprint-change-proposal-2026-06-23/sprint-change-proposal-2026-06-23.md (Story 2.0a membership-seam prerequisite)]
 
 ## Tasks / Subtasks
 
@@ -149,7 +153,7 @@ A current-reality review of `Hexalith.Conversations` (sibling source commit `46d
 - `AddParticipantCommand` (`Hexalith.Conversations.Contracts.Commands`) and a server-side `AddParticipantCommandHandler` **exist**, but the command is **not mapped to any HTTP API route** (`ConversationCommandApi` maps only create / append-message / reassign-project) and not surfaced on the client. So there is **no public membership-establish seam** Agents can call today.
 - **What IS available for membership:** `GetConversationAsync` returns `ConversationDetailsV1.Participants` — a list of `ConversationParticipantProjectionV1(PartyId ParticipantPartyId, ParticipantType ParticipantType, ParticipantRole ParticipantRole, DateTimeOffset? OccurredAt)`. This lets Agents **verify** whether the Agent `PartyId` is already present as `ParticipantType.AiAgent`.
 
-**Design consequence (and why this story is self-contained without Story 2.0a):** The sprint plan (`sprint-status.yaml`) does **not** contain a `2-0a` entry, and `epics.md` Story 2.5 retains its original AC1, so 2.5 is the next backlog story. Rather than block on a cross-module change (Conversations project-context forbids editing sibling modules from an Agents story), this story applies the **exact deferred/config-gated/fail-closed port pattern** the module already uses for the Conversations dependency in Stories 2.3/2.4 (and for the provider SDK in 2.4):
+**Design consequence (and why this story is self-contained without Story 2.0a):** The sprint plan (`../../../archive-v6/sprint-status.yaml`) does **not** contain a `2-0a` entry, and `epics.md` Story 2.5 retains its original AC1, so 2.5 is the next backlog story. Rather than block on a cross-module change (Conversations project-context forbids editing sibling modules from an Agents story), this story applies the **exact deferred/config-gated/fail-closed port pattern** the module already uses for the Conversations dependency in Stories 2.3/2.4 (and for the provider SDK in 2.4):
 
 - **Membership VERIFY** is wired live over `GetConversationAsync` (the seam exists).
 - **Membership ESTABLISH** has no public seam → the live port returns `SeamUnavailable` (→ `PostingFailed`/`MembershipUnavailable`) when the Agent is absent, and the deferred default returns `SeamUnavailable` for everything. This satisfies AD-7 "fails closed if the Conversations membership seam is missing/unavailable" by construction.
@@ -183,18 +187,18 @@ Durable owner (AgentHost: Agent Framework / Dapr Workflow)        ← AD-18, rep
 ### Current Code State To Preserve
 
 Read these files completely before editing — they are the exact templates to mirror:
-- `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionGenerationOrchestrator.cs` — the orchestrator template: `InteractionDomain` const, `_reservedExtensionKeys` + `BuildTrustedExtensions`, `CommandEnvelope` construction, per-read fail-closed `try/catch when (ex is not OperationCanceledException)`, return status via shared `Decide`.
-- `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionIdentity.cs` — the deterministic-id template (length-prefixed SHA-256 lowercase-hex). `AgentResponsePostingIdentity` mirrors it for `MessageId`/idempotency key.
-- `src/Hexalith.Agents.Server/Ports/IConversationContextReader.cs` + `ConversationClientContextReader.cs` + `DeferredConversationContextReader.cs` — the Conversations-client wrapping port + live (config-gated over `IConversationClient`) + deferred fail-closed templates. `IConversationResponsePoster` mirrors this shape, reusing the same `IConversationClient` (already referenced by `Hexalith.Agents.Server`).
-- `src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs` — `Handle(GenerateAgentOutput)`: the exact guard cascade (ThrowIfNull → positive bind → terminal NoOp → precondition rejection(s) → policy Evaluate → fall-through rejection) to copy.
-- `src/Hexalith.Agents/AgentInteraction/AgentOutputGenerationPolicy.cs` — the `Evaluate`/`Decide`/`Compute` twin-policy template (internal; `InternalsVisibleTo` Server but NOT Server.Tests).
-- `src/Hexalith.Agents/AgentInteraction/AgentInteractionState.cs` — mutable `sealed class`, nullable evidence fields, `Apply` overloads guarded by `if (!IsRequested) return;`, `MarkReplayOnlyEventHandled()` no-op for rejections.
-- `src/Hexalith.Agents.Contracts/AgentInteraction/Events/AgentOutputGenerated.cs` and `…/AgentOutputGenerationFailed.cs` — success-event and recorded-negative-event templates (the latter carries `Decision`/`Reason` + evidence; `AgentResponsePostingFailed` mirrors it but with `Reason` + safe-id `Evidence`).
-- `src/Hexalith.Agents.Contracts/AgentInteraction/AgentGenerationAttemptEvidence.cs` and `…/AgentOutputGenerationFailureReason.cs` — safe-evidence value-object and safe-reason-enum templates.
-- `src/Hexalith.Agents.Contracts/AgentInteraction/AgentGeneratedVersion.cs` — the version the reader returns (its `VersionId`/`GeneratedContent` drive the post; content is sensitive — AD-14).
-- `src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionSnapshot.cs` — carries `ResponseMode` (drives the automatic-mode precondition) but NOT the Agent's `PartyId` (hence `IAgentPartyReader`).
-- `src/Hexalith.Agents/Agent/AgentState.cs` — `string? PartyId` is the Agent's linked Party reference the live `IAgentPartyReader` returns.
-- `src/Hexalith.Agents.Server/Program.cs` — the deferred-port + orchestrator DI pattern and the config-gated `Conversations` `if/else` block to extend.
+- 29 — the orchestrator template: `InteractionDomain` const, `_reservedExtensionKeys` + `BuildTrustedExtensions`, `CommandEnvelope` construction, per-read fail-closed `try/catch when (ex is not OperationCanceledException)`, return status via shared `Decide`.
+- 30 — the deterministic-id template (length-prefixed SHA-256 lowercase-hex). `AgentResponsePostingIdentity` mirrors it for `MessageId`/idempotency key.
+- 31 + `ConversationClientContextReader.cs` + `DeferredConversationContextReader.cs` — the Conversations-client wrapping port + live (config-gated over `IConversationClient`) + deferred fail-closed templates. `IConversationResponsePoster` mirrors this shape, reusing the same `IConversationClient` (already referenced by `Hexalith.Agents.Server`).
+- 32 — `Handle(GenerateAgentOutput)`: the exact guard cascade (ThrowIfNull → positive bind → terminal NoOp → precondition rejection(s) → policy Evaluate → fall-through rejection) to copy.
+- 33 — the `Evaluate`/`Decide`/`Compute` twin-policy template (internal; `InternalsVisibleTo` Server but NOT Server.Tests).
+- 34 — mutable `sealed class`, nullable evidence fields, `Apply` overloads guarded by `if (!IsRequested) return;`, `MarkReplayOnlyEventHandled()` no-op for rejections.
+- 35 and 36 — success-event and recorded-negative-event templates (the latter carries `Decision`/`Reason` + evidence; `AgentResponsePostingFailed` mirrors it but with `Reason` + safe-id `Evidence`).
+- 37 and 38 — safe-evidence value-object and safe-reason-enum templates.
+- 39 — the version the reader returns (its `VersionId`/`GeneratedContent` drive the post; content is sensitive — AD-14).
+- 40 — carries `ResponseMode` (drives the automatic-mode precondition) but NOT the Agent's `PartyId` (hence `IAgentPartyReader`).
+- 41 — `string? PartyId` is the Agent's linked Party reference the live `IAgentPartyReader` returns.
+- 42 — the deferred-port + orchestrator DI pattern and the config-gated `Conversations` `if/else` block to extend.
 
 What must be preserved:
 - `AgentInteractionStatus` ordinals 0–9 unchanged; append `Posted` (10) / `PostingFailed` (11) only.
@@ -236,27 +240,27 @@ Wrong response mode (snapshot `ResponseMode != Automatic`) → `AgentResponseNot
 - **`Hexalith.Agents.Tests` (domain):** pure aggregate tests via static `Handle` + the `ProcessAndApplyAsync` reflection-dispatch + JSON round-trip + idempotent-NoOp + `Evaluate`/`Decide` no-drift. NO NSubstitute in aggregate logic. Cover the full outcome→event/status table, all three rejection reasons (`NotAutomaticResponseMode`, `OutputNotGenerated`, `InteractionNotRequested`), and terminal idempotency for both `Posted` and `PostingFailed`.
 - **`Hexalith.Agents.Contracts.Tests`:** round-trip every new record/enum; assert ordinals 0–9 unchanged + 10–11 added; AD-14 no-content-leak serialization assertions across the events/result/rejection; ensure `ContractsSecretNonDisclosureTests` covers the new types; scope any "no attribute" assertion to `Hexalith`-namespaced attributes.
 - **`Hexalith.Agents.Server.Tests`:** orchestrator tests with NSubstitute ports — happy path, every failure class, membership-seam-unavailable skips append, all-deferred-fails-closed, no content/error leak in dispatched envelope or result, deterministic-MessageId reuse on retry, confirmation-mode short-circuit, end-to-end into the real aggregate, cancellation propagation. Assert decisions via the orchestrator's returned status (the policy is not visible to Server.Tests).
-- Build/test loop is in Task 10. Require 0 warnings / 0 errors; test each project individually; write `tests/2-5-test-summary.md`.
+- Build/test loop is in Task 10. Require 0 warnings / 0 errors; test each project individually; write `../../../../implementation-artifacts/tests/2-5-test-summary.md`.
 
 ### Project Structure Notes
 
 New/changed code (no new projects — extend existing module):
-- **Contracts** (`src/Hexalith.Agents.Contracts/AgentInteraction/`): modify `AgentInteractionStatus.cs`; add `AgentResponsePostingFailureReason.cs`, `AgentResponsePostingResult.cs` (+ `AgentResponsePostingOutcome` enum), `AgentPostedMessageEvidence.cs`, `AgentResponseNotPostableReason.cs`; `Commands/PostAgentResponse.cs`; `Events/AgentResponsePosted.cs`, `Events/AgentResponsePostingFailed.cs`; `Events/Rejections/AgentResponseNotPostableRejection.cs`. (Optionally extend `AgentInteractionStatusView.cs` additively for posting status — keep it content-free.)
+- **Contracts** (45): modify `AgentInteractionStatus.cs`; add `AgentResponsePostingFailureReason.cs`, `AgentResponsePostingResult.cs` (+ `AgentResponsePostingOutcome` enum), `AgentPostedMessageEvidence.cs`, `AgentResponseNotPostableReason.cs`; 46; 47, 48; 49. (Optionally extend `AgentInteractionStatusView.cs` additively for posting status — keep it content-free.)
 - **Domain** (`src/Hexalith.Agents/AgentInteraction/`): modify `AgentInteractionAggregate.cs` (+ `Handle`), `AgentInteractionState.cs` (+ posting fields/Apply); add `AgentResponsePostingPolicy.cs`.
 - **Server** (`src/Hexalith.Agents.Server/`): `Ports/IAgentPartyReader.cs` + `AgentPartyReadResult.cs` + `DeferredAgentPartyReader.cs`; `Ports/IAgentGeneratedVersionReader.cs` + `AgentGeneratedVersionReadResult.cs` + `DeferredAgentGeneratedVersionReader.cs`; `Ports/IConversationResponsePoster.cs` + request/result types + `ConversationClientResponsePoster.cs` + `DeferredConversationResponsePoster.cs`; `Application/AgentInteractions/AgentInteractionPostingOrchestrator.cs` + `AgentInteractionPostingRequest.cs`/`AgentInteractionPostingOutcomeResult.cs` + `AgentResponsePostingIdentity.cs`; modify `Program.cs`.
-- **Tests:** add `AgentInteractionPostingAggregateTests.cs`, `AgentInteractionPostingContractsTests.cs`, `AgentInteractionPostingOrchestratorTests.cs`; extend `AgentInteractionTestData.cs` + `AgentInteractionStateReplayTests.cs`; write `tests/2-5-test-summary.md`.
+- **Tests:** add `AgentInteractionPostingAggregateTests.cs`, `AgentInteractionPostingContractsTests.cs`, `AgentInteractionPostingOrchestratorTests.cs`; extend `AgentInteractionTestData.cs` + `AgentInteractionStateReplayTests.cs`; write `../../../../implementation-artifacts/tests/2-5-test-summary.md`.
 
 Discovery loaded: epics.md (Epic 2 full, Stories 2.4/2.5/2.6/3.1/3.5 boundaries, FR coverage), prd FR2/FR11/FR12/FR19–FR21 + NFR1/NFR3, ARCHITECTURE-SPINE.md (AD-2/3/6/7/12/13/14/17/18 + Stack + Structural Seed + automatic-post sequence + Deferred AddParticipant row), sprint-change-proposal-2026-06-23.md (Story 2.0a membership prerequisite; Modify Story 2.5) and implementation-readiness-report-2026-06-23.md (Conversations membership boundary risk), the live AgentInteraction aggregate/state/policies/contracts (Stories 2.1–2.4), the Story 1.4 Agent Party link + Story 1.6 response mode, the Conversations public client/contracts (commit `46df0cd`: `IConversationClient`, `AppendMessageCommand`, `AddParticipantCommand` [unexposed], `ParticipantType`, `ConversationDetailsV1`), the Server orchestrators + ports + DI, and the xUnit v3/Shouldly/NSubstitute test patterns + shared `AgentInteractionTestData`.
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-2.5-Post-Automatic-Responses-Through-Conversations]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.5-Post-Automatic-Responses-Through-Conversations]
 - [Source: _bmad-output/planning-artifacts/epics.md#Story-2.4] (upstream `Generated` precondition) , [#Story-2.6] (call-status UX — out of scope), [#Story-3.1, #Story-3.5] (confirmation-mode proposal/approval posting — out of scope)
 - [Source: prd FR2, FR11, FR12, FR19, FR20, FR21; NFR1, NFR3]
 - [Source: ARCHITECTURE-SPINE.md#AD-2 (AgentInteraction ownership / additive status), #AD-3 (aggregate purity), #AD-6 (Conversations boundary + AddParticipant prerequisite), #AD-7 (Agent Party identity + AiAgent membership + fail closed), #AD-12 (fail closed on dependency uncertainty), #AD-13 (deterministic MessageId/idempotency key), #AD-14 (sensitive content & secret safety), #AD-17 (test gates), #AD-18 (single durable owner)]
 - [Source: ARCHITECTURE-SPINE.md#sequence-diagram (automatic: "ensure AIAgent participant + AppendMessage" → "RecordPostingSucceeded/Failed"); #Deferred ("Public Conversations AddParticipant client/API seam if absent"); #Stack (Conversations commit 46df0cd)]
-- [Source: _bmad-output/planning-artifacts/sprint-change-proposal-2026-06-23.md (Story 2.0a: Verify Or Expose Conversations AI Agent Membership Boundary; Modify Story 2.5)]
-- [Source: _bmad-output/planning-artifacts/implementation-readiness-report-2026-06-23.md (#2 Conversations membership boundary may block posting)]
+- [Source: _bmad-output/initiative-agents/sprint-change-proposal-2026-06-23/sprint-change-proposal-2026-06-23.md (Story 2.0a: Verify Or Expose Conversations AI Agent Membership Boundary; Modify Story 2.5)]
+- [Source: _bmad-output/initiative-agents/implementation-readiness-report-2026-06-23/implementation-readiness-report-2026-06-23.md (#2 Conversations membership boundary may block posting)]
 - [Source: src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionStatus.cs (ordinals 0–9 to preserve; appends Posted/PostingFailed)]
 - [Source: src/Hexalith.Agents.Contracts/Agent/AgentResponseMode.cs (Automatic/Confirmation precondition)]
 - [Source: src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionSnapshot.cs (ResponseMode snapshot; no Agent PartyId)]
@@ -276,7 +280,7 @@ Discovery loaded: epics.md (Epic 2 full, Stories 2.4/2.5/2.6/3.1/3.5 boundaries,
 - [Source: Hexalith.Conversations/src/Hexalith.Conversations.Contracts/Participants/ParticipantType.cs (AiAgent → "AIAgent"), ParticipantRole.cs (Member/Facilitator/Observer)]
 - [Source: Hexalith.Conversations/src/Hexalith.Conversations.Contracts/Queries/ConversationDetailsV1.cs + Projections/ConversationParticipantProjectionV1.cs (membership verification source)]
 - [Source: tests/Hexalith.Agents.Tests/AgentInteractionTestData.cs (shared fixtures + ApplyAll switch); tests/Hexalith.Agents.Server.Tests/AgentInteractionGenerationOrchestratorTests.cs (orchestrator test pattern)]
-- [Source: _bmad-output/implementation-artifacts/2-4-generate-and-safety-check-agent-output.md, 2-3-...md, 2-2-...md, 2-1-...md (prior-story learnings: CA1062 positive guard, `-m:1` serialized build, VSTest socket fallback, Nullable attribute scoping, internal policy not visible to Server.Tests, re-read via port not carried state, no transient in-flight aggregate state)]
+- [Source: _bmad-output/initiative-agents/tickets/epic-safe-conversation-invocation-and-automatic-replies/tickets/story-generate-and-safety-check-agent-output-plan.md, 2-3-...md, 2-2-...md, 2-1-...md (prior-story learnings: CA1062 positive guard, `-m:1` serialized build, VSTest socket fallback, Nullable attribute scoping, internal policy not visible to Server.Tests, re-read via port not carried state, no transient in-flight aggregate state)]
 - [Source: Hexalith.Conversations/_bmad-output/project-context.md (do not edit sibling module; participant membership owned by Conversations), Hexalith.Parties/_bmad-output/project-context.md, Hexalith.EventStore/_bmad-output/project-context.md, Hexalith.Tenants/_bmad-output/project-context.md]
 
 ## Story Completion Status
@@ -358,3 +362,31 @@ Adversarial review of AC1–AC4 against the implementation, with build + per-pro
 | 2026-06-24 | 0.1 | Initial story context created (ready-for-dev) | Administrator |
 | 2026-06-24 | 1.0 | Implemented automatic-mode posting (Tasks 1–10): status states, contracts, pure policy, aggregate handler + state, in-module readers, Conversations posting/membership port, orchestrator + deterministic ids, DI, tests. Build 0/0; 1075 tests pass. Status → review | Amelia (Dev Agent) |
 | 2026-06-24 | 1.1 | Senior Developer Review (AI): fixed live membership verify to fail closed on a stale/non-trust-bearing projection (AD-7) + regression test; corrected File List + test counts (1090 pass). Build 0/0. Status → done | Administrator |
+
+## v6 epic acceptance and dependencies
+
+As a Conversation Participant,
+I want successful automatic responses posted as `hexa`,
+So that the Conversation contains an attributed AI response only after all gates pass.
+
+**Acceptance Criteria:**
+
+**Given** an AgentInteraction is in Automatic Response Mode and generation plus safety checks pass
+**When** posting begins
+**Then** the system verifies the Agent `PartyId` is valid and present in the Source Conversation as an AI Agent participant through a Conversations-owned membership command/API/client boundary
+**And** posting fails closed if membership cannot be proven or established safely.
+
+**Given** membership and posting prerequisites pass
+**When** the system appends the response to the Source Conversation
+**Then** the Conversation Message is authored by the Agent Party identity, not the caller or a system account
+**And** the message references the AgentInteraction or equivalent trace identifier.
+
+**Given** posting is retried
+**When** the same AgentInteraction and generated content version are used
+**Then** the Conversations append uses deterministic `MessageId` and idempotency key derived from interaction/version context
+**And** no duplicate Conversation Message is created.
+
+**Given** posting fails after generation succeeds
+**When** status is inspected
+**Then** the system distinguishes posting failure from generation failure, authorization failure, context failure, and safety failure
+**And** generated content is not exposed through unauthorized status or logs.

@@ -19,20 +19,21 @@ routed_to:
   - Product Owner
 trigger_report: implementation-readiness-report-2026-08-02.md
 amends_if_approved:
-  - sprint-change-proposal-2026-08-02.md
-  - epics.md
-  - external-dependency-register.md
+  - ../sprint-change-proposal-2026-08-02/sprint-change-proposal-2026-08-02.md
+  - ../archive-v6/epics.md
+  - ../external-dependency-register.md
   - ARCHITECTURE-SPINE.md
   - sprint-status.yaml
 preserves:
-  - prds/prd-agents-2026-06-23/prd.md
-  - architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
-  - ux-designs/ux-agents-2026-06-23/DESIGN.md
-  - ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
-  - launch-readiness-register.md
-  - sprint-change-proposal-2026-08-02.md
-  - epic-5-superseded-2026-08-01.md
+  - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
+  - ../architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+  - ../ux-agents-2026-06-23/DESIGN.md
+  - ../ux-agents-2026-06-23/EXPERIENCE.md
+  - ../launch-readiness-register.md
+  - ../sprint-change-proposal-2026-08-02/sprint-change-proposal-2026-08-02.md
+  - ../epic-5-superseded-2026-08-01.md
   - completed Epics 1-4
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Implementation Readiness Remediation
@@ -45,15 +46,15 @@ Three findings prevent implementation from starting:
 
 1. All seven critical external dependencies remain `Uncommitted`; every consuming story is therefore blocked from `ready-for-dev` by PRD §8 and FR-21.
 2. Stories 6.4 and 6.5 contain a latent dependency cycle. Story 6.4 claims a Provider invocation by using a trusted admission grant supplied only by future Story 6.5, while Story 6.5 depends on the reserved attempt produced by Story 6.4.
-3. `_bmad-output/implementation-artifacts/sprint-status.yaml` still exposes the superseded 18-story Epic 5 as executable work instead of the active replacement Epics 5-8.
+3. `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` still exposes the superseded 18-story Epic 5 as executable work instead of the active replacement Epics 5-8.
 
 The assessment also identified six oversized stories, three document/tooling concerns, and four architecture/UX execution-readiness warnings. These do not change V1 product scope, but they must be resolved before the active story graph is safe for implementation agents.
 
 ### Trigger And Evidence
 
-- Formal trigger: `implementation-readiness-report-2026-08-02.md`, status `NOT_READY`.
+- Formal trigger: `../implementation-readiness-report-2026-08-02/implementation-readiness-report-2026-08-02.md`, status `NOT_READY`.
 - Requirements evidence: 28/28 FRs covered; NFR-1 through NFR-14 remain represented.
-- Dependency evidence: all records in `external-dependency-register.md` are `Uncommitted`, with `TBD` targets, dates, and executable commands.
+- Dependency evidence: all records in `../external-dependency-register.md` are `Uncommitted`, with `TBD` targets, dates, and executable commands.
 - Story evidence: the dependency text and demonstrable outcomes of Stories 6.4 and 6.5 contradict their declared `Forward dependencies: None` statements.
 - Sizing evidence: Stories 5.6, 6.1, 6.5, 8.3, 8.5, and 8.6 span multiple independently testable subsystems or qualification lanes.
 - Tracker evidence: `sprint-status.yaml` still contains the former 18-story Epic 5 rows.
@@ -147,7 +148,7 @@ Use a **Direct Adjustment with a dependency freeze and story reslicing**:
 
 ### 4.1 External Dependency Commitments
 
-**Artifact:** `external-dependency-register.md`
+**Artifact:** `../external-dependency-register.md`
 
 **OLD:**
 
@@ -173,7 +174,7 @@ Retain the existing schema and status semantics. Require each named owner to rep
 
 ### 4.2 Epic 5 - Split Platform Composition From Security Qualification
 
-**Artifact:** `epics.md`
+**Artifact:** `../archive-v6/epics.md`
 
 **OLD:**
 
@@ -191,7 +192,7 @@ Retain the existing schema and status semantics. Require each named owner to rep
 
 ### 4.3 Epic 6 - Remove The Cycle And Separate Runtime Subsystems
 
-**Artifact:** `epics.md`
+**Artifact:** `../archive-v6/epics.md`
 
 **OLD:**
 
@@ -229,7 +230,7 @@ prepared attempt + reservation
 
 ### 4.4 Epic 7 - Preserve Outcomes And Reconcile Dependencies
 
-**Artifact:** `epics.md`
+**Artifact:** `../archive-v6/epics.md`
 
 **OLD:** Story 7.1 depends on Stories 6.1-6.5; regeneration and posting refer to the old cost/capacity/posting story numbers.
 
@@ -244,7 +245,7 @@ prepared attempt + reservation
 
 ### 4.5 Epic 8 - Separate Governance, Metrics, And UI Qualification
 
-**Artifact:** `epics.md`
+**Artifact:** `../archive-v6/epics.md`
 
 **OLD:**
 
@@ -273,7 +274,7 @@ prepared attempt + reservation
 
 ### 4.6 Epics Metadata And Document Cleanup
 
-**Artifact:** `epics.md`
+**Artifact:** `../archive-v6/epics.md`
 
 **OLD:**
 
@@ -286,7 +287,7 @@ prepared attempt + reservation
 
 - Declare active counts as 8 + 11 + 6 + 14 = 39.
 - Add machine-readable active authority metadata listing Epics 5-8, Story IDs 5.1-8.14, and `RQ-1` as a non-story release gate.
-- Mark Epics 1-4 and `epic-5-superseded-2026-08-01.md` as excluded inputs for story generation and sprint planning.
+- Mark Epics 1-4 and `../epic-5-superseded-2026-08-01.md` as excluded inputs for story generation and sprint planning.
 - Normalize identifiers to `FR-1` through `FR-28`, `NFR-1` through `NFR-14`, and heading `Non-Functional Requirements`.
 - Remove both standalone `+` lines.
 - Update story-count assertions, dependency topology, OwnedClauses, evidence manifests, verification commands, and negative-evidence ownership for every split or renumbered story.
@@ -312,7 +313,7 @@ No text changes are proposed. Existing UX semantics already require authoritativ
 
 ### 4.8 Sprint Status Synchronization
 
-**Artifact:** `_bmad-output/implementation-artifacts/sprint-status.yaml`
+**Artifact:** `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml`
 
 **OLD:**
 
@@ -320,7 +321,7 @@ No text changes are proposed. Existing UX semantics already require authoritativ
 
 **NEW:**
 
-After approval and after `epics.md` is updated, remove the 18 superseded forward rows and add these active rows as `backlog`:
+After approval and after `../archive-v6/epics.md` is updated, remove the 18 superseded forward rows and add these active rows as `backlog`:
 
 ```yaml
   epic-5: backlog
@@ -422,7 +423,7 @@ A replacement story may move to `ready-for-dev` only when:
 3. Epics 5-8 contain exactly 39 independently demonstrable stories with counts 8, 11, 6, and 14.
 4. The six oversized stories are replaced by the bounded outcomes in this proposal.
 5. PRD scope, Architecture invariants, UX semantics, completed Epics 1-4, and the prior approved proposal are preserved.
-6. Requirement notation and parser noise in `epics.md` are normalized.
+6. Requirement notation and parser noise in `../archive-v6/epics.md` are normalized.
 7. `sprint-status.yaml` tracks only the corrected 39-story forward backlog and creates no story file or `ready-for-dev` transition.
 8. Live evidence remains restrictive until its declared Level 4/5 prerequisites actually exist.
 9. A fresh implementation-readiness assessment passes before Phase 4 begins.
@@ -469,13 +470,13 @@ A replacement story may move to `ready-for-dev` only when:
 - Scope classification: Major.
 - Route: Product Manager and Solution Architect for replan/architecture acceptance; Product Owner for backlog and sprint-status synchronization.
 - Proposal state: Approved; no canonical PRD, epic, architecture, UX, dependency-register, launch-register, or sprint-status edits were applied by this workflow.
-- Existing approved `sprint-change-proposal-2026-08-02.md` remains intact.
+- Existing approved `../sprint-change-proposal-2026-08-02/sprint-change-proposal-2026-08-02.md` remains intact.
 - Developer agents remain gated by the Definition of Ready in §5 and the external dependency register.
 
 ## 8. Handoff And Workflow Execution Log
 
 - 2026-08-03 - Correct Course reactivated in Batch mode for the same
-  `implementation-readiness-report-2026-08-02.md` trigger.
+  `../implementation-readiness-report-2026-08-02/implementation-readiness-report-2026-08-02.md` trigger.
 - 2026-08-03 - The current PRD, active 27-story epic graph, Architecture and UX
   spines, dependency/readiness registers, sprint status, readiness report, and
   this existing remediation proposal were revalidated.
@@ -485,7 +486,7 @@ A replacement story may move to `ready-for-dev` only when:
 - 2026-08-03 - Major-scope handoff reconfirmed for Product Manager, Solution
   Architect, and Product Owner; Developer agents remain gated by the Definition
   of Ready and external dependency commitments.
-- 2026-08-02 - Correct Course activated in Batch mode for `implementation-readiness-report-2026-08-02.md`.
+- 2026-08-02 - Correct Course activated in Batch mode for `../implementation-readiness-report-2026-08-02/implementation-readiness-report-2026-08-02.md`.
 - 2026-08-02 - Repository instructions, resolved workflow customization, persistent project contexts, BMAD configuration, checklist, PRD, Epics, Architecture, UX, dependency/readiness registers, prior approved proposal, and sprint status were assessed.
 - 2026-08-02 - Checklist Sections 1-4 completed: trigger/context, epic impact, artifact conflict, and path-forward evaluation.
 - 2026-08-02 - Direct adjustment selected: dependency freeze plus a 39-story reslice across unchanged Epics 5-8.

@@ -11,22 +11,25 @@ assessor: Codex
 completedAt: 2026-08-03
 inputDocuments:
   prd:
-    - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md
-    - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/addendum.md
+    - _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md
+    - _bmad-output/initiative-agents/prd-agents-2026-06-23/addendum.md
   architecture:
-    - _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-    - _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+    - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+    - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
   epics:
-    - _bmad-output/planning-artifacts/epics.md
+    - _bmad-output/initiative-agents/archive-v6/epics.md
   ux:
-    - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
+    - _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md
+    - _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md
 excludedDocuments:
-  - _bmad-output/planning-artifacts/epic-5-superseded-2026-08-01.md
-  - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/polish-prose-prd.md
-  - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/polish-structure-prd.md
-  - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/polish-prose-addendum.md
-  - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/polish-structure-addendum.md
+  - _bmad-output/initiative-agents/epic-5-superseded-2026-08-01.md
+  - _bmad-output/initiative-agents/prd-agents-2026-06-23/polish-prose-prd.md
+  - _bmad-output/initiative-agents/prd-agents-2026-06-23/polish-structure-prd.md
+  - _bmad-output/initiative-agents/prd-agents-2026-06-23/polish-prose-addendum.md
+  - _bmad-output/initiative-agents/prd-agents-2026-06-23/polish-structure-addendum.md
+type: "implementation-readiness"
+title: "Implementation Readiness Assessment Report"
+created: "2026-08-02"
 ---
 
 # Implementation Readiness Assessment Report
@@ -38,26 +41,26 @@ excludedDocuments:
 
 ### PRD
 
-- `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md`
-- `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/addendum.md`
+- `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md`
+- `_bmad-output/initiative-agents/prd-agents-2026-06-23/addendum.md`
 
 ### Architecture
 
-- `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md`
-- `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md`
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md`
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md`
 
 ### Epics and Stories
 
-- `_bmad-output/planning-artifacts/epics.md`
+- `_bmad-output/initiative-agents/archive-v6/epics.md`
 
 ### UX Design
 
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md`
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md`
 
 ### Excluded Alternatives
 
-- `_bmad-output/planning-artifacts/epic-5-superseded-2026-08-01.md` — explicitly superseded.
+- 7 — explicitly superseded.
 - PRD/addendum files prefixed `polish-prose-` or `polish-structure-` — alternate working variants.
 
 No required document category is missing and no whole-versus-sharded duplicate conflict remains. The PRD, architecture, and UX document sets do not contain conventional `index.md` files.
@@ -481,8 +484,8 @@ No PRD Functional Requirement is absent from the active epic coverage map. No Fu
 
 Found and fully reviewed:
 
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md`
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md`
 
 The UX spines are final and dated 2026-08-02. They explicitly source the current PRD, architecture spine, launch-readiness register, and approved change proposal.
 
@@ -636,7 +639,7 @@ Three conditions drive this decision:
 
 1. The architecture and epics state that all seven critical external dependencies are currently `Uncommitted`. The PRD makes that status, a missing immutable target, or a missing executable compatibility command an explicit blocker for every consuming story's transition to `ready-for-dev`.
 2. Story 6.4 has a hidden forward dependency on Story 6.5 while Story 6.5 depends on Story 6.4, violating the required independently completable story sequence.
-3. The current `_bmad-output/implementation-artifacts/sprint-status.yaml` is stale: it still tracks the superseded 18-story Epic 5 plan, while `epics.md` declares replacement Epics 5–8 with 27 active stories. An implementation agent following sprint status would execute the wrong backlog.
+3. The current `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` is stale: it still tracks the superseded 18-story Epic 5 plan, while `../archive-v6/epics.md` declares replacement Epics 5–8 with 27 active stories. An implementation agent following sprint status would execute the wrong backlog.
 
 This is not a requirements-coverage failure. FR coverage is 100%, the current PRD/UX/Architecture documents are materially aligned, and the active epics are organized around recognizable user and operator outcomes. The decision is caused by dependency commitment and executable-backlog quality.
 

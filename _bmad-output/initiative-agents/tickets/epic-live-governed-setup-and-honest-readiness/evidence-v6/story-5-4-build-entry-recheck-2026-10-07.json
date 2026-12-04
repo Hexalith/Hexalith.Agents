@@ -15,7 +15,7 @@
   "repositories": {
     "/home/administrator/projects/hexalith/agents": {
       "head": "cdbf4c9e800fd41d40db40c898c3b49d19d3238c",
-      "status": "## main...origin/main [ahead 1]\n M _bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md\n?? _bmad-output/implementation-artifacts/story-5-4-build-entry-recheck-2026-10-07.md"
+      "status": "## main...origin/main [ahead 1]\n M _bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md\n?? _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-build-entry-recheck-2026-10-07.md"
     },
     "/home/administrator/projects/hexalith/agents/references/Hexalith.Parties": {
       "head": "2fb9e545adbb2f974abf3791b726a2f29750bcf9",
@@ -85,12 +85,12 @@
     }
   },
   "baseline_protected_sha256": {
-    "_bmad-output/planning-artifacts/external-dependency-register.md": "7b5c24fc10db943be744ba579f96a44d9488f8f2ebc8cd8929ead73a2b6424e1",
-    "_bmad-output/implementation-artifacts/sprint-status.yaml": "b72bc45b7a645d56a5981dbd1463f50a410ec39605c17be05222f6e6e2229691",
-    "_bmad-output/implementation-artifacts/story-5-4-owner-commitments-2026-10-07.md": "27f66a256a3c529fbfc81f1c871c293d68c64781eef5505197eec45f29280c48",
-    "_bmad-output/implementation-artifacts/spec-5-4-owner-prerequisites.md": "b5a9e56d6c97c09c70ff4e4f81e8db13dee2b57b0b92b078df77e450d8b71415",
-    "_bmad-output/implementation-artifacts/epic-5-context.md": "b037ee2c91bbf498d7f7bcf79f1e6509193d67e27625a585059906000d331c6a",
-    "_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md": "61945071e5369c1b74c173fba8f2c1275fdec3520caee607cd6df558098fd783"
+    "_bmad-output/initiative-agents/external-dependency-register.md": "7b5c24fc10db943be744ba579f96a44d9488f8f2ebc8cd8929ead73a2b6424e1",
+    "_bmad-output/initiative-agents/archive-v6/sprint-status.yaml": "b72bc45b7a645d56a5981dbd1463f50a410ec39605c17be05222f6e6e2229691",
+    "_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-owner-commitments-2026-10-07.md": "27f66a256a3c529fbfc81f1c871c293d68c64781eef5505197eec45f29280c48",
+    "_bmad-output/initiative-agents/archive-v6/spec-5-4-owner-prerequisites.md": "b5a9e56d6c97c09c70ff4e4f81e8db13dee2b57b0b92b078df77e450d8b71415",
+    "_bmad-output/initiative-agents/archive-v6/epic-5-context.md": "b037ee2c91bbf498d7f7bcf79f1e6509193d67e27625a585059906000d331c6a",
+    "_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-prove-trusted-principal-tenant-party-and-approver-readiness-plan.md": "61945071e5369c1b74c173fba8f2c1275fdec3520caee607cd6df558098fd783"
   },
   "frozen_intent_sha256": "4274a26ce87edaad0fc45b03637b08ac281f90ba6e4534174943688911f98b39",
   "selected_source_sha256": {
@@ -157,9 +157,9 @@
     }
   ],
   "owned_changes": [
-    "_bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md",
-    "_bmad-output/implementation-artifacts/story-5-4-build-entry-recheck-2026-10-07.md",
-    "_bmad-output/implementation-artifacts/story-5-4-build-entry-recheck-2026-10-07.json"
+    "_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-prove-trusted-principal-tenant-party-and-approver-readiness-plan.md",
+    "_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-build-entry-recheck-2026-10-07.md",
+    "_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-build-entry-recheck-2026-10-07.json"
   ],
   "validation_commands": [
     "python3 protected document/frozen intent/tasks/source hash/local link inspection",

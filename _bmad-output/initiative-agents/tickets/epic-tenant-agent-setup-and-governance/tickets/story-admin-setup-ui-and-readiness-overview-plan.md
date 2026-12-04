@@ -1,5 +1,9 @@
 ---
 baseline_commit: 7d720606d81bca5a958d146828cea219fd54a6ff
+ticket: 8
+status: "done"
+type: "feature"
+baseline_revision: "7d720606d81bca5a958d146828cea219fd54a6ff"
 ---
 
 # Story 1.8: Admin Setup UI And Readiness Overview
@@ -51,7 +55,7 @@ so that I can configure and activate `hexa` without using internal EventStore or
 **When** keyboard, focus, loading, empty, filtered-empty, error, permission-denied, and stale/degraded states are exercised
 **Then** FC-A11Y primitives, named navigation landmarks, focus visibility, table semantics, live-region status behavior, and safe accessible names pass the relevant UI tests.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-1.8-Admin-Setup-UI-And-Readiness-Overview; epics.md#UX-Design-Requirements (UX-DR1–UX-DR5, UX-DR11–UX-DR20, UX-DR23, UX-DR25, UX-DR26, UX-DR30, UX-DR33, UX-DR34, UX-DR41); architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-15-Public-Surface-And-UI-Parity; #AD-12-Authorization-And-Dependency-Uncertainty; #AD-14-Sensitive-Content-And-Secret-Safety; #AD-9-Provider-Adapter-And-Catalog-Boundary; #AD-10-Provider-Capability-Floor; #AD-8-Approver-Policy-Resolution; #AD-17-Contract-And-Test-Gates; ux-designs/ux-agents-2026-06-23/DESIGN.md; ux-designs/ux-agents-2026-06-23/EXPERIENCE.md]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.8-Admin-Setup-UI-And-Readiness-Overview; epics.md#UX-Design-Requirements (UX-DR1–UX-DR5, UX-DR11–UX-DR20, UX-DR23, UX-DR25, UX-DR26, UX-DR30, UX-DR33, UX-DR34, UX-DR41); architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-15-Public-Surface-And-UI-Parity; #AD-12-Authorization-And-Dependency-Uncertainty; #AD-14-Sensitive-Content-And-Secret-Safety; #AD-9-Provider-Adapter-And-Catalog-Boundary; #AD-10-Provider-Capability-Floor; #AD-8-Approver-Policy-Resolution; #AD-17-Contract-And-Test-Gates; ux-designs/ux-agents-2026-06-23/DESIGN.md; ux-designs/ux-agents-2026-06-23/EXPERIENCE.md]
 
 ## Tasks / Subtasks
 
@@ -180,13 +184,13 @@ Why a UI-side gateway with a deferred impl (not a direct Client call now): the q
 
 Read these before editing — they are the patterns to mirror and the contracts to bind to (do not reshape the shipped contracts):
 
-- **`Hexalith.Agents/src/Hexalith.Agents.UI/`** — currently a bare 2-file shell: `Hexalith.Agents.UI.csproj` (`Microsoft.NET.Sdk`, `IsPackable`, refs `Contracts`+`Client` only, no FluentUI/FrontComposer) and `AgentsUIAssemblyMarker.cs`. **No** `.razor`/`_Imports.razor`/`.resx`/Components/Composition exist anywhere in the module yet. This story builds them.
-- **`Hexalith.Agents/src/Hexalith.Agents.Client/`** — bare shell (`AgentsClientAssemblyMarker.cs`, refs `Contracts` only). No proxies. Client proxies are deferred (Epic 4); this story does not add them — it adds the UI gateway seam instead.
-- **`Hexalith.Agents.Contracts/Agent/AgentStatusView.cs`** — the single safe view for overview + config. Exact constructor order: `AgentId, TenantId, DisplayName, Description?, Lifecycle, ConfigurationVersion, HasInstructions, InstructionsValid, InstructionsVersion, HasPartyIdentity, HasProviderSelection, SelectedProviderId?, SelectedModelId?, ResponseMode, HasApproverPolicy, ApproverPolicyDisclosure, ApproverPolicyVersion, HasContentSafetyPolicy, ContentSafetyPolicyVersion, HasAutomaticContentSafetyOverride, HasConfirmationContentSafetyOverride, IReadOnlyList<AgentActivationBlocker> ActivationBlockers`. **Instruction text / Party PII / provider secrets / policy content are deliberately absent** — bind only the safe presence/validity/version/reference fields.
-- **`Hexalith.Agents.Contracts/Agent/`** enums: `AgentLifecycleStatus` (`Unknown=0, Draft, Active, Disabled`); `AgentActivationBlocker` (`Unknown=0, MissingDisplayName, MissingInstructions, InvalidInstructions, MissingPartyIdentity, MissingProviderSelection, ProviderUnavailable, MissingResponseMode, MissingApproverPolicy, ApproverPolicyUnresolvable, MissingContentSafetyPolicy=10`); `AgentResponseMode` (`Unknown=0, Automatic, Confirmation` — XML-doc states changes apply to future Agent Calls only); `ApproverPolicyBasisDisclosure` (`Unknown=0, UserVisible, OperatorOnly, Redacted, Omitted`); `ApproverPolicySourceKind` (`Unknown=0, Caller, PredefinedParty, TenantRole, ConversationOwner`). Result wrappers: `AgentInspectionResult(AgentInspectionStatus Status, AgentStatusView? Agent)` (factories `Success/NotAuthorized/NotFound`; `Agent` null on non-success) + `AgentInspectionStatus` (`Success=0, NotAuthorized, AgentNotFound`).
-- **`Hexalith.Agents.Contracts/ProviderCatalog/`** — `ProviderCatalogEntryView(ProviderId, ModelId, DisplayLabel, ProviderModelStatus Status, bool SupportsTextGeneration, int ContextWindowTokenLimit, int MaxOutputTokenLimit, ProviderModelTimeoutPolicy TimeoutPolicy, ProviderModelCapabilityFlags SafeCapabilityFlags, ProviderConfigurationState ConfigurationState, string? ConfigurationReferenceId, bool IsSelectableForNewActiveUse, int CapabilityVersion)`; `ProviderModelStatus` (`Unknown=0, Enabled, Disabled, Degraded, Failed`); `ProviderConfigurationState` (`Unknown=0, NotConfigured, Configured`); `ProviderModelCapabilityFlags` `[Flags]` (`None=0, Streaming=1, ToolCalling=2, Vision=4, StructuredOutput=8`); `ProviderModelTimeoutPolicy(int RequestTimeoutMilliseconds, int MaxRetries)`; `ProviderCatalogInspectionResult(Status, IReadOnlyList<ProviderCatalogEntryView> Entries)` + `ProviderCatalogInspectionStatus` (`Success=0, NotAuthorized, EntryNotFound`).
+- **44** — currently a bare 2-file shell: `Hexalith.Agents.UI.csproj` (`Microsoft.NET.Sdk`, `IsPackable`, refs `Contracts`+`Client` only, no FluentUI/FrontComposer) and `AgentsUIAssemblyMarker.cs`. **No** `.razor`/`_Imports.razor`/`.resx`/Components/Composition exist anywhere in the module yet. This story builds them.
+- **45** — bare shell (`AgentsClientAssemblyMarker.cs`, refs `Contracts` only). No proxies. Client proxies are deferred (Epic 4); this story does not add them — it adds the UI gateway seam instead.
+- **46** — the single safe view for overview + config. Exact constructor order: `AgentId, TenantId, DisplayName, Description?, Lifecycle, ConfigurationVersion, HasInstructions, InstructionsValid, InstructionsVersion, HasPartyIdentity, HasProviderSelection, SelectedProviderId?, SelectedModelId?, ResponseMode, HasApproverPolicy, ApproverPolicyDisclosure, ApproverPolicyVersion, HasContentSafetyPolicy, ContentSafetyPolicyVersion, HasAutomaticContentSafetyOverride, HasConfirmationContentSafetyOverride, IReadOnlyList<AgentActivationBlocker> ActivationBlockers`. **Instruction text / Party PII / provider secrets / policy content are deliberately absent** — bind only the safe presence/validity/version/reference fields.
+- **47** enums: `AgentLifecycleStatus` (`Unknown=0, Draft, Active, Disabled`); `AgentActivationBlocker` (`Unknown=0, MissingDisplayName, MissingInstructions, InvalidInstructions, MissingPartyIdentity, MissingProviderSelection, ProviderUnavailable, MissingResponseMode, MissingApproverPolicy, ApproverPolicyUnresolvable, MissingContentSafetyPolicy=10`); `AgentResponseMode` (`Unknown=0, Automatic, Confirmation` — XML-doc states changes apply to future Agent Calls only); `ApproverPolicyBasisDisclosure` (`Unknown=0, UserVisible, OperatorOnly, Redacted, Omitted`); `ApproverPolicySourceKind` (`Unknown=0, Caller, PredefinedParty, TenantRole, ConversationOwner`). Result wrappers: `AgentInspectionResult(AgentInspectionStatus Status, AgentStatusView? Agent)` (factories `Success/NotAuthorized/NotFound`; `Agent` null on non-success) + `AgentInspectionStatus` (`Success=0, NotAuthorized, AgentNotFound`).
+- **49** — `ProviderCatalogEntryView(ProviderId, ModelId, DisplayLabel, ProviderModelStatus Status, bool SupportsTextGeneration, int ContextWindowTokenLimit, int MaxOutputTokenLimit, ProviderModelTimeoutPolicy TimeoutPolicy, ProviderModelCapabilityFlags SafeCapabilityFlags, ProviderConfigurationState ConfigurationState, string? ConfigurationReferenceId, bool IsSelectableForNewActiveUse, int CapabilityVersion)`; `ProviderModelStatus` (`Unknown=0, Enabled, Disabled, Degraded, Failed`); `ProviderConfigurationState` (`Unknown=0, NotConfigured, Configured`); `ProviderModelCapabilityFlags` `[Flags]` (`None=0, Streaming=1, ToolCalling=2, Vision=4, StructuredOutput=8`); `ProviderModelTimeoutPolicy(int RequestTimeoutMilliseconds, int MaxRetries)`; `ProviderCatalogInspectionResult(Status, IReadOnlyList<ProviderCatalogEntryView> Entries)` + `ProviderCatalogInspectionStatus` (`Success=0, NotAuthorized, EntryNotFound`).
 - **Query contracts (parameterless except where noted):** `Agent/Queries/GetAgentStatusQuery`, `GetAgentConfigurationQuery` (→ `AgentStatusView`); `ProviderCatalog/Queries/ListProviderCatalogEntriesQuery(bool IncludeDisabled)`, `GetProviderCatalogEntryQuery(string ProviderId, string ModelId)`.
-- **Reference UI template — `Hexalith.Tenants/src/Hexalith.Tenants.UI/`** (the canonical pattern, "register an Agents domain/nav like Tenants" — AD-15): `Composition/TenantsFrontComposerDomain.cs` + `TenantsFrontComposerRegistration.cs` (static `Manifest`/`RegisterDomain`, `DomainManifest`/`FrontComposerNavEntry`/`IFrontComposerRegistry`, `RequiredPolicy` gating); `Components/Layout/MainLayout.razor` (`<FrontComposerShell>@Body`); `Components/Tenants/TenantDataGrid.razor` (FluentDataGrid + `GridSort`); `Components/.../ListSurfaceStates.razor` (surface states); `Components/Shared/TruthStateBadge.razor` (color+icon+text badge); `Components/Tenants/CreateTenantFlow.razor` (EditForm + FluentInputs + inline validation/focus); `Resources/TenantsResources.{cs,resx,fr.resx}`; `Services/Gateways/`. Secondary: `Hexalith.Parties.UI` (`StatusLiveRegion.razor`/`StatusPresentation`, `PartyStateBadge.razor`, `FluentRadioGroup` form) and `Hexalith.Parties.AdminPortal/Components/CreateEditPartyPage.razor` (fieldset/legend radio group).
+- **Reference UI template — 51** (the canonical pattern, "register an Agents domain/nav like Tenants" — AD-15): `Composition/TenantsFrontComposerDomain.cs` + `TenantsFrontComposerRegistration.cs` (static `Manifest`/`RegisterDomain`, `DomainManifest`/`FrontComposerNavEntry`/`IFrontComposerRegistry`, `RequiredPolicy` gating); `Components/Layout/MainLayout.razor` (`<FrontComposerShell>@Body`); `Components/Tenants/TenantDataGrid.razor` (FluentDataGrid + `GridSort`); `Components/.../ListSurfaceStates.razor` (surface states); `Components/Shared/TruthStateBadge.razor` (color+icon+text badge); `Components/Tenants/CreateTenantFlow.razor` (EditForm + FluentInputs + inline validation/focus); `Resources/TenantsResources.{cs,resx,fr.resx}`; `Services/Gateways/`. Secondary: `Hexalith.Parties.UI` (`StatusLiveRegion.razor`/`StatusPresentation`, `PartyStateBadge.razor`, `FluentRadioGroup` form) and `Hexalith.Parties.AdminPortal/Components/CreateEditPartyPage.razor` (fieldset/legend radio group).
 - **FrontComposer framework (sibling source, commit `eee5e6b`)** — reuse, don't reinvent: `FcPageLayoutMode {FullWidth, Constrained}` + `FcPageLayout` + `FcAggregateListPage` (slots: Toolbar/HeaderMetadata/Filters/Commands/States/Body/Pager) + `FcPageHeader.FocusHeadingAsync()` + `FcContentLabel`; `FcStatusBadge`/`BadgeSlot`; `FcFluentIcons.*`; `DomainManifest`/`FrontComposerNavEntry`/`IFrontComposerRegistry`/`[BoundedContext("…")]`/`[RequiresPolicy]` in `Hexalith.FrontComposer.Contracts`; the shell `FrontComposerShell.razor` (skip links + landmarks) + `FrontComposerNavigation.razor` (AuthorizeView gating).
 
 What must be preserved: `.slnx` only; `net10.0`, C# 14, nullable, implicit usings, **warnings-as-errors**; **Central Package Management** (add new versions to `Directory.Packages.props`, never inline); the AD-15 dependency direction; provider-SDK-free + secret-value-free + Party-PII-free surfaces; the FluentUI version governed by the FrontComposer baseline (`5.0.0-rc.3-26138.1`); and all existing structural/boundary guard tests green. [Source: ARCHITECTURE-SPINE.md#Stack; #Structural-Seed; Directory.Build.props; Directory.Packages.props; 1-7-…#Current-Code-State-To-Preserve]
@@ -249,32 +253,32 @@ Every badge: color + icon + a localized whole-string label; accessible name carr
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.8-Admin-Setup-UI-And-Readiness-Overview]
-- [Source: _bmad-output/planning-artifacts/epics.md#UX-Design-Requirements (UX-DR1–UX-DR41)]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.8-Admin-Setup-UI-And-Readiness-Overview]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#UX-Design-Requirements (UX-DR1–UX-DR41)]
 - [Source: _bmad-output/planning-artifacts/epics.md#Epic-4 (4.1 stable API/client contracts; 4.3 operational status/admin workflows — deferred read path)]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-15-Public-Surface-And-UI-Parity]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-9-Provider-Adapter-And-Catalog-Boundary]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-10-Provider-Capability-Floor]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-8-Approver-Policy-Resolution]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-16-Module-Local-Operational-Topology]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-17-Contract-And-Test-Gates]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#Structural-Seed]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#Stack]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#agent-readiness-badge]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#provider-status-badge]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#provider-catalog-grid]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#agent-config-form]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#response-mode-toggle]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#Colors]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#Layout-And-Spacing]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#Information-Architecture]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#State-Patterns]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#Accessibility-Floor]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#FrontComposer-Readiness]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#uj-1---nora-configures-hexa-for-a-tenant-launch]
-- [Source: _bmad-output/implementation-artifacts/1-7-configure-content-safety-policy-and-activation-gate.md (story format + deferred-binding convention)]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-15-Public-Surface-And-UI-Parity]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-9-Provider-Adapter-And-Catalog-Boundary]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-10-Provider-Capability-Floor]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-8-Approver-Policy-Resolution]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-16-Module-Local-Operational-Topology]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-17-Contract-And-Test-Gates]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#Structural-Seed]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#Stack]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#agent-readiness-badge]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#provider-status-badge]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#provider-catalog-grid]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#agent-config-form]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#response-mode-toggle]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#Colors]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#Layout-And-Spacing]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#Information-Architecture]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#State-Patterns]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#Accessibility-Floor]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#FrontComposer-Readiness]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#uj-1---nora-configures-hexa-for-a-tenant-launch]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-configure-content-safety-policy-and-activation-gate-plan.md (story format + deferred-binding convention)]
 - [Source: Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentStatusView.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentActivationBlocker.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentLifecycleStatus.cs]
@@ -402,3 +406,40 @@ Modified during Senior Developer Review (AI):
 **Confirmed strengths:** active-lifecycle-vs-callable never collapses (Success only when `Active` + no blockers; theory-tested); AC3 secret-absence proven with a sentinel `ConfigurationReferenceId`; AD-12 nav gating tested for unauthenticated, authenticated-non-admin, and admin; AC6 skip-links/landmarks/heading-focus/live-region politeness all asserted; localization parity (en/fr) enforced for every enum-derived key by `LocalizationResourceTests`.
 
 _Reviewer: Administrator on 2026-06-24_
+
+## v6 epic acceptance and dependencies
+
+As an Agent Administrator,
+I want a FrontComposer setup experience for provider governance and `hexa` readiness,
+So that I can configure and activate `hexa` without using internal EventStore or provider details.
+
+**Acceptance Criteria:**
+
+**Given** the Agents setup contracts exist
+**When** an authorized administrator opens the FrontComposer shell
+**Then** an Agents domain/category is registered with setup-oriented navigation entries for Agents overview, `hexa` configuration, Provider catalog, and Approver policy
+**And** policy-gated navigation hides or denies entries without leaking unauthorized records.
+
+**Given** the administrator opens the Agents overview
+**When** readiness data is loaded
+**Then** the view shows `hexa` readiness, lifecycle, response mode, Provider/model, activation blockers, and callability for the tenant
+**And** `agent-readiness-badge` distinguishes active lifecycle from callable readiness.
+
+**Given** the administrator opens Provider catalog
+**When** Provider/model records are loaded
+**Then** a full-width FrontComposer FC-TBL/FluentDataGrid surface shows Provider/model options, enabled state, capability metadata, readiness, and secret configured/not-configured state
+**And** secret values, raw provider payloads, and provider SDK details are never displayed, logged, copied, or placed in accessible names.
+
+**Given** the administrator opens `hexa` configuration or Approver policy
+**When** form controls render
+**Then** constrained FrontComposer/Fluent layouts are used for identity, instructions, Provider/model, response mode, approver policy, lifecycle, activation blockers, and content safety state
+**And** response mode uses a mutually exclusive Fluent segmented control or radio group whose copy states that changes affect future Agent Calls only.
+
+**Given** setup surfaces display statuses
+**When** statuses are rendered
+**Then** semantic Fluent status roles, icons, and visible text are used consistently
+**And** color-only status, custom radii, non-localizable sentence fragments, and layout shifts from changing badges/action slots are prevented by component or conformance tests.
+
+**Given** setup pages are tested for accessibility
+**When** keyboard, focus, loading, empty, filtered-empty, error, permission-denied, and stale/degraded states are exercised
+**Then** FC-A11Y primitives, named navigation landmarks, focus visibility, table semantics, live-region status behavior, and safe accessible names pass the relevant UI tests.

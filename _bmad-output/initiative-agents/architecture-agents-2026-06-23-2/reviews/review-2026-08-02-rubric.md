@@ -11,7 +11,7 @@ Command:
 
 ```text
 uv run .agents/skills/bmad-architecture/scripts/lint_spine.py \
-  --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+  --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: **PASS** — zero placeholders, duplicate AD IDs, malformed ADs, or unpinned selected Stack rows.

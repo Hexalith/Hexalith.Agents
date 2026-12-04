@@ -2,12 +2,15 @@
 project: agents
 date: 2026-06-23
 workflow: bmad-correct-course
-trigger: _bmad-output/planning-artifacts/implementation-readiness-report-2026-06-23.md
+trigger: _bmad-output/initiative-agents/implementation-readiness-report-2026-06-23/implementation-readiness-report-2026-06-23.md
 mode: Batch
 status: Approved
 scope_classification: Moderate
 approved_by: Administrator
 approved_on: 2026-06-23
+type: "change-proposal"
+title: "Sprint Change Proposal - Hexalith Agents"
+created: "2026-06-23"
 ---
 
 # Sprint Change Proposal - Hexalith Agents
@@ -16,7 +19,7 @@ approved_on: 2026-06-23
 
 The implementation readiness report dated 2026-06-23 concluded that the Hexalith Agents planning package is **NEEDS WORK** before full Phase 4 implementation.
 
-The triggering issue is not missing PRD coverage. The PRD is validated as Excellent, FR coverage in `epics.md` is 100%, and architecture is final. The course correction is needed because several stories still combine implementation with unresolved decisions, stale UX assumptions, and cross-module prerequisites.
+The triggering issue is not missing PRD coverage. The PRD is validated as Excellent, FR coverage in `../archive-v6/epics.md` is 100%, and architecture is final. The course correction is needed because several stories still combine implementation with unresolved decisions, stale UX assumptions, and cross-module prerequisites.
 
 Primary evidence:
 
@@ -162,13 +165,13 @@ Timeline impact:
 - Add one short product/UX/architecture decision pass before Story 2.6 implementation.
 - Add one cross-module verification/prerequisite story before posting stories.
 - Add one UX patch pass before UI-heavy development.
-- Rerun implementation readiness after `epics.md`, `EXPERIENCE.md`, and `DESIGN.md` are revised.
+- Rerun implementation readiness after `../archive-v6/epics.md`, `EXPERIENCE.md`, and `DESIGN.md` are revised.
 
 ## 5. Detailed Change Proposals
 
 ### PRD
 
-Artifact: `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md`
+Artifact: `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md`
 
 Section: `12. Open Questions And Deferred Decisions`
 
@@ -192,7 +195,7 @@ MVP impact: None.
 
 ### Architecture
 
-Artifact: `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md`
+Artifact: `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md`
 
 Recommended edit: no core architecture rewrite. Use existing AD-6, AD-16, and AD-17 as source for story changes.
 
@@ -208,8 +211,8 @@ Rationale: The architecture already contains the necessary decisions; the backlo
 
 Artifacts:
 
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md`
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md`
 
 Section: `Open Questions For UX Closure`
 
@@ -259,7 +262,7 @@ Rationale: UX currently contains strong direction but not enough implementation 
 
 ### Epic And Story Changes
 
-Artifact: `_bmad-output/planning-artifacts/epics.md`
+Artifact: `_bmad-output/initiative-agents/archive-v6/epics.md`
 
 #### Add Story 1.1a
 
@@ -523,13 +526,13 @@ Handoff recipients:
 
 - Product + UX: resolve OQ-1; decide OQ-3; update UX triage, component contracts, parity matrix, accessibility/governance rules, and automatic-mode review.
 - Architect: confirm no architecture changes beyond traceability note; verify AD-6 membership prerequisite and AD-16/AD-17 story mapping.
-- Product Owner / Developer agent: revise `epics.md` with story splits and prerequisites.
+- Product Owner / Developer agent: revise `../archive-v6/epics.md` with story splits and prerequisites.
 - Governance/Product: resolve OQ-8 before content-bearing audit work.
 - Developer agent: implement only stories whose prerequisites are closed; keep blocked stories out of active sprint execution.
 
 Success criteria:
 
-- `epics.md` contains the new prerequisite/decision/split stories.
+- `../archive-v6/epics.md` contains the new prerequisite/decision/split stories.
 - UX source no longer treats architecture-resolved OQ-2/OQ-7 as open.
 - Story 2.6b is not implementable until OQ-1 is closed.
 - Posting stories cannot start until Conversations membership seam is verified/exposed.

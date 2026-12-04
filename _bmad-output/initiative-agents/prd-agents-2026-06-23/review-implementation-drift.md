@@ -1,6 +1,6 @@
 # Implementation Drift Review — Hexalith Agents PRD (third 2026-09-09 update)
 
-- **PRD:** `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md` (frontmatter `status: final`, `updated: 2026-09-09`, 1016 lines, third 2026-09-09 update — OQ-31 added; OQ-3, OQ-5, OQ-6, OQ-9, OQ-16, OQ-17, OQ-22, OQ-24 through OQ-27, OQ-29, OQ-30 amended in place).
+- **PRD:** 0 (frontmatter `status: final`, `updated: 2026-09-09`, 1016 lines, third 2026-09-09 update — OQ-31 added; OQ-3, OQ-5, OQ-6, OQ-9, OQ-16, OQ-17, OQ-22, OQ-24 through OQ-27, OQ-29, OQ-30 amended in place).
 - **Reviewed:** 2026-09-09.
 - **HEAD:** `c4121b0` ("Add validation report for Hexalith Agents following FR-33 Update"). Last commit touching `src/`, `test/`, or `tests/` is still `a191d24` (2026-09-08); `git status --porcelain -- src test tests` is clean. Every code citation is against the same tree the two earlier drift reviews saw; only the PRD moved.
 - **Prior review:** `review-implementation-drift-2026-09-09-validate-3.md` (22 findings DC-1..DC-6, DH-1..DH-9, DM-1..DM-8, DL-1..DL-3, all code-side, all already listed for correct-course).

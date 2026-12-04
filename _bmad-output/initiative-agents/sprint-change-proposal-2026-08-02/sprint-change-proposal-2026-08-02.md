@@ -13,13 +13,14 @@ approved_by: Administrator
 approved_on: 2026-08-02
 trigger_report: implementation-readiness-report-2026-08-01.md
 preserves:
-  - implementation-readiness-report-2026-08-01.md
-  - implementation-readiness-report-2026-08-01.pre-rerun-2.md
-  - sprint-change-proposal-2026-08-01-readiness-rerun.md
+  - ../implementation-readiness-report-2026-08-01/implementation-readiness-report-2026-08-01.md
+  - ../implementation-readiness-report-2026-08-01.pre-rerun-2/implementation-readiness-report-2026-08-01.pre-rerun-2.md
+  - ../sprint-change-proposal-2026-08-01-readiness-rerun/sprint-change-proposal-2026-08-01-readiness-rerun.md
   - completed Epics 1-4
 supersedes_if_approved:
   - the unstarted Epic 5 forward backlog in epics.md
   - Epic 5 backlog entries in sprint-status.yaml
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Complete Readiness Reconciliation
@@ -44,14 +45,14 @@ remain:
 
 ### Trigger And Evidence
 
-- Formal trigger: `implementation-readiness-report-2026-08-01.md`, status
+- Formal trigger: `../implementation-readiness-report-2026-08-01/implementation-readiness-report-2026-08-01.md`, status
   `NOT_READY`, with 17 issue entries and four critical blockers.
 - Historical comparison:
-  `implementation-readiness-report-2026-08-01.pre-rerun-2.md` recorded 29
+  `../implementation-readiness-report-2026-08-01.pre-rerun-2/implementation-readiness-report-2026-08-01.pre-rerun-2.md` recorded 29
   findings before the partial reconciliation.
 - Requirements evidence: 28/28 FRs have paths; the PRD now contains NFR-11
   through NFR-14 and the nine-field dependency commitment rule.
-- Backlog evidence: `epics.md` still declares the current technical Epic 5 as
+- Backlog evidence: `../archive-v6/epics.md` still declares the current technical Epic 5 as
   the sole forward plan and traces only NFR1-NFR10.
 - Register evidence: no authoritative external-dependency or launch-readiness
   register was discovered.
@@ -60,7 +61,7 @@ remain:
 - Story evidence: Story 5.18 owns whole-system Level 4/5 conformance, security
   and concurrency paths, metrics, accessibility, and a new readiness report.
 - Handoff evidence: the approved
-  `sprint-change-proposal-2026-08-01-readiness-rerun.md` already selected a
+  `../sprint-change-proposal-2026-08-01-readiness-rerun/sprint-change-proposal-2026-08-01-readiness-rerun.md` already selected a
   vertical replan, but its canonical epic/register/architecture/UX/tracker
   changes remain incomplete.
 
@@ -157,7 +158,7 @@ dependencies**:
 
 ### 4.1 Replace The Active Forward Epic Structure
 
-**Artifact:** `epics.md`
+**Artifact:** `../archive-v6/epics.md`
 
 **OLD:**
 
@@ -252,7 +253,7 @@ capacity, UI evidence, and final qualification have bounded owners.
 
 ### 4.2 Create The External Dependency Register
 
-**New artifact:** `external-dependency-register.md`
+**New artifact:** `../external-dependency-register.md`
 
 **OLD:** dependencies appear only in prose and story declarations.
 
@@ -280,7 +281,7 @@ blocks every consumer from `ready-for-dev`.
 
 ### 4.3 Create The Launch Readiness Register
 
-**New artifact:** `launch-readiness-register.md`
+**New artifact:** `../launch-readiness-register.md`
 
 **OLD:** no authoritative record owns gate state, freshness, numeric limits,
 measurement contracts, evidence, or invalidation.
@@ -318,7 +319,7 @@ than narrative or host-only configuration.
 
 ### 4.4 Add NFR-11 Through NFR-14 Traceability
 
-**Artifact:** `epics.md`
+**Artifact:** `../archive-v6/epics.md`
 
 **OLD:** Requirements Inventory, Epic 5, and Story 5.18 stop at NFR1-NFR10.
 
@@ -408,7 +409,7 @@ condition that the public contracts do not prove.
 
 ### 4.7 Preserve And Map Superseded History
 
-**New artifact:** `epic-5-superseded-2026-08-01.md`
+**New artifact:** `../epic-5-superseded-2026-08-01.md`
 
 Preserve the old Epic 5 verbatim with:
 
@@ -438,7 +439,7 @@ executable plan.
 
 ### 4.8 Synchronize Sprint Status After Approval
 
-**Artifact:** `_bmad-output/implementation-artifacts/sprint-status.yaml`
+**Artifact:** `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml`
 
 **OLD:** the old Epic 5 and all 18 stories are backlog.
 

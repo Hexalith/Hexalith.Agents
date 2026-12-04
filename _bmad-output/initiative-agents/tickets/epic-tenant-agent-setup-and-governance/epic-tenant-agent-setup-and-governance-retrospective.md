@@ -1,3 +1,7 @@
+---
+epic: "epic-tenant-agent-setup-and-governance"
+---
+
 # Retrospective - Epic 1: Tenant Agent Setup And Governance
 
 - **Date:** 2026-06-26

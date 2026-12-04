@@ -1,5 +1,9 @@
 ---
 baseline_commit: c9da6e70da3ad19043f14c2f48a258dd08318b1c
+ticket: 5
+status: "done"
+type: "feature"
+baseline_revision: "c9da6e70da3ad19043f14c2f48a258dd08318b1c"
 ---
 
 # Story 4.5: Verify End-To-End Governance And Contract Conformance
@@ -167,8 +171,8 @@ Not hidden assumptions. Each with owner + what it blocks + current fail-closed p
 
 ### Project Structure Notes
 
-- **Module root:** `Hexalith.Agents/`; solution `Hexalith.Agents.slnx`. Stack: `net10.0`, C# `14`, nullable, implicit usings, `TreatWarningsAsErrors=true`, Central Package Management (`Directory.Packages.props` — **no new packages needed**; this is a test-and-docs story). [Source: Directory.Build.props; ARCHITECTURE-SPINE.md#Stack]
-- **Test projects (5):** `tests/Hexalith.Agents.{Contracts,Server,Client,UI}.Tests` + `tests/Hexalith.Agents.Tests` (domain). xUnit v3 `3.2.2`, Shouldly `4.3.0`, NSubstitute `5.3.0`; UI adds bUnit `2.8.4-preview` + AngleSharp. `tests/Directory.Build.props` provides global `using Xunit;` and `NoWarn IDE1006;CA2007;xUnit1051`. There is **no** `Hexalith.Agents.IntegrationTests` project yet (the spine seed names it, but live Dapr/AppHost integration is deferred — do **not** create a Dapr-runtime integration project in this story; in-process xUnit conformance is the V1 verification mode).
+- **Module root:** 18; solution `Hexalith.Agents.slnx`. Stack: `net10.0`, C# `14`, nullable, implicit usings, `TreatWarningsAsErrors=true`, Central Package Management (`Directory.Packages.props` — **no new packages needed**; this is a test-and-docs story). [Source: Directory.Build.props; ARCHITECTURE-SPINE.md#Stack]
+- **Test projects (5):** 19 + 20 (domain). xUnit v3 `3.2.2`, Shouldly `4.3.0`, NSubstitute `5.3.0`; UI adds bUnit `2.8.4-preview` + AngleSharp. 21 provides global `using Xunit;` and `NoWarn IDE1006;CA2007;xUnit1051`. There is **no** `Hexalith.Agents.IntegrationTests` project yet (the spine seed names it, but live Dapr/AppHost integration is deferred — do **not** create a Dapr-runtime integration project in this story; in-process xUnit conformance is the V1 verification mode).
 - **Assembly markers** for reflection scans: domain `typeof(AgentsAssemblyMarker).Assembly` (`Hexalith.Agents`), contracts `typeof(AgentsContractsAssemblyMarker).Assembly`, server `typeof(ServerAssemblyMarker).Assembly`, UI `typeof(AgentsUIAssemblyMarker).Assembly`. `Hexalith.Agents.Server.Tests` has `InternalsVisibleTo` into Server (reuse internal pure types where needed); `Hexalith.Agents.Tests` sees the domain internals.
 - **New files land under** `tests/Hexalith.Agents.Tests/Conformance/` (taxonomy + `GovernanceConformanceTests`), `tests/Hexalith.Agents.Server.Tests/` (`RuntimeOwnershipConformanceTests`, `TraceabilityManifestTests` + `Conformance/traceability-manifest.json`), `tests/Hexalith.Agents.UI.Tests/` (`UiFloorCoverageTests` + constrained-viewport test), and the report at `_bmad-output/implementation-artifacts/4-5-governance-conformance-report.md`.
 
@@ -212,7 +216,7 @@ This is the Epic-4 verification/evidence story — it consolidates existing AD-1
 - **Task 2 — `GovernanceConformanceTests` (domain).** Eight AD-17 gates driven through the real reflection-dispatch pipeline (reusing `AgentInteractionTestData`/`AgentTestData`/`ProviderCatalogTestData`): transition purity (replay-suite presence + determinism), authorization fail-closed (present-vs-absent indistinguishable per inspection), proposal version immutability (generate→edit→regenerate→approve append-only), replay/idempotency (re-asserted no-op + deterministic posting ids), tenant isolation, context-too-large blocking, content-safety enforcement, and **automatic-mode** audit completeness (the missing counterpart to the confirmation-mode `AgentInteractionAuditTraceabilityE2ETests`).
 - **Task 3 — `RuntimeOwnershipConformanceTests` (server).** Closed the AD-18/AD-19 purity gap: public-member scan + compiled-assembly-reference scan over the domain + contracts assemblies; extended the package-boundary guard to domain/Contracts/Client/UI and asserted `Directory.Packages.props` pins zero provider/runtime SDKs; asserted exactly one durable owner (empty `Workflows`/`Projections`, no `[Workflow]`/SDK base type, no `IHostedService`/`BackgroundService`); deferred generation/dispatch ports fail closed; deterministic retry-id contract pinned; and an explicit deferred-with-seam test for AD-19 ("live owner / MCP / A2A / tool schemas deferred per ARCHITECTURE-SPINE.md#Deferred").
 - **Task 4 — `UiFloorCoverageTests` (UI) + UX-DR40 guard.** Page-coverage meta-test enumerates every routable `@page` and asserts each is reachable through a policy-gated nav entry and composes both `FcPageLayout` and `AgentSurfaceState` (closing the real gap — a future page cannot silently skip the floor); confirmed the 8 `AgentSurfaceKind` states, the five canonical state families' complete localized mapping (UX-DR25–29), and the reused floor suites' presence. **Added a minimal fail-closed constrained-viewport guard** (`Constrained` parameter) to `ProposalApprover` (the high-impact approve/post action) with a focusable, `aria-describedby` reason + new en/fr resource key `Agents.ProposalApprover.ConstrainedUnavailable` (registered in `LocalizationResourceTests` parity coverage) — UX-DR40 previously had no proposal-surface guard.
-- **Task 5 — Governance & release-readiness report (AC4) + machine-checkable manifest.** Authored `4-5-governance-conformance-report.md` (FR/NFR/AD/UX-DR traceability tables, explicit launch blockers, deferred-with-seam table) and the backing `traceability-manifest.json` (98 ids) enforced by `TraceabilityManifestTests`: completeness (every id once), honesty (every verification path resolves to a real file), and unresolved-governance ids (FR-9, FR-24, FR-26, FR-28, NFR-9, NFR-10, AD-6, AD-7, AD-18, AD-19) flagged `blocker:true` and named in the report.
+- **Task 5 — Governance & release-readiness report (AC4) + machine-checkable manifest.** Authored `../../../../implementation-artifacts/4-5-governance-conformance-report.md` (FR/NFR/AD/UX-DR traceability tables, explicit launch blockers, deferred-with-seam table) and the backing `traceability-manifest.json` (98 ids) enforced by `TraceabilityManifestTests`: completeness (every id once), honesty (every verification path resolves to a real file), and unresolved-governance ids (FR-9, FR-24, FR-26, FR-28, NFR-9, NFR-10, AD-6, AD-7, AD-18, AD-19) flagged `blocker:true` and named in the report.
 - **Task 6 — Build & verification.** `dotnet build Hexalith.Agents.slnx -c Release -m:1` → **0 warnings / 0 errors**. All test projects green (Release, `--no-build`): domain **724**, Server **367**, UI **968**, Contracts **327**, Client **6** = **2,392** tests, 0 failures.
 
 ### File List
@@ -243,7 +247,7 @@ This is the Epic-4 verification/evidence story — it consolidates existing AD-1
 | Date | Change |
 | --- | --- |
 | 2026-06-25 | Story 4.5 implemented: consolidated AD-17 governance-gate suite, cross-assembly SDK-purity + single-durable-owner conformance, UI floor page-coverage meta-test + UX-DR40 constrained-viewport guard, and the machine-checked governance & release-readiness report. Build 0/0; 2,390 tests pass. Status → review. |
-| 2026-06-25 | QA `bmad-qa-generate-e2e-tests` pass: closed the AC1 "provider-secret non-disclosure" gate over the EventStore **domain** surface (the member-name secret scan previously ran on the Contracts assembly only) — added `RuntimeOwnershipConformanceTests.Domain_and_contracts_public_surface_exposes_no_secret_bearing_member_name` (NFR-6/AD-9/AD-14, `Gate=SecretNonDisclosure`) + the `SecretNonDisclosure` trait constant (canonical + Server mirror), making the report's NFR-6 verification path true. Build 0/0; Server.Tests 366→**367**, total **2,391** pass. Summary: `tests/4-5-qa-e2e-test-summary.md`. |
+| 2026-06-25 | QA `bmad-qa-generate-e2e-tests` pass: closed the AC1 "provider-secret non-disclosure" gate over the EventStore **domain** surface (the member-name secret scan previously ran on the Contracts assembly only) — added `RuntimeOwnershipConformanceTests.Domain_and_contracts_public_surface_exposes_no_secret_bearing_member_name` (NFR-6/AD-9/AD-14, `Gate=SecretNonDisclosure`) + the `SecretNonDisclosure` trait constant (canonical + Server mirror), making the report's NFR-6 verification path true. Build 0/0; Server.Tests 366→**367**, total **2,391** pass. Summary: `../../../../implementation-artifacts/tests/4-5-qa-e2e-test-summary.md`. |
 | 2026-06-25 | Adversarial review (`bmad-story-automator-review`) pass: fixed one MEDIUM — the AC3 page-coverage meta-test enforced only nav-reachability, leaving UX-DR15 (FcPageLayout composition) named in the report/manifest but **unasserted** and Task 4 (a)/(b) per-page floor unenforced. Added `UiFloorCoverageTests.Every_routable_agents_page_composes_the_shell_layout_and_surface_state_floor` (static per-page source scan of `FcPageLayout` + `AgentSurfaceState`, tagged `UX-DR15`/`UX-DR30`) so a future page cannot silently skip the layout/state floor; corrected the misleading `AgentsUiCompositionTests` floor-suite comment (it covers the gateway-DI seam, not FcPageLayout). Build 0/0; UI.Tests 967→**968**, total **2,392** pass. No CRITICAL/HIGH findings; status → done. |
 
 ## Senior Developer Review (AI)
@@ -268,3 +272,31 @@ This is the Epic-4 verification/evidence story — it consolidates existing AD-1
 - AC4: machine-checkable manifest enforces id-completeness (FR-1..28/NFR-1..10/AD-1..19/UX-DR1..41 each exactly once), file-existence honesty, and blocker-set equality; report §5 enumerates every unresolved governance decision with owner + what-it-blocks + fail-closed posture.
 
 _Reviewer: Jérôme Piquot on 2026-06-25_
+
+## v6 epic acceptance and dependencies
+
+As a Master Test Architect,
+I want end-to-end governance and contract evidence for `hexa`,
+So that launch-critical behavior is proven across UI, API, domain, runtime, and integration boundaries.
+
+**Acceptance Criteria:**
+
+**Given** all Agent setup, invocation, proposal, audit, and readiness workflows are implemented
+**When** the conformance test suite runs
+**Then** it verifies aggregate transition purity, authorization fail-closed paths, proposal version immutability, replay/idempotency, tenant isolation, context-too-large blocking, provider-secret non-disclosure, Content Safety enforcement, and audit completeness for every posted response
+**And** failures identify the relevant FR, NFR, or UX-DR.
+
+**Given** runtime orchestration is used
+**When** Agent Framework workflow/session restore, Dapr Workflow ownership, MCP/A2A/tool schema contracts, generation retries, and posting retries are tested where applicable
+**Then** every agent task has exactly one durable owner
+**And** public contracts and EventStore aggregates remain free of framework/provider SDK types.
+
+**Given** FrontComposer UI surfaces are tested
+**When** layout, status semantics, keyboard flow, live regions, localization, policy-gated navigation, grid state handling, and accessible names are evaluated
+**Then** UI tests prove setup, invocation, proposal, status, and audit workflows meet the UX Design Requirements
+**And** high-impact actions fail closed when context is insufficient on constrained viewports.
+
+**Given** release evidence is collected
+**When** the final readiness report is produced
+**Then** it maps each FR, NFR, architecture requirement, and UX-DR to at least one story and verification path
+**And** unresolved governance decisions such as audit retention/legal hold/export/deletion remain explicit launch blockers rather than hidden assumptions.

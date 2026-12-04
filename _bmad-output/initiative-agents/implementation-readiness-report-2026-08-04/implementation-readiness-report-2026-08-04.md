@@ -11,19 +11,22 @@ assessor: Codex — BMAD Implementation Readiness workflow
 completedDate: 2026-08-04
 inputDocuments:
   prd:
-    - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md
-    - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/addendum.md
+    - _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md
+    - _bmad-output/initiative-agents/prd-agents-2026-06-23/addendum.md
   architecture:
-    - _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-    - _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+    - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+    - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
   epics:
-    - _bmad-output/planning-artifacts/epics.md
+    - _bmad-output/initiative-agents/archive-v6/epics.md
   ux:
-    - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
+    - _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md
+    - _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md
 excludedDocuments:
-  - _bmad-output/planning-artifacts/epic-5-superseded-2026-08-01.md
-  - _bmad-output/planning-artifacts/implementation-readiness-report-2026-08-04.previous.md
+  - _bmad-output/initiative-agents/epic-5-superseded-2026-08-01.md
+  - _bmad-output/initiative-agents/implementation-readiness-report-2026-08-04.previous/implementation-readiness-report-2026-08-04.previous.md
+type: "implementation-readiness"
+title: "Implementation Readiness Assessment Report"
+created: "2026-08-04"
 ---
 
 # Implementation Readiness Assessment Report
@@ -37,29 +40,29 @@ excludedDocuments:
 
 **PRD**
 
-- `prds/prd-agents-2026-06-23/prd.md` — 54,600 bytes; modified 2026-08-01 19:17
-- `prds/prd-agents-2026-06-23/addendum.md` — 1,950 bytes; modified 2026-08-01 19:13
+- 0 — 54,600 bytes; modified 2026-08-01 19:17
+- 1 — 1,950 bytes; modified 2026-08-01 19:13
 
 **Architecture**
 
-- `architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` — 58,356 bytes; modified 2026-08-02 11:34
-- `architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md` — 6,176 bytes; modified 2026-07-31 22:36
+- 2 — 58,356 bytes; modified 2026-08-02 11:34
+- 3 — 6,176 bytes; modified 2026-07-31 22:36
 
 **Epics and Stories**
 
-- `epics.md` — 208,716 bytes; modified 2026-08-02 19:10
+- 4 — 208,716 bytes; modified 2026-08-02 19:10
 
 **UX Design**
 
-- `ux-designs/ux-agents-2026-06-23/DESIGN.md` — 23,049 bytes; modified 2026-08-02 12:04
-- `ux-designs/ux-agents-2026-06-23/EXPERIENCE.md` — 39,907 bytes; modified 2026-08-02 12:06
+- 5 — 23,049 bytes; modified 2026-08-02 12:04
+- 6 — 39,907 bytes; modified 2026-08-02 12:06
 
 ### Discovery Resolution
 
 - No whole-document versus indexed-shard duplicate formats were found.
 - The standard filename scan did not expose the PRD, Architecture, or UX inputs because their authoritative files use nonstandard nested names without `index.md`; the confirmed prior input inventory was reused.
-- `epic-5-superseded-2026-08-01.md` is excluded because its filename identifies it as superseded.
-- The prior completed assessment was preserved as `implementation-readiness-report-2026-08-04.previous.md` and excluded from this assessment.
+- `../epic-5-superseded-2026-08-01.md` is excluded because its filename identifies it as superseded.
+- The prior completed assessment was preserved as `../implementation-readiness-report-2026-08-04.previous/implementation-readiness-report-2026-08-04.previous.md` and excluded from this assessment.
 
 ## PRD Analysis
 
@@ -471,8 +474,8 @@ Coverage is not equivalent to story readiness: the epic document explicitly reco
 
 **Found and final.** The assessment used both authoritative UX spines:
 
-- `DESIGN.md` — final; updated 2026-08-02; visual semantics, inherited FrontComposer/Fluent V5 system, components, layout, typography, state roles, and governance presentation.
-- `EXPERIENCE.md` — final; updated 2026-08-02; surfaces, journeys, state machines, accessibility, localization, responsive behavior, performance evidence, and interaction flows.
+- 11 — final; updated 2026-08-02; visual semantics, inherited FrontComposer/Fluent V5 system, components, layout, typography, state roles, and governance presentation.
+- 12 — final; updated 2026-08-02; surfaces, journeys, state machines, accessibility, localization, responsive behavior, performance evidence, and interaction flows.
 
 The spines explicitly state that they supersede mockups, wireframes, imports, and source-derived sketches on conflict.
 
@@ -515,7 +518,7 @@ No unresolved PRD↔UX or UX↔Architecture specification conflict was found in 
 
 ### Scope And Authority
 
-The review evaluated all eight epics and all stories in `epics.md`. Epics 1–4 are explicitly historical completed evidence and are not treated as executable forward work. Epics 5–8 and their 27 stories are the active backlog. `RQ-1` is correctly separated as a non-estimated post-implementation release gate.
+The review evaluated all eight epics and all stories in `../archive-v6/epics.md`. Epics 1–4 are explicitly historical completed evidence and are not treated as executable forward work. Epics 5–8 and their 27 stories are the active backlog. `RQ-1` is correctly separated as a non-estimated post-implementation release gate.
 
 ### Epic Structure Validation
 

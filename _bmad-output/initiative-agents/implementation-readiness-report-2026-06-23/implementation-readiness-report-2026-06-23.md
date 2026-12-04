@@ -10,26 +10,29 @@ stepsCompleted:
   - step-06-final-assessment
 filesIncluded:
   prd:
-    primary: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md
+    primary: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md
     related:
-      - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/addendum.md
-      - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/reconcile-brief.md
-      - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/validation-report.md
-      - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/review-rubric.md
+      - _bmad-output/initiative-agents/prd-agents-2026-06-23/addendum.md
+      - _bmad-output/initiative-agents/prd-agents-2026-06-23/reconcile-brief.md
+      - _bmad-output/initiative-agents/prd-agents-2026-06-23/validation-report.md
+      - _bmad-output/initiative-agents/prd-agents-2026-06-23/review-rubric.md
   architecture:
-    primary: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
+    primary: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
     duplicate_not_used: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23/ARCHITECTURE-SPINE.md
   epics:
-    primary: _bmad-output/planning-artifacts/epics.md
+    primary: _bmad-output/initiative-agents/archive-v6/epics.md
   ux:
     primary:
-      - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md
-      - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
+      - _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md
+      - _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md
     related:
-      - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/review-implementation-readiness.md
-      - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/review-governance.md
-      - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/review-accessibility.md
-      - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/validation-report.md
+      - _bmad-output/initiative-agents/ux-agents-2026-06-23/review-implementation-readiness.md
+      - _bmad-output/initiative-agents/ux-agents-2026-06-23/review-governance.md
+      - _bmad-output/initiative-agents/ux-agents-2026-06-23/review-accessibility.md
+      - _bmad-output/initiative-agents/ux-agents-2026-06-23/validation-report.md
+type: "implementation-readiness"
+title: "Implementation Readiness Assessment Report"
+created: "2026-06-23"
 ---
 
 # Implementation Readiness Assessment Report
@@ -45,7 +48,7 @@ filesIncluded:
 - None at planning-artifacts root.
 
 **Document Set:**
-- Folder: `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/`
+- Folder: `_bmad-output/initiative-agents/prd-agents-2026-06-23`
   - `prd.md` (45,495 bytes, modified 2026-06-23 19:05)
   - `addendum.md` (1,912 bytes, modified 2026-06-23 14:49)
   - `reconcile-brief.md` (1,710 bytes, modified 2026-06-23 15:21)
@@ -58,7 +61,7 @@ filesIncluded:
 - None at planning-artifacts root.
 
 **Document Sets:**
-- Selected: `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/`
+- Selected: `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2`
   - `ARCHITECTURE-SPINE.md` (26,735 bytes, modified 2026-06-23 20:12)
 - Duplicate not used: `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23/`
   - `ARCHITECTURE-SPINE.md` (4,357 bytes, modified 2026-06-23 16:15)
@@ -66,7 +69,7 @@ filesIncluded:
 ### Epics and Stories Files Found
 
 **Whole Documents:**
-- `_bmad-output/planning-artifacts/epics.md` (77,443 bytes, modified 2026-06-23 20:41)
+- `_bmad-output/initiative-agents/archive-v6/epics.md` (77,443 bytes, modified 2026-06-23 20:41)
 
 **Sharded Documents:**
 - None found.
@@ -77,7 +80,7 @@ filesIncluded:
 - None at planning-artifacts root.
 
 **Document Set:**
-- Folder: `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/`
+- Folder: `_bmad-output/initiative-agents/ux-agents-2026-06-23`
   - `DESIGN.md` (15,836 bytes, modified 2026-06-23 16:38)
   - `EXPERIENCE.md` (24,423 bytes, modified 2026-06-23 16:38)
   - `review-implementation-readiness.md` (6,356 bytes, modified 2026-06-23 16:52)
@@ -87,7 +90,7 @@ filesIncluded:
 
 ### Discovery Issues
 
-- Duplicate Architecture document sets were found. User selected `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` for assessment.
+- Duplicate Architecture document sets were found. User selected `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md` for assessment.
 - PRD, Architecture, and UX artifacts are folder-based document sets without `index.md`.
 
 ## Step 2: PRD Analysis
@@ -259,14 +262,14 @@ No extra FR IDs appear in the epics document outside the PRD's FR-1 through FR-2
 Found.
 
 Primary UX documents:
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md`
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md`
 
 Related UX review documents:
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/validation-report.md`
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/review-implementation-readiness.md`
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/review-governance.md`
-- `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/review-accessibility.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/validation-report.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/review-implementation-readiness.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/review-governance.md`
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/review-accessibility.md`
 
 The UX spine status is `draft`. Its validation report states the pair is broadly usable for architecture and story planning but still needs blocking amendments before architecture and story-dev rely on it without qualification.
 
@@ -432,7 +435,7 @@ The artifacts are close, but they are not ready for full Phase 4 implementation.
 1. Run a short product/UX/architecture decision pass on OQ-1, OQ-3, OQ-4, and OQ-8.
 2. Verify the Conversations `AddParticipant` membership seam and create a prerequisite story if it is missing.
 3. Patch the UX spine to remove stale blockers already resolved by Architecture and add the missing parity/component/accessibility contracts.
-4. Revise `epics.md` by splitting Story 1.8 and Story 4.5, gating expiry/audit stories, and adding the missing AppHost/CI/local topology story.
+4. Revise `../archive-v6/epics.md` by splitting Story 1.8 and Story 4.5, gating expiry/audit stories, and adding the missing AppHost/CI/local topology story.
 5. Re-run implementation readiness after those changes; expected outcome should be READY or narrowly READY WITH KNOWN EXCEPTIONS.
 
 ### Issue Count

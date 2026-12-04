@@ -1,11 +1,11 @@
 # Adversarial Review — Hexalith Agents PRD (2026-09-09, post third update)
 
-- **PRD:** `/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md` (status `final`, `updated: 2026-09-09`, 1016 lines) with `addendum.md`
+- **PRD:** `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md` (status `final`, `updated: 2026-09-09`, 1016 lines) with `addendum.md`
 - **Reviewed:** 2026-09-09
 - **Baseline:** `review-adversarial-general-2026-09-09-validate-3.md` (AC-1, AH-1..AH-9, AM-1..AM-15, AL-1..AL-13)
 - **Lens:** adversarial — hostile tenant user, lazy operator, malicious insider, literal implementer; fail-open defaults, non-self-healing state branches, gameable metrics, contradictory cross-references, untestable text
 - **Consulted only to test PRD claims about them:** `ARCHITECTURE-SPINE.md` (`updated: 2026-09-09`, index v3; AD-5, AD-7, ARCH-A table), `external-dependency-register.md` (`updated: 2026-09-09`; all nine entries `Uncommitted`; `EXT-CONV-UI-1` three artifact kinds)
-- Line numbers refer to `prd.md`.
+- Line numbers refer to `prd-agents-2026-06-23.md`.
 
 ## Verdict
 

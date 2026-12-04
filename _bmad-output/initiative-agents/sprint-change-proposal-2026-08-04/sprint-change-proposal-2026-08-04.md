@@ -18,13 +18,13 @@ routed_to:
   - Test Architect
 trigger_report: implementation-readiness-report-2026-08-04.md
 builds_on:
-  - sprint-change-proposal-2026-08-03.md
-  - sprint-change-proposal-2026-08-03-readiness-rerun-follow-up.md
+  - ../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md
+  - ../sprint-change-proposal-2026-08-03-readiness-rerun-follow-up/sprint-change-proposal-2026-08-03-readiness-rerun-follow-up.md
 proposed_artifact_changes:
-  - epics.md
-  - external-dependency-register.md
-  - launch-readiness-register.md
-  - ../implementation-artifacts/sprint-status.yaml
+  - ../archive-v6/epics.md
+  - ../external-dependency-register.md
+  - ../launch-readiness-register.md
+  - ../archive-v6/sprint-status.yaml
   - epics-completed-1-4.md
 preserves:
   - PRD V1 scope and 28/28 Functional Requirement coverage
@@ -32,6 +32,7 @@ preserves:
   - UX Design and Experience spines
   - completed Epics 1-4 as non-executable historical evidence
   - RQ-1 as an operational release gate outside the story backlog
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Phase 4 Implementation Readiness Recovery
@@ -57,7 +58,7 @@ Direct repository inspection confirms the implementation evidence: `src/Hexalith
 
 ### Problem Classification
 
-This is a failed planning-synchronization and implementation-readiness condition, not a new product requirement, strategic pivot, or MVP-scope failure. The approved target backlog exists in `sprint-change-proposal-2026-08-03.md`, but canonical `epics.md` still exposes 27 active Stories across Epics 5-8 and `sprint-status.yaml` still exposes an older superseded 18-story Epic 5. Three different execution views therefore coexist.
+This is a failed planning-synchronization and implementation-readiness condition, not a new product requirement, strategic pivot, or MVP-scope failure. The approved target backlog exists in `../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md`, but canonical `../archive-v6/epics.md` still exposes 27 active Stories across Epics 5-8 and `sprint-status.yaml` still exposes an older superseded 18-story Epic 5. Three different execution views therefore coexist.
 
 ## 2. Impact Analysis
 
@@ -82,7 +83,7 @@ This is a failed planning-synchronization and implementation-readiness condition
 
 | Artifact | Current conflict | Required change |
 | --- | --- | --- |
-| `epics.md` | 27-story graph remains canonical; historical and active criteria coexist; two stray `+` lines remain | Materialize the approved 44-story graph, archive historical bodies, remove parser noise, and normalize execution metadata |
+| `../archive-v6/epics.md` | 27-story graph remains canonical; historical and active criteria coexist; two stray `+` lines remain | Materialize the approved 44-story graph, archive historical bodies, remove parser noise, and normalize execution metadata |
 | `sprint-status.yaml` | Tracks the superseded 18-story Epic 5 | Replace those rows atomically with Epics 5-10 and the approved 44 story slugs |
 | External dependency register | All seven current records remain incomplete; approved target also requires the Conversation-owned UI seam | Preserve blockers honestly, reconcile consumers, and add `EXT-CONV-UI-1` as `Uncommitted` during target synchronization |
 | Launch-readiness register | Consumer/story references follow the current graph | Reconcile references to the approved graph without changing gate semantics or weakening evidence levels |
@@ -100,7 +101,7 @@ Planning synchronization is medium effort. Subsequent implementation and externa
 
 Use **direct adjustment by materializing the already approved plan, followed by dependency commitment and readiness rerun**.
 
-1. Establish one canonical executable backlog by applying the approved 44-story graph to `epics.md` and `sprint-status.yaml` atomically.
+1. Establish one canonical executable backlog by applying the approved 44-story graph to `../archive-v6/epics.md` and `sprint-status.yaml` atomically.
 2. Bootstrap the verification harness first so every later story has an executable, honest verification lane.
 3. Obtain external-owner commitments without filling `TBD` values or promoting statuses on their behalf.
 4. Implement only prior-ordered stories whose required external records meet their declared `Committed` or `Available` threshold.
@@ -119,7 +120,7 @@ Use **direct adjustment by materializing the already approved plan, followed by 
 
 ### 4.1 Canonical Epic And Story Authority
 
-**Artifact:** `epics.md`  
+**Artifact:** `../archive-v6/epics.md`  
 **Section:** Replacement Authority, Epic List, active Epics 5-8
 
 **OLD:**
@@ -128,7 +129,7 @@ Use **direct adjustment by materializing the already approved plan, followed by 
 
 **NEW:**
 
-> Active forward work consists only of the approved remediation graph in `sprint-change-proposal-2026-08-03.md`: Epics 5-10 and exactly 44 stories. The graph is the sole executable backlog after atomic tracker/register synchronization. `RQ-1` remains a non-estimated operational release gate outside the story backlog.
+> Active forward work consists only of the approved remediation graph in `../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md`: Epics 5-10 and exactly 44 stories. The graph is the sole executable backlog after atomic tracker/register synchronization. `RQ-1` remains a non-estimated operational release gate outside the story backlog.
 
 Materialize the story IDs, titles, outcomes, and dependencies exactly from §4.5 of the approved 2026-08-03 proposal. Do not synthesize a competing graph during editing.
 
@@ -136,7 +137,7 @@ Materialize the story IDs, titles, outcomes, and dependencies exactly from §4.5
 
 ### 4.2 Story 5.6 Decomposition
 
-**Artifact:** `epics.md`  
+**Artifact:** `../archive-v6/epics.md`  
 **Story:** Current 5.6, platform-hosted production-like composition
 
 **OLD:**
@@ -155,7 +156,7 @@ Each story carries its own acceptance criteria, evidence manifest, negative isol
 
 ### 4.3 Story 6.4 Forward Dependency And Stories 6.4/6.5 Decomposition
 
-**Artifact:** `epics.md`  
+**Artifact:** `../archive-v6/epics.md`  
 **Stories:** Current 6.4 and 6.5; Epic 6 dependency topology
 
 **OLD:**
@@ -183,7 +184,7 @@ Provider invocation acceptance must state that Stories 6.5-6.7 are completed and
 
 ### 4.4 Story 8.3 Decomposition
 
-**Artifact:** `epics.md`  
+**Artifact:** `../archive-v6/epics.md`  
 **Story:** Current 8.3, protected-content deletion
 
 **OLD:**
@@ -201,7 +202,7 @@ Provider invocation acceptance must state that Stories 6.5-6.7 are completed and
 
 ### 4.5 Story 8.6 Decomposition And Epic Separation
 
-**Artifact:** `epics.md`  
+**Artifact:** `../archive-v6/epics.md`  
 **Story:** Current 8.6, combined NFR-13/NFR-14 qualification
 
 **OLD:**
@@ -222,7 +223,7 @@ Move measurement contracts/runtime-product calculators to Stories 9.1-9.3 and la
 
 ### 4.6 External Dependency Commitments
 
-**Artifact:** `external-dependency-register.md`  
+**Artifact:** `../external-dependency-register.md`  
 **Section:** Critical Dependency Records and Current Blocking Summary
 
 **OLD:**
@@ -239,7 +240,7 @@ Reconcile current consumers to the approved 44-story graph. During the same sync
 
 ### 4.7 AD-16 Platform-Boundary Non-Conformity
 
-**Artifacts:** `epics.md`; subsequent implementation under the committed host target
+**Artifacts:** `../archive-v6/epics.md`; subsequent implementation under the committed host target
 
 **OLD:**
 
@@ -257,7 +258,7 @@ Assign the correction to target Stories 5.2 and 5.9-5.11:
 
 ### 4.8 AD-10 Capability-Version Non-Conformity
 
-**Artifacts:** `epics.md`; implementation contracts owned by target Stories 5.7, 6.2, 6.8, and 7.3
+**Artifacts:** `../archive-v6/epics.md`; implementation contracts owned by target Stories 5.7, 6.2, 6.8, and 7.3
 
 **OLD:**
 
@@ -276,7 +277,7 @@ Assign the correction to target Stories 5.2 and 5.9-5.11:
 
 ### 4.9 Historical Authority And Verification Hygiene
 
-**Artifacts:** `epics.md`, new `epics-completed-1-4.md`, target Story 5.1
+**Artifacts:** `../archive-v6/epics.md`, new `epics-completed-1-4.md`, target Story 5.1
 
 **OLD:**
 
@@ -286,7 +287,7 @@ Assign the correction to target Stories 5.2 and 5.9-5.11:
 
 **NEW:**
 
-- Move completed Epic 1-4 bodies verbatim to `epics-completed-1-4.md` with `status: completed-historical` and `executable: false`; leave a concise history/link section in canonical `epics.md`.
+- Move completed Epic 1-4 bodies verbatim to `epics-completed-1-4.md` with `status: completed-historical` and `executable: false`; leave a concise history/link section in canonical `../archive-v6/epics.md`.
 - Remove both standalone `+` lines.
 - Make target Story 5.1 create `eng/verify-story.ps1 -Story <id>` plus a versioned 44-story catalog that fails on unknown stories, missing lanes, missing artifact targets, or missing negative-evidence targets.
 - Separate `ReadinessStatus`, `VerificationStatus`, `BlockedBy`, `VerifiedAt`, `VerificationCommand`, and `EvidenceRefs`; never treat `Blocked` as a test result or `NotRun` as readiness proof.
@@ -295,17 +296,17 @@ Assign the correction to target Stories 5.2 and 5.9-5.11:
 
 ### 4.10 Sprint Tracker And Launch Register Synchronization
 
-**Artifacts:** `../implementation-artifacts/sprint-status.yaml`, `launch-readiness-register.md`
+**Artifacts:** `../archive-v6/sprint-status.yaml`, `../launch-readiness-register.md`
 
 **OLD:**
 
-> `sprint-status.yaml` lists a superseded 18-story Epic 5 while `epics.md` lists 27 active stories across Epics 5-8.
+> `sprint-status.yaml` lists a superseded 18-story Epic 5 while `../archive-v6/epics.md` lists 27 active stories across Epics 5-8.
 
 **NEW:**
 
 - Preserve completed Epics 1-4 and their retrospective/evidence entries.
 - Remove only the superseded 18-story Epic 5 executable rows.
-- Add Epics 5-10 and all 44 exact slugs from §4.8 of `sprint-change-proposal-2026-08-03.md`, initially `backlog` unless a verified state legitimately maps forward.
+- Add Epics 5-10 and all 44 exact slugs from §4.8 of `../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md`, initially `backlog` unless a verified state legitimately maps forward.
 - Do not add `RQ-1` as a story.
 - Reconcile launch-readiness consumer/story references and dependency evidence references to the same graph without changing the 18 minimum GateIds, state semantics, freshness rules, or required Levels 4/5 evidence.
 
@@ -329,7 +330,7 @@ Assign the correction to target Stories 5.2 and 5.9-5.11:
 
 - **Product Manager:** confirm that the 44-story materialization preserves 28/28 FR coverage and introduces no MVP change.
 - **Solution Architect:** validate prior-only dependencies, AD-16/AD-10 story ownership, and the reconciled external consumer matrix.
-- **Product Owner / Scrum Master:** materialize `epics.md`, archive historical bodies, and update `sprint-status.yaml` atomically.
+- **Product Owner / Scrum Master:** materialize `../archive-v6/epics.md`, archive historical bodies, and update `sprint-status.yaml` atomically.
 - **Test Architect:** define and validate the common verifier catalog, negative-evidence targets, and story-sized evidence boundaries.
 - **External dependency owners:** supply and accept exact targets, dates, compatibility commands, and evidence; no other role may fabricate these fields.
 - **Developer agent:** begin only after canonical synchronization and only on a story whose declared dependencies satisfy the resulting Definition of Ready.
@@ -345,7 +346,7 @@ Assign the correction to target Stories 5.2 and 5.9-5.11:
 
 ### Success Criteria
 
-1. `epics.md`, `sprint-status.yaml`, both registers, and story verification catalog expose one 44-story execution graph.
+1. `../archive-v6/epics.md`, `sprint-status.yaml`, both registers, and story verification catalog expose one 44-story execution graph.
 2. Story 6.4 performs no Provider transport and has no forward dependency; live invocation begins only after real admission/fencing.
 3. Current Stories 5.6, 6.4, 6.5, 8.3, and 8.6 are replaced by independently verifiable slices.
 4. Historical contradictory criteria are mechanically non-executable and both stray `+` lines are gone.
@@ -410,4 +411,4 @@ Assign the correction to target Stories 5.2 and 5.9-5.11:
 
 The handoff package contains the approved 44-story materialization directive, exact decompositions for current Stories 5.6, 6.4, 6.5, 8.3, and 8.6, the Story 6.4 forward-dependency correction, external-owner commitment gate, AD-16 and AD-10 implementation ownership, historical-authority and verification-harness controls, tracker/register synchronization rules, role ownership, and success criteria.
 
-The first handoff checkpoint is joint Product Manager/Solution Architect validation of the canonical edit set. Product Owner / Scrum Master then materializes `epics.md`, the historical archive, dependency/launch consumer mappings, and `sprint-status.yaml` atomically. Developer work begins only after that synchronization and only when the selected story meets its exact Definition of Ready and verification lane.
+The first handoff checkpoint is joint Product Manager/Solution Architect validation of the canonical edit set. Product Owner / Scrum Master then materializes `../archive-v6/epics.md`, the historical archive, dependency/launch consumer mappings, and `sprint-status.yaml` atomically. Developer work begins only after that synchronization and only when the selected story meets its exact Definition of Ready and verification lane.

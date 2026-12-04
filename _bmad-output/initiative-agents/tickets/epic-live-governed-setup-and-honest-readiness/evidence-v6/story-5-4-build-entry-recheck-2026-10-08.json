@@ -4,15 +4,15 @@
   "frozen_sha256": "4274a26ce87edaad0fc45b03637b08ac281f90ba6e4534174943688911f98b39",
   "tasks_acceptance_sha256": "7dec60af75ad5153e4d8c07098badce992d68e3259ec99578592cb71865ea657",
   "gate_files": {
-    "_bmad-output/planning-artifacts/external-dependency-register.md": "7b5c24fc10db943be744ba579f96a44d9488f8f2ebc8cd8929ead73a2b6424e1",
-    "_bmad-output/implementation-artifacts/sprint-status.yaml": "b72bc45b7a645d56a5981dbd1463f50a410ec39605c17be05222f6e6e2229691",
-    "_bmad-output/implementation-artifacts/story-5-4-owner-commitments-2026-10-07.md": "27f66a256a3c529fbfc81f1c871c293d68c64781eef5505197eec45f29280c48",
-    "_bmad-output/implementation-artifacts/spec-5-4-owner-prerequisites.md": "b5a9e56d6c97c09c70ff4e4f81e8db13dee2b57b0b92b078df77e450d8b71415"
+    "_bmad-output/initiative-agents/external-dependency-register.md": "7b5c24fc10db943be744ba579f96a44d9488f8f2ebc8cd8929ead73a2b6424e1",
+    "_bmad-output/initiative-agents/archive-v6/sprint-status.yaml": "b72bc45b7a645d56a5981dbd1463f50a410ec39605c17be05222f6e6e2229691",
+    "_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-owner-commitments-2026-10-07.md": "27f66a256a3c529fbfc81f1c871c293d68c64781eef5505197eec45f29280c48",
+    "_bmad-output/initiative-agents/archive-v6/spec-5-4-owner-prerequisites.md": "b5a9e56d6c97c09c70ff4e4f81e8db13dee2b57b0b92b078df77e450d8b71415"
   },
   "repositories": {
     "/home/administrator/projects/hexalith/agents": {
       "head": "f0d6e0ff5a20f674c3ad78d4a5a6dac7885db18a",
-      "status": "## main...origin/main\n M _bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md\n?? _bmad-output/implementation-artifacts/story-5-4-build-entry-recheck-2026-10-08.md",
+      "status": "## main...origin/main\n M _bmad-output/implementation-artifacts/spec-5-4-prove-trusted-principal-tenant-party-and-approver-readiness.md\n?? _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-build-entry-recheck-2026-10-08.md",
       "git_stderr": ""
     },
     "/home/administrator/projects/hexalith/agents/references/Hexalith.Parties": {
@@ -141,10 +141,10 @@
     "frozen_sha256": "4274a26ce87edaad0fc45b03637b08ac281f90ba6e4534174943688911f98b39",
     "tasks_acceptance_sha256": "7dec60af75ad5153e4d8c07098badce992d68e3259ec99578592cb71865ea657",
     "gate_files": {
-      "_bmad-output/planning-artifacts/external-dependency-register.md": "7b5c24fc10db943be744ba579f96a44d9488f8f2ebc8cd8929ead73a2b6424e1",
-      "_bmad-output/implementation-artifacts/sprint-status.yaml": "b72bc45b7a645d56a5981dbd1463f50a410ec39605c17be05222f6e6e2229691",
-      "_bmad-output/implementation-artifacts/story-5-4-owner-commitments-2026-10-07.md": "27f66a256a3c529fbfc81f1c871c293d68c64781eef5505197eec45f29280c48",
-      "_bmad-output/implementation-artifacts/spec-5-4-owner-prerequisites.md": "b5a9e56d6c97c09c70ff4e4f81e8db13dee2b57b0b92b078df77e450d8b71415"
+      "_bmad-output/initiative-agents/external-dependency-register.md": "7b5c24fc10db943be744ba579f96a44d9488f8f2ebc8cd8929ead73a2b6424e1",
+      "_bmad-output/initiative-agents/archive-v6/sprint-status.yaml": "b72bc45b7a645d56a5981dbd1463f50a410ec39605c17be05222f6e6e2229691",
+      "_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/evidence-v6/story-5-4-owner-commitments-2026-10-07.md": "27f66a256a3c529fbfc81f1c871c293d68c64781eef5505197eec45f29280c48",
+      "_bmad-output/initiative-agents/archive-v6/spec-5-4-owner-prerequisites.md": "b5a9e56d6c97c09c70ff4e4f81e8db13dee2b57b0b92b078df77e450d8b71415"
     },
     "repositories": {
       "/home/administrator/projects/hexalith/agents": {

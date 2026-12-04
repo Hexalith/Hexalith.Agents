@@ -47,7 +47,7 @@ The supplied frozen values matched at review start and again after the report wr
 Command:
 
 ```text
-python3 .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2
+python3 .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2
 ```
 
 Result: **PASS** — `ok: true`, `total_findings: 0`, with no severity entries.

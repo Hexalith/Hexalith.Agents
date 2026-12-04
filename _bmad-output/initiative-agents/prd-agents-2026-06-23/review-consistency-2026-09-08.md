@@ -1,6 +1,6 @@
 # PRD Internal-Consistency Review — 2026-09-08
 
-**Scope:** `prd.md` only. Adversarial check for internal contradiction and self-inconsistency introduced by the single-pass 2026-09-08 revision. Not a product-quality review.
+**Scope:** `prd-agents-2026-06-23.md` only. Adversarial check for internal contradiction and self-inconsistency introduced by the single-pass 2026-09-08 revision. Not a product-quality review.
 
 **Verdict: CONDITIONAL — the revision is structurally clean (no dangling ids, no duplicates, no heading damage, correct frontmatter) but left 3 substantive contradictions and 6 lesser inconsistencies.**
 

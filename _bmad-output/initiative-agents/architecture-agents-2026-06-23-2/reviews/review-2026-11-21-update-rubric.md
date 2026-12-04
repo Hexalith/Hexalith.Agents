@@ -20,4 +20,4 @@
 
 The 31 AD identifiers and titles match the parent revision, in order. Each contains Binds, Prevents and Rule. The BMAD linter returned zero findings. Mermaid parsed both flowcharts, the execution sequence and the class diagram. The release and host boundaries distinguish the local checkout, package selections, registered owner targets and qualification evidence. Four dependencies are Committed and zero are Available. RQ-1 remains **NOT READY**. These results concern specification and cross-document consistency. Runtime acceptance and owner qualification require the recorded tests and receipts.
 
-[Architecture spine](../ARCHITECTURE-SPINE.md) · [Validation findings](../VALIDATION-REPORT-2026-11-21.md) · [PRD](../../../prds/prd-agents-2026-06-23/prd.md) · [Readiness register](../../../launch-readiness-register.md) · [Epic and story handoff](../../../epics.md)
+[Architecture spine](../architecture-agents-2026-06-23-2.md) · [Validation findings](../VALIDATION-REPORT-2026-11-21.md) · [PRD](../../prd-agents-2026-06-23/prd-agents-2026-06-23.md) · [Readiness register](../../launch-readiness-register.md) · [Epic and story handoff](../../archive-v6/epics.md)

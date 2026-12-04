@@ -1,3 +1,7 @@
+---
+epic: "epic-safe-conversation-invocation-and-automatic-replies"
+---
+
 # Retrospective — Epic 2: Safe Conversation Invocation And Automatic Replies
 
 - **Date:** 2026-06-24
@@ -132,7 +136,7 @@ Epic 3 is unusually well-prepared: 2.4 was explicitly built so the confirmation 
 
 - **The deferred live-binding backlog is concentrating into Epic 4.** This is a *risk to surface early* (Action Item 2), not a reason to change Epic 3's scope.
 
-**Documentation discovery (verified against code):** The architecture spine's **AD-4** enumerated snapshot floor is out of date relative to the shipped `AgentInteractionSnapshot` contract, which adds `ContentSafetyPolicyVersion`. This is a genuine, code-acknowledged doc-vs-code discrepancy and the architecture decision effectively grew during implementation. It has been corrected as part of this retro (Action Item 4). The full documentation audit and its discard rationale are recorded separately in **`epic-2-doc-audit-2026-06-24.md`**.
+**Documentation discovery (verified against code):** The architecture spine's **AD-4** enumerated snapshot floor is out of date relative to the shipped `AgentInteractionSnapshot` contract, which adds `ContentSafetyPolicyVersion`. This is a genuine, code-acknowledged doc-vs-code discrepancy and the architecture decision effectively grew during implementation. It has been corrected as part of this retro (Action Item 4). The full documentation audit and its discard rationale are recorded separately in **`evidence-v6/epic-2-doc-audit-2026-06-24.md`**.
 
 ---
 

@@ -176,7 +176,7 @@ The root worktree and several submodule checkouts are dirty/parent-modified. Par
 
 ## Lint And Final Integrity Result
 
-`python3 .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2` returned `ok: true`, `total_findings: 0`. Final SHA-256 verification matched all eight frozen input hashes listed above; only this v12 report was created by this reviewer.
+`python3 .agents/skills/bmad-architecture/scripts/lint_spine.py --workspace _bmad-output/initiative-agents/architecture-agents-2026-06-23-2` returned `ok: true`, `total_findings: 0`. Final SHA-256 verification matched all eight frozen input hashes listed above; only this v12 report was created by this reviewer.
 
 ## Gate Conclusion
 

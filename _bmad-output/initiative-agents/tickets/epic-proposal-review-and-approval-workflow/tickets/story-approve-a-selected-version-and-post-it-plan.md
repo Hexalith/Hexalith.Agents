@@ -1,5 +1,9 @@
 ---
 baseline_commit: 1f9b149158ea789f540498df8e81ef2ca5fd7a9f
+ticket: 5
+status: "done"
+type: "feature"
+baseline_revision: "1f9b149158ea789f540498df8e81ef2ca5fd7a9f"
 ---
 
 # Story 3.5: Approve A Selected Version And Post It
@@ -140,12 +144,12 @@ so that only the reviewed response becomes a Conversation Message as `hexa`.
 
 ### References
 
-- `_bmad-output/planning-artifacts/epics.md#Story 3.5: Approve A Selected Version And Post It`
-- `_bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-17: Approve Proposed Reply`
-- `_bmad-output/implementation-artifacts/2-5-post-automatic-responses-through-conversations.md`
-- `_bmad-output/implementation-artifacts/3-1-create-proposed-agent-replies-in-confirmation-mode.md`
-- `_bmad-output/implementation-artifacts/3-3-edit-proposed-reply-versions.md`
-- `_bmad-output/implementation-artifacts/3-4-regenerate-proposed-reply-versions.md`
+- `_bmad-output/initiative-agents/archive-v6/epics.md#Story 3.5: Approve A Selected Version And Post It`
+- `_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-17: Approve Proposed Reply`
+- `_bmad-output/initiative-agents/tickets/epic-safe-conversation-invocation-and-automatic-replies/tickets/story-post-automatic-responses-through-conversations-plan.md`
+- `_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-create-proposed-agent-replies-in-confirmation-mode-plan.md`
+- `_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-edit-proposed-reply-versions-plan.md`
+- `_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-regenerate-proposed-reply-versions-plan.md`
 
 ## Create-Story Checklist Validation
 
@@ -177,7 +181,7 @@ Codex fallback dev session (`model_reasoning_effort=high`) after the primary Cla
 - Added server approval orchestrator that validates approver policy before side effects, reads the exact selected version, reuses deterministic Conversation posting identity/infrastructure, and maps failures safely.
 - Added UI approval gateway, deferred fail-closed gateway, reusable `ProposalApprover` control, proposal-state badge presentation for approved/posting states, and English/French resource keys.
 - Added focused contracts, domain, server, and UI tests covering selected-version preservation, fail-closed paths, idempotency, safe serialization/accessibility, and localization/presentation parity.
-- QA automation added approval lifecycle E2E coverage, aggregate no-drift/posting-pending gaps, server fail-closed/OCE/idempotency gaps, UI deferred gateway and localization parity gaps, and wrote `_bmad-output/implementation-artifacts/tests/test-summary.md`.
+- QA automation added approval lifecycle E2E coverage, aggregate no-drift/posting-pending gaps, server fail-closed/OCE/idempotency gaps, UI deferred gateway and localization parity gaps, and wrote `_bmad-output/initiative-agents/test-summary.md`.
 
 ### File List
 
@@ -226,9 +230,9 @@ Codex fallback dev session (`model_reasoning_effort=high`) after the primary Cla
 - `Hexalith.Agents/tests/Hexalith.Agents.UI.Tests/LocalizationResourceTests.cs`
 - `Hexalith.Agents/tests/Hexalith.Agents.UI.Tests/ProposalApproverTests.cs`
 - `Hexalith.Agents/tests/Hexalith.Agents.UI.Tests/ProposedAgentReplyStatePresentationTests.cs`
-- `_bmad-output/implementation-artifacts/3-5-approve-a-selected-version-and-post-it.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
-- `_bmad-output/implementation-artifacts/tests/test-summary.md`
+- `_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-approve-a-selected-version-and-post-it-plan.md`
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml`
+- `_bmad-output/initiative-agents/test-summary.md`
 - `_bmad-output/story-automator/orchestration-1-20260623-194909.md`
 
 ## Senior Developer Review (AI)
@@ -257,3 +261,31 @@ Codex fallback dev session (`model_reasoning_effort=high`) after the primary Cla
 | 2 | Low | `ProposedAgentReplyStatePresentation` XML docs (class summary + `ColorFor` + `IconFor`) claimed the 3.5 states "map through the Subtle/question-mark total default", but the switches now map them to explicit badge roles and icons. | Rewrote the three doc blocks to describe the explicit Story 3.5 role/icon mappings; only the `Unknown` sentinel/future-reserved states fall through the total default. |
 
 No CRITICAL/HIGH/MEDIUM issues found. Both fixes are documentation-only (no behavioral change); solution rebuilds clean (0 warnings/0 errors) and all four suites remain green after the fix.
+
+## v6 epic acceptance and dependencies
+
+As an Approver,
+I want to approve exactly one selected proposal version,
+So that only the reviewed response becomes a Conversation Message as `hexa`.
+
+**Acceptance Criteria:**
+
+**Given** a proposal is pending and contains one or more preserved versions
+**When** an authorized Approver selects a version and approves it
+**Then** the system records the approved `VersionId`, Approver, approval timestamp, policy basis, and posting-pending state
+**And** no other proposal version is eligible to post for that approval.
+
+**Given** approval is recorded
+**When** the approved version is posted to Conversations
+**Then** the Conversation Message is attributed to the Agent Party identity
+**And** Audit Evidence links the approved version, Approver, approval timestamp, AgentInteraction, Source Conversation, Provider/model, and posted Conversation Message.
+
+**Given** posting is retried
+**When** the same approved version is used
+**Then** deterministic `MessageId` and idempotency key prevent duplicate Conversation Messages
+**And** posting outcome remains auditable.
+
+**Given** the selected version fails final authorization, safety, Party, Conversation, Provider, tenant, or membership checks
+**When** approval or posting is attempted
+**Then** the system fails closed before Conversation side effects
+**And** status distinguishes approval failure from posting failure where applicable.

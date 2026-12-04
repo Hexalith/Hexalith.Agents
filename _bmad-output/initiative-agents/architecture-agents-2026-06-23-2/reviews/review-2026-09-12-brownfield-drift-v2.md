@@ -8,7 +8,7 @@ Finding count: **2 High, 1 Medium**. The catalog split, versioned route, runtime
 
 ## Scope And Method
 
-- Compared `../ARCHITECTURE-SPINE.md` with the current `src/`, `test/`, root configuration, `epics.md`, `sprint-status.yaml`, external-dependency register, and architecture memlog.
+- Compared `../architecture-agents-2026-06-23-2.md` with the current `src/`, `test/`, root configuration, `epics.md`, `sprint-status.yaml`, external-dependency register, and architecture memlog.
 - Verified the checked-in sibling dependency commits named by the spine and inspected the root SDK/package boundary. The pinned root dependency revisions match; `global.json` is on `10.0.401` with `latestPatch`; no new technology-version drift was established.
 - Inspected current public contracts, HTTP route, ProviderCatalog projection address, structural/runtime conformance tests, verification scripts, and story/dependency tracking. This was a read-only inspection; no build or test result is newly claimed by this review.
 - The spine and every existing artifact were left unchanged. This report is the only file created.
@@ -40,7 +40,7 @@ The implementation backlog is not the problem. The defect is the spine's brownfi
 
 - The spine states that consumers of an `Uncommitted` external record remain blocked from `ready-for-dev` (`ARCHITECTURE-SPINE.md:819-836`). The dependency register currently records `EXT-HOST-1` as `Uncommitted` with target, date, and command still `TBD` (`external-dependency-register.md:105-119`), and summarizes all ten records as `Uncommitted` (`external-dependency-register.md:231-233`).
 - Current Story 5.1 says `EXT-HOST-1` must be at least Committed before ready-for-dev (`epics.md:1238-1242`), explicitly requires the story to remain backlog while that record is Uncommitted (`epics.md:1261-1264`), and records `Result | Not run — backlog` (`epics.md:1266-1277`). Its declared command is `pwsh ./eng/verify-story-5.1.ps1` (`epics.md:1275`), but the tracked `eng/` inventory contains only `verify-story.ps1`, `verify-story-5.2.ps1`, and `verify-story-5.3.ps1`; the 5.1 script does not exist.
-- Nevertheless, `sprint-status.yaml` marks Story 5.1 `done` and Story 5.2 `in-progress` (`sprint-status.yaml:86-89`). Current Story 5.2 depends on 5.1 (`epics.md:1287-1291`) and its own evidence result still says `Not run — backlog` (`epics.md:1325-1336`). Story 5.2 does permit Branch-B-compatible development while `EXT-PARTIES-1` is Uncommitted, but expressly says that work is not launch evidence (`epics.md:1289-1291`); that exception does not reconcile the unmet current 5.1 prerequisite or the two artifacts' conflicting states.
+- Nevertheless, 12 marks Story 5.1 `done` and Story 5.2 `in-progress` (`sprint-status.yaml:86-89`). Current Story 5.2 depends on 5.1 (`epics.md:1287-1291`) and its own evidence result still says `Not run — backlog` (`epics.md:1325-1336`). Story 5.2 does permit Branch-B-compatible development while `EXT-PARTIES-1` is Uncommitted, but expressly says that work is not launch evidence (`epics.md:1289-1291`); that exception does not reconcile the unmet current 5.1 prerequisite or the two artifacts' conflicting states.
 
 **Why this matters**
 

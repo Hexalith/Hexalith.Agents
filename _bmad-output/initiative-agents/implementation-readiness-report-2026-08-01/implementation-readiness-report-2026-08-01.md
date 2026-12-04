@@ -8,16 +8,16 @@ stepsCompleted:
   - step-06-final-assessment
 inputDocuments:
   prd:
-    - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md
-    - _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/addendum.md
+    - _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md
+    - _bmad-output/initiative-agents/prd-agents-2026-06-23/addendum.md
   architecture:
-    - _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-    - _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+    - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+    - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
   epics:
-    - _bmad-output/planning-artifacts/epics.md
+    - _bmad-output/initiative-agents/archive-v6/epics.md
   ux:
-    - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md
-    - _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
+    - _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md
+    - _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md
 documentSelectionNotes:
   - Nonstandard grouped document folders were accepted despite having no index.md files.
   - Polish, reconciliation, review, validation, and .memlog files are supporting evidence rather than primary assessment inputs.
@@ -25,6 +25,9 @@ date: 2026-08-01
 project_name: agents
 assessmentStatus: NOT_READY
 assessor: Codex using BMad Implementation Readiness
+type: "implementation-readiness"
+title: "Implementation Readiness Assessment Report"
+created: "2026-08-01"
 ---
 
 # Implementation Readiness Assessment Report
@@ -36,32 +39,32 @@ assessor: Codex using BMad Implementation Readiness
 
 ### PRD Files Selected
 
-- `prds/prd-agents-2026-06-23/prd.md` — 54,600 bytes; modified 2026-08-01
-- `prds/prd-agents-2026-06-23/addendum.md` — 1,950 bytes; modified 2026-08-01
+- 0 — 54,600 bytes; modified 2026-08-01
+- 1 — 1,950 bytes; modified 2026-08-01
 
 Potential PRD variants (`polish-prose-prd.md`, `polish-structure-prd.md`) and reconciliation, review, validation, and memory-log files are classified as supporting evidence rather than primary inputs.
 
 ### Architecture Files Selected
 
-- `architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` — 34,152 bytes; modified 2026-08-01
-- `architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md` — 6,176 bytes; modified 2026-07-31
+- 4 — 34,152 bytes; modified 2026-08-01
+- 5 — 6,176 bytes; modified 2026-07-31
 
 Architecture review and memory-log files are classified as supporting evidence.
 
 ### Epics and Stories File Selected
 
-- `epics.md` — 108,178 bytes; modified 2026-08-01
+- 6 — 108,178 bytes; modified 2026-08-01
 
 ### UX Files Selected
 
-- `ux-designs/ux-agents-2026-06-23/DESIGN.md` — 18,908 bytes; modified 2026-08-01
-- `ux-designs/ux-agents-2026-06-23/EXPERIENCE.md` — 28,451 bytes; modified 2026-08-01
+- 7 — 18,908 bytes; modified 2026-08-01
+- 8 — 28,451 bytes; modified 2026-08-01
 
 UX review, validation, and memory-log files are classified as supporting evidence.
 
 ### Discovery Resolution
 
-No whole-versus-sharded duplicate set was selected. PRD, architecture, and UX artifacts use nonstandard grouped folders without `index.md`; the user confirmed the primary files listed above. The previous same-day readiness report was preserved as `implementation-readiness-report-2026-08-01.pre-rerun-2.md`.
+No whole-versus-sharded duplicate set was selected. PRD, architecture, and UX artifacts use nonstandard grouped folders without `index.md`; the user confirmed the primary files listed above. The previous same-day readiness report was preserved as `../implementation-readiness-report-2026-08-01.pre-rerun-2/implementation-readiness-report-2026-08-01.pre-rerun-2.md`.
 
 ## PRD Analysis
 

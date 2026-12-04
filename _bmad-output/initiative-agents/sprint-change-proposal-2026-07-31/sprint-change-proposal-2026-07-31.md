@@ -11,6 +11,7 @@ approved_by: Administrator
 approved_on: 2026-07-31
 implemented_on: 2026-07-31
 approval_required: false
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Automate Dev Agent Record Accuracy
@@ -102,7 +103,7 @@ Alternatives considered:
 
 ### 4.1 Consolidate the Sprint Action
 
-Artifact: `_bmad-output/implementation-artifacts/sprint-status.yaml`
+Artifact: `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml`
 
 Section: `action_items`
 
@@ -405,7 +406,7 @@ Implemented artifacts:
 - `_bmad/custom/bmad-code-review.toml`
 - `.agents/skills/bmad-story-automator/steps-c/step-03a-execute-review.md`
 - `.agents/skills/bmad-story-automator/steps-c/step-03b-execute-finish.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml`
 
 Verification results:
 

@@ -1,5 +1,9 @@
 ---
 baseline_commit: 7a26d52de81278a59a084ded64111b29f1fc502e
+ticket: 2
+status: "done"
+type: "feature"
+baseline_revision: "7a26d52de81278a59a084ded64111b29f1fc502e"
 ---
 
 # Story 3.2: Discover Pending Proposals In Product
@@ -40,7 +44,7 @@ so that confirmation-mode responses do not stall silently.
 **Then** those records are not disclosed by counts, empty states, filters, accessible names, or error details
 **And** the authorization denial is safe and auditable.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-3.2-Discover-Pending-Proposals-In-Product; prds/prd-agents-2026-06-23/prd.md#4-6-proposed-agent-reply-workflow (FR-13, FR-14); prd.md#4-7-authorization-tenant-isolation-and-governance (FR-19, FR-20, FR-21); prd.md#4-8-admin-ui-and-api-client-contracts (FR-22); prd.md#4-9-audit-evidence-and-operational-visibility (FR-24, FR-25); architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-5-Proposal-Lifecycle; #AD-8-Approver-Policy-Resolution; #AD-12-Authorization-And-Dependency-Uncertainty; #AD-14-Sensitive-Content-And-Secret-Safety; #AD-15-Public-Surface-And-UI-Parity]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-3.2-Discover-Pending-Proposals-In-Product; prds/prd-agents-2026-06-23/prd.md#4-6-proposed-agent-reply-workflow (FR-13, FR-14); prd.md#4-7-authorization-tenant-isolation-and-governance (FR-19, FR-20, FR-21); prd.md#4-8-admin-ui-and-api-client-contracts (FR-22); prd.md#4-9-audit-evidence-and-operational-visibility (FR-24, FR-25); architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-5-Proposal-Lifecycle; #AD-8-Approver-Policy-Resolution; #AD-12-Authorization-And-Dependency-Uncertainty; #AD-14-Sensitive-Content-And-Secret-Safety; #AD-15-Public-Surface-And-UI-Parity]
 
 ## Tasks / Subtasks
 
@@ -122,17 +126,17 @@ Server read-model / projection / query-handler / Client-BFF binding that compute
 
 Read these completely before editing — they are the exact patterns to mirror (do NOT reshape them):
 
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/ProviderCatalog/ProviderCatalogInspectionResult.cs` + `Queries/ListProviderCatalogEntriesQuery.cs` + `ProviderCatalogEntryView.cs` — **the exact list-read contract trio**: a `record Query(bool IncludeX)` (no tenantId), a safe `record EntryView(...)` of references, and a `record Result(Status, IReadOnlyList<View>)` whose `NotAuthorized()`/`NotFound()` factories return an **empty** list. Mirror for `ListPendingProposalsQuery`/`PendingProposalView`/`PendingProposalsResult` (+ the `PendingCount`).
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionStatusView.cs` + `AgentInteractionInspectionResult.cs` + `AgentInteractionInspectionStatus.cs` — the safe per-interaction view (the field-shape template: ids/enums/version-numbers, **no content**), the fail-closed `Success/NotAuthorized/NotFound` envelope (null view on failure), and the `Unknown=0 …` by-name status enum. Mirror the view's content-exclusion XML and the status-enum convention.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/Queries/GetAgentInteractionStatusQuery.cs` (and `GetAgentInteractionGateEvidenceQuery.cs`, `GetAgentInteractionContextEvidenceQuery.cs`) — the **deferred read-query** precedent: a stable query contract whose EventStore `IDomainQueryHandler`/`IReadModelStore` binding is explicitly deferred to the read-model story. Copy that remark style for `ListPendingProposalsQuery`.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/{ProposedAgentReplyState,AgentProposedReplyEvidence}.cs` + `AgentInteractionStatus.cs` — the Story 3.1 proposal types the view surfaces: `ProposedAgentReplyState` (`Unknown=0, Pending` — reserved 3.3–3.6 values), the safe `AgentProposedReplyEvidence(ProposalId, SourceConversationId, ProposedVersionId, ApproverPolicyVersion, ContentSafetyPolicyVersion, ExpiresAt)` (ids only, the source of the view's safe fields), and `AgentInteractionStatus.ProposalCreated=12`. The view ADDS caller/Agent/needs-action/created-at that the evidence does not carry.
-- `Hexalith.Agents/src/Hexalith.Agents.UI/Components/Pages/ProviderCatalog.razor` — **the canonical filterable-grid page**: `FcAggregateListPage` slots (`Filters`/`States`/`Body`), the `<States>` branch order, `VisibleRows`/`ShowGrid`/`ResetFilters`, the `GridSort<T>` static, heading focus, `@inject IStringLocalizer<AgentsResources>` + gateway, `.ConfigureAwait(false)`. Mirror exactly for `ProposalQueue.razor`.
-- `Hexalith.Agents/src/Hexalith.Agents.UI/Components/Shared/AgentSurfaceState.razor` + `AgentSurfaceKind.cs` — the shared six-state surface component + enum (`Loading, Empty, FilteredEmpty, Error, PermissionDenied, Stale`) with `role`/`aria-live` politeness and the `OnReset`/`OnRefresh` callbacks. **Reuse as-is** (no new surface component); reuse the existing `Agents.Surface.*` localization keys.
-- `Hexalith.Agents/src/Hexalith.Agents.UI/Components/Shared/AgentCallStatusPresentation.cs` + `AgentCallStatusBadge.razor` + `AgentReadinessBadge.razor` — the pure status→`BadgeColor`/`Icon`/label-key mapping (total switch, role-not-hex, curated `FcFluentIcons`) + the badge component (color + icon + visible text). Mirror for `ProposedAgentReplyStatePresentation` + `ProposedAgentReplyStateBadge`.
-- `Hexalith.Agents/src/Hexalith.Agents.UI/Services/Gateways/IConversationAgentCallGateway.cs` + `DeferredConversationAgentCallGateway.cs` + `AgentsUiServiceCollectionExtensions.cs` — the UI read-gateway seam (returns the public result wrapper, deferred-binding remark), the fail-closed `Deferred*` placeholder, and the `TryAddScoped` registration. Mirror for `IProposalQueueGateway`.
-- `Hexalith.Agents/src/Hexalith.Agents.UI/Composition/AgentsFrontComposerRegistration.cs` — the policy const + ordered `AddNavEntry` calls (Order 0–4). Add `AgentsApproverPolicy` + the Order-5 entry.
-- `Hexalith.Agents/src/Hexalith.Agents.UI/Resources/{AgentsResources.cs,AgentsResources.resx,AgentsResources.fr.resx}` — the `IStringLocalizer<AgentsResources>` whole-string convention (dotted keys, enum-keyed dynamic lookup allowed, en/fr parity). Add the new keys to both resx.
-- `Hexalith.Agents/tests/Hexalith.Agents.UI.Tests/{AgentsTestContext,StubAgentsLocalizer,AgentUiTestData,ProviderCatalogTests,AccessibilityTests,BadgeConformanceTests,LocalizationResourceTests}.cs` — the bUnit base (`FrontComposerTestBase`, NSubstituted gateways, `RenderPage<T>`/`RenderInShell<T>`), the key-returning localizer stub, the `with`-override data factory, and the per-concern test templates. Mirror `ProviderCatalogTests` for `ProposalQueueTests`.
+- 21 + 22 + `ProviderCatalogEntryView.cs` — **the exact list-read contract trio**: a `record Query(bool IncludeX)` (no tenantId), a safe `record EntryView(...)` of references, and a `record Result(Status, IReadOnlyList<View>)` whose `NotAuthorized()`/`NotFound()` factories return an **empty** list. Mirror for `ListPendingProposalsQuery`/`PendingProposalView`/`PendingProposalsResult` (+ the `PendingCount`).
+- 23 + `AgentInteractionInspectionResult.cs` + `AgentInteractionInspectionStatus.cs` — the safe per-interaction view (the field-shape template: ids/enums/version-numbers, **no content**), the fail-closed `Success/NotAuthorized/NotFound` envelope (null view on failure), and the `Unknown=0 …` by-name status enum. Mirror the view's content-exclusion XML and the status-enum convention.
+- 25 (and `GetAgentInteractionGateEvidenceQuery.cs`, `GetAgentInteractionContextEvidenceQuery.cs`) — the **deferred read-query** precedent: a stable query contract whose EventStore `IDomainQueryHandler`/`IReadModelStore` binding is explicitly deferred to the read-model story. Copy that remark style for `ListPendingProposalsQuery`.
+- 26 + `AgentInteractionStatus.cs` — the Story 3.1 proposal types the view surfaces: `ProposedAgentReplyState` (`Unknown=0, Pending` — reserved 3.3–3.6 values), the safe `AgentProposedReplyEvidence(ProposalId, SourceConversationId, ProposedVersionId, ApproverPolicyVersion, ContentSafetyPolicyVersion, ExpiresAt)` (ids only, the source of the view's safe fields), and `AgentInteractionStatus.ProposalCreated=12`. The view ADDS caller/Agent/needs-action/created-at that the evidence does not carry.
+- 27 — **the canonical filterable-grid page**: `FcAggregateListPage` slots (`Filters`/`States`/`Body`), the `<States>` branch order, `VisibleRows`/`ShowGrid`/`ResetFilters`, the `GridSort<T>` static, heading focus, `@inject IStringLocalizer<AgentsResources>` + gateway, `.ConfigureAwait(false)`. Mirror exactly for `ProposalQueue.razor`.
+- 28 + `AgentSurfaceKind.cs` — the shared six-state surface component + enum (`Loading, Empty, FilteredEmpty, Error, PermissionDenied, Stale`) with `role`/`aria-live` politeness and the `OnReset`/`OnRefresh` callbacks. **Reuse as-is** (no new surface component); reuse the existing `Agents.Surface.*` localization keys.
+- 29 + `AgentCallStatusBadge.razor` + `AgentReadinessBadge.razor` — the pure status→`BadgeColor`/`Icon`/label-key mapping (total switch, role-not-hex, curated `FcFluentIcons`) + the badge component (color + icon + visible text). Mirror for `ProposedAgentReplyStatePresentation` + `ProposedAgentReplyStateBadge`.
+- 30 + `DeferredConversationAgentCallGateway.cs` + `AgentsUiServiceCollectionExtensions.cs` — the UI read-gateway seam (returns the public result wrapper, deferred-binding remark), the fail-closed `Deferred*` placeholder, and the `TryAddScoped` registration. Mirror for `IProposalQueueGateway`.
+- 31 — the policy const + ordered `AddNavEntry` calls (Order 0–4). Add `AgentsApproverPolicy` + the Order-5 entry.
+- 32 — the `IStringLocalizer<AgentsResources>` whole-string convention (dotted keys, enum-keyed dynamic lookup allowed, en/fr parity). Add the new keys to both resx.
+- 33 — the bUnit base (`FrontComposerTestBase`, NSubstituted gateways, `RenderPage<T>`/`RenderInShell<T>`), the key-returning localizer stub, the `with`-override data factory, and the per-concern test templates. Mirror `ProviderCatalogTests` for `ProposalQueueTests`.
 
 What must be preserved: `.slnx` only, `net10.0`, nullable, implicit usings, **warnings-as-errors** (CA2007 `ConfigureAwait(false)` on every await), Central Package Management (no inline versions), **Fluent v5 components only** (never raw `<button>/<input>/<select>/<textarea>` — they strip the a11y floor; raw `<a>` ok), bind status to a Fluent **role** not a hex, whole-string localization with en/fr parity, content-free + secret-free + Party-PII-free public contracts, and the deferred read-path/gateway binding convention (fail closed). [Source: Hexalith.EventStore/_bmad-output/project-context.md; Hexalith.FrontComposer/_bmad-output/project-context.md (Fluent-only, no-theme-redefinition, ULID-not-GUID); ARCHITECTURE-SPINE.md#Stack; #Consistency-Conventions; 2-6-…md]
 
@@ -194,36 +198,36 @@ What must be preserved: `.slnx` only, `net10.0`, nullable, implicit usings, **wa
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.2-Discover-Pending-Proposals-In-Product]
-- [Source: _bmad-output/planning-artifacts/epics.md#Epic-3-Proposal-Review-And-Approval-Workflow]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-6-proposed-agent-reply-workflow (FR-13, FR-14)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-7-authorization-tenant-isolation-and-governance (FR-19, FR-20, FR-21)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-8-admin-ui-and-api-client-contracts (FR-22)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-9-audit-evidence-and-operational-visibility (FR-24, FR-25)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#4-3-response-policy-and-approver-configuration (FR-7)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#3-definitions (Proposed Agent Reply, Approver, Approver Policy, Confirmation Response Mode, Source Conversation, Versioned Proposal Content, Audit Evidence)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#7-cross-cutting-non-functional-requirements (tenant isolation, privacy, observability, auditability)]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#12-open-questions-and-deferred-decisions (OQ-3 expiry duration, OQ-4 notification path)]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-5-Proposal-Lifecycle]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-6-Conversations-Boundary]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-8-Approver-Policy-Resolution]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-15-Public-Surface-And-UI-Parity]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#Consistency-Conventions (Projections: read models expose freshness/degraded/blocked states)]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#components (proposal-queue-grid: FC-TBL/FluentDataGrid, pinned columns, state badge)]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#colors (no-color-only; proposal-state colors)]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#do-s-and-don-ts (never style a proposed reply like a posted Conversation Message)]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#component-patterns (proposal-queue filters)]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#state-patterns (loading/empty/filtered-empty/error/permission-denied/stale; filtered-empty reset)]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#information-architecture (pending proposal count)]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#accessibility-floor (table semantics, accessible names never leak, live-region politeness)]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#voice-and-tone (forbidden copy: never call unapproved content a "message")]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/review-accessibility.md (focus-return fallback, live-region transition matrix, grid responsive semantics)]
-- [Source: _bmad-output/implementation-artifacts/2-6-conversation-invocation-ux-and-call-status-feedback.md]
-- [Source: _bmad-output/implementation-artifacts/3-1-create-proposed-agent-replies-in-confirmation-mode.md]
-- [Source: _bmad-output/implementation-artifacts/1-8-admin-setup-ui-and-readiness-overview.md]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-3.2-Discover-Pending-Proposals-In-Product]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Epic-3-Proposal-Review-And-Approval-Workflow]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-6-proposed-agent-reply-workflow (FR-13, FR-14)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-7-authorization-tenant-isolation-and-governance (FR-19, FR-20, FR-21)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-8-admin-ui-and-api-client-contracts (FR-22)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-9-audit-evidence-and-operational-visibility (FR-24, FR-25)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#4-3-response-policy-and-approver-configuration (FR-7)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#3-definitions (Proposed Agent Reply, Approver, Approver Policy, Confirmation Response Mode, Source Conversation, Versioned Proposal Content, Audit Evidence)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#7-cross-cutting-non-functional-requirements (tenant isolation, privacy, observability, auditability)]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#12-open-questions-and-deferred-decisions (OQ-3 expiry duration, OQ-4 notification path)]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-5-Proposal-Lifecycle]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-6-Conversations-Boundary]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-8-Approver-Policy-Resolution]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-15-Public-Surface-And-UI-Parity]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#Consistency-Conventions (Projections: read models expose freshness/degraded/blocked states)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#components (proposal-queue-grid: FC-TBL/FluentDataGrid, pinned columns, state badge)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#colors (no-color-only; proposal-state colors)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#do-s-and-don-ts (never style a proposed reply like a posted Conversation Message)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#component-patterns (proposal-queue filters)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#state-patterns (loading/empty/filtered-empty/error/permission-denied/stale; filtered-empty reset)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#information-architecture (pending proposal count)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#accessibility-floor (table semantics, accessible names never leak, live-region politeness)]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#voice-and-tone (forbidden copy: never call unapproved content a "message")]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/review-accessibility.md (focus-return fallback, live-region transition matrix, grid responsive semantics)]
+- [Source: _bmad-output/initiative-agents/tickets/epic-safe-conversation-invocation-and-automatic-replies/tickets/story-conversation-invocation-ux-and-call-status-feedback-plan.md]
+- [Source: _bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-create-proposed-agent-replies-in-confirmation-mode-plan.md]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-admin-setup-ui-and-readiness-overview-plan.md]
 - [Source: Hexalith.Agents/src/Hexalith.Agents.Contracts/ProviderCatalog/ProviderCatalogInspectionResult.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents.Contracts/ProviderCatalog/Queries/ListProviderCatalogEntriesQuery.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionStatusView.cs]
@@ -332,3 +336,31 @@ Modified — Tests (`tests/Hexalith.Agents.UI.Tests/`):
 - **Task audit:** all 7 tasks marked `[x]` verified done against their files. Contracts mirror `ProviderCatalogInspectionResult`/`AgentInteractionStatusView`; gateway + `Deferred*` mirror the call-status seam; presentation/badge are total switches with role-not-hex; page mirrors `ProviderCatalog.razor`.
 - **Finding (MEDIUM, fixed):** Debug Log test counts were stale (Contracts 215, UI 415) versus the actual run (217, 428) — the recurring Epic 2 retro Action Item 1. Corrected the Debug Log and Change Log counts.
 - **Low-severity notes (no change — would deviate from the story spec):** (1) an `Unknown`-status result falls through to the `Empty` surface rather than a fail-closed surface, but it discloses no rows/count and matches the `ProviderCatalog` precedent the story mandated; (2) `Agents.ProposalQueue.Expiry.{Label,Expired,ExpiringSoon}` resx keys are unused by the current cells but were explicitly requested by Task 6.
+
+## v6 epic acceptance and dependencies
+
+As an Approver,
+I want to find Proposed Agent Replies that need my action,
+So that confirmation-mode responses do not stall silently.
+
+**Acceptance Criteria:**
+
+**Given** pending proposals exist for an authorized Approver
+**When** the Approver opens the proposal queue
+**Then** the queue lists pending and authorized historical proposals with proposal state, Source Conversation, caller, Agent, current responsibility, expiry, and age
+**And** unapproved generated content is not rendered as a Conversation Message.
+
+**Given** an Approver filters the queue
+**When** filters for "needs my action", state, Agent, Source Conversation, caller, or expiry are applied
+**Then** the grid distinguishes loading, empty, filtered-empty, error, permission-denied, and stale/degraded states
+**And** filtered-empty offers a clear filter reset.
+
+**Given** active notifications are not included in V1 launch
+**When** launch readiness or product status is inspected
+**Then** the system records that Approvers rely on the in-product pending-proposal visibility surface
+**And** proposal count or status indication is available to authorized Approvers.
+
+**Given** an unauthorized caller opens the proposal queue
+**When** proposal records exist in another tenant or outside their policy
+**Then** those records are not disclosed by counts, empty states, filters, accessible names, or error details
+**And** the authorization denial is safe and auditable.

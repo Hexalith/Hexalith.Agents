@@ -13,11 +13,12 @@ approved_by: Administrator
 approved_on: 2026-08-01
 trigger_report: implementation-readiness-report-2026-08-01.md
 preserves:
-  - sprint-change-proposal-2026-08-01.md
-  - implementation-readiness-report-2026-08-01.pre-rerun.md
+  - ../sprint-change-proposal-2026-08-01/sprint-change-proposal-2026-08-01.md
+  - ../implementation-readiness-report-2026-08-01.pre-rerun/implementation-readiness-report-2026-08-01.pre-rerun.md
 supersedes_if_approved:
   - the unstarted Epic 5 forward backlog in epics.md
   - Epic 5 backlog entries in sprint-status.yaml
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Readiness Rerun Remediation
@@ -38,7 +39,7 @@ implementation-ready set of user-value stories.
 ### Trigger And Evidence
 
 - Formal trigger:
-  `implementation-readiness-report-2026-08-01.md`, status `NOT_READY`, with 29
+  `../implementation-readiness-report-2026-08-01/implementation-readiness-report-2026-08-01.md`, status `NOT_READY`, with 29
   issue entries.
 - Requirements evidence: 28/28 FRs mapped, with no missing or extra FR IDs.
 - Delivery evidence: Epic 5 is an 18-story technical mega-epic with a long serial
@@ -169,7 +170,7 @@ Use a **vertical replan with gated external dependencies**:
 
 ### 4.1 Preserve The Prior Approved Proposal
 
-**Artifact:** `sprint-change-proposal-2026-08-01.md`
+**Artifact:** `../sprint-change-proposal-2026-08-01/sprint-change-proposal-2026-08-01.md`
 
 **OLD:** The same-date proposal is the default output path for the workflow and
 could be overwritten by this rerun.
@@ -183,7 +184,7 @@ the rerun exposes defects in their delivery decomposition.
 
 ### 4.2 Replace The Active Epic 5 With Four Vertical Epics
 
-**Artifact:** `epics.md`, Course Correction Authority and forward plan
+**Artifact:** `../archive-v6/epics.md`, Course Correction Authority and forward plan
 
 **OLD:**
 
@@ -267,12 +268,12 @@ release-program story.
 
 ### 4.3 Preserve And Map The Superseded Epic 5 Plan
 
-**Artifact:** `epics.md` historical appendix
+**Artifact:** `../archive-v6/epics.md` historical appendix
 
 **OLD:** Stories 5.1-5.18 remain active-looking backlog entries.
 
 **NEW:** Preserve the exact old Epic 5 section in
-`epic-5-superseded-2026-08-01.md` with:
+`../epic-5-superseded-2026-08-01.md` with:
 
 ```yaml
 status: superseded
@@ -309,7 +310,7 @@ active implementation instruction.
 
 ### 4.4 Add An External Dependency Register
 
-**New artifact:** `external-dependency-register.md`
+**New artifact:** `../external-dependency-register.md`
 
 **OLD:** Dependencies appear in prose or individual story dependencies without a
 single readiness contract.
@@ -512,7 +513,7 @@ that the public readiness contract does not prove.
 
 ### 4.8 Make Historical Supersession Machine-Visible
 
-**Artifact:** `epics.md`, historical authority table
+**Artifact:** `../archive-v6/epics.md`, historical authority table
 
 **OLD:** Narrative precedence says Epic 5 wins, but stale criteria still look
 executable.
@@ -532,7 +533,7 @@ Completed story text and status remain unchanged.
 
 ### 4.9 Update Sprint Status After Approval
 
-**Artifact:** `_bmad-output/implementation-artifacts/sprint-status.yaml`
+**Artifact:** `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml`
 
 **OLD:** `epic-5` and Stories 5.1-5.18 are `backlog`.
 
@@ -631,7 +632,7 @@ A story may move to `ready-for-dev` only when:
 | 6.1 | Done | All checklist sections are addressed; implementation actions remain explicit. |
 | 6.2 | Done | Draft checked against the readiness findings and current canonical artifacts. |
 | 6.3 | Done | Administrator explicitly approved the complete proposal on 2026-08-01. |
-| 6.4 | Action-needed | Product Owner must synchronize sprint status when the PM/Architect replan applies the replacement epics; no executable epic IDs are added before `epics.md` contains the approved stories. |
+| 6.4 | Action-needed | Product Owner must synchronize sprint status when the PM/Architect replan applies the replacement epics; no executable epic IDs are added before `../archive-v6/epics.md` contains the approved stories. |
 | 6.5 | Done | Handoff recipients, Definition of Ready, sequencing, and success criteria are explicit. |
 
 ## 7. Approval Record

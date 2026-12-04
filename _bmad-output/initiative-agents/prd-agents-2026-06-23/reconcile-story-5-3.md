@@ -4,7 +4,7 @@ Extracted 2026-09-08 from commit `a191d24` ("govern provider models and pricing 
 
 ## Numbering confirmed
 
-- Highest existing functional requirement: **FR-28** (`prd.md:431`, "Define Launch Readiness Controls"). No FR-29+ anywhere in `prd.md` or `addendum.md`; `addendum.md` defines no FR/NFR ids at all.
+- Highest existing functional requirement: **FR-28** (`prd.md:431`, "Define Launch Readiness Controls"). No FR-29+ anywhere in `prd-agents-2026-06-23.md` or `addendum.md`; `addendum.md` defines no FR/NFR ids at all.
 - Highest existing non-functional requirement: **NFR-14** (`prd.md:505`, "UI Interaction Performance").
 - Next free ids: **FR-29**, **NFR-15**.
 

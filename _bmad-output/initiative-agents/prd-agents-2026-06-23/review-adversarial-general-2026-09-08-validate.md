@@ -1,6 +1,6 @@
 # Adversarial Review — Hexalith Agents PRD
 
-Reviewed: `prd.md` (status `final`, updated 2026-09-08, 763 lines) and `addendum.md`. Judged as they stand; no other review or reconcile files consulted.
+Reviewed: `prd-agents-2026-06-23.md` (status `final`, updated 2026-09-08, 763 lines) and `addendum.md`. Judged as they stand; no other review or reconcile files consulted.
 
 ## Verdict
 

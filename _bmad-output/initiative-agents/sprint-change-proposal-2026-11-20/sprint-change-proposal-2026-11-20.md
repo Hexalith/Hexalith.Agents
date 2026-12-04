@@ -1,3 +1,9 @@
+---
+type: "change-proposal"
+title: "November course correction for Hexalith.Agents"
+created: "2026-11-20"
+---
+
 # November course correction for Hexalith.Agents
 
 **Decision.** On 20 November the owner requested that the ten recommendations from the technical audit be applied to the sprint plan and explicitly included implementation and testing. This is a moderate correction to Epics 5–8. The Product Owner owns sequencing and the module developer owns local changes. The Platform, Conversations, EventStore and CiCd owners retain their existing contracts and release responsibilities.
@@ -23,7 +29,7 @@ At `e4b4877`, 6,521 package-mode tests passed but the Release executable exited 
 
 ## Requirements and design
 
-The PRD already specifies role-scoped evidence in FR-33, governed posting and public API coverage. The architecture assigns API parity, platform composition and audit governance to AD-15, AD-16 and AD-22. The UX already distinguishes a pending reply from a posted one. Keep those definitions and use them as acceptance oracles for the implementation. The participant may see pending for longer while Conversations confirms the message. The inspector can receive an unavailable or denied response when the authority cannot establish current access. The October custody amendment and RQ-1 still govern live use. [PRD](prds/prd-agents-2026-06-23/prd.md) · [Architecture](architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md) · [UX](ux-designs/ux-agents-2026-06-23/EXPERIENCE.md)
+The PRD already specifies role-scoped evidence in FR-33, governed posting and public API coverage. The architecture assigns API parity, platform composition and audit governance to AD-15, AD-16 and AD-22. The UX already distinguishes a pending reply from a posted one. Keep those definitions and use them as acceptance oracles for the implementation. The participant may see pending for longer while Conversations confirms the message. The inspector can receive an unavailable or denied response when the authority cannot establish current access. The October custody amendment and RQ-1 still govern live use. [PRD](../prd-agents-2026-06-23/prd-agents-2026-06-23.md) · [Architecture](../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md) · [UX](../ux-agents-2026-06-23/EXPERIENCE.md)
 
 ## Sequence, effort and handoff
 
@@ -43,4 +49,4 @@ On an in-memory store returning an existing catalog snapshot, a single duplicate
 
 The release planner completed a local dry run against the audited commit and all eight upstream tags. The CiCd owner must still deliver the aligned workflow. Platform and Conversations must supply live qualification receipts.
 
-[Updated epics](epics.md) · [Sprint status](../implementation-artifacts/sprint-status.yaml) · [Qualification register](launch-readiness-register.md)
+[Updated epics](../archive-v6/epics.md) · [Sprint status](../archive-v6/sprint-status.yaml) · [Qualification register](../launch-readiness-register.md)

@@ -36,7 +36,7 @@ seam contradicting the spine's assumptions.
 while its own amended acceptance criteria (`ConfigurationVersion` lifecycle bump,
 `AgentLifecycleConfigurationVersionTests`) were unmet in code.
 
-**Current state:** `_bmad-output/implementation-artifacts/sprint-status.yaml` line for Story 5.2 now reads:
+**Current state:** `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` line for Story 5.2 now reads:
 
 > `5-2-configure-hexa-through-live-eventstore-operations: in-progress  # Corrected 2026-09-09 (architecture update pass, C-7): amended AC require the ConfigurationVersion lifecycle bump and AgentLifecycleConfigurationVersionTests, neither of which exist in code (DW-4); was incorrectly marked done.`
 
@@ -204,11 +204,11 @@ register's `NC-5.3-PLATFORM-CATALOG-SCOPE` record already plan.
 
 ## Files Consulted
 
-- `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` (full, working tree, 772 lines) and its `git diff` against the last commit
-- `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/reviews/review-2026-09-09-brownfield-drift-v3.md` (full)
-- `_bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/.memlog.md` (C-6/C-7 and round-2 validate-gate entries)
-- `_bmad-output/implementation-artifacts/sprint-status.yaml` (full)
-- `_bmad-output/planning-artifacts/external-dependency-register.md` (`EXT-CONV-AI-1`, `EXT-CONV-UI-1`, `EXT-HOST-1`, `EXT-SECRETS-1`, `EXT-PROTECTION-1`, `Known Consumer Non-Conformance` section)
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md` (full, working tree, 772 lines) and its `git diff` against the last commit
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/reviews/review-2026-09-09-brownfield-drift-v3.md` (full)
+- `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/.memlog.md` (C-6/C-7 and round-2 validate-gate entries)
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` (full)
+- `_bmad-output/initiative-agents/external-dependency-register.md` (`EXT-CONV-AI-1`, `EXT-CONV-UI-1`, `EXT-HOST-1`, `EXT-SECRETS-1`, `EXT-PROTECTION-1`, `Known Consumer Non-Conformance` section)
 - `src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs`
 - `src/Hexalith.Agents/Agent/AgentAggregate.cs`
 - `src/Hexalith.Agents.Server/Application/AgentInteractions/*.cs` (identity helpers)

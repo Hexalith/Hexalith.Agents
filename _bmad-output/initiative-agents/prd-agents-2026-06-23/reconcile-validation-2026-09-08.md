@@ -1,7 +1,7 @@
 # Reconciliation Extract — Validation Report 2026-09-08
 
 - **Source report:** `validation-report.md` (grade Poor; critical 7 · high 17 · medium 27 · low 10)
-- **PRD under change:** `prd.md` (front matter still `updated: 2026-08-01`, `status: final`)
+- **PRD under change:** `prd-agents-2026-06-23.md` (front matter still `updated: 2026-08-01`, `status: final`)
 - **Memlog consulted:** `.memlog.md`
 - **Scope of this extract:** all 7 Critical and all 17 High findings, individually; medium/low characterized thematically only.
 
@@ -236,7 +236,7 @@
 - **Reviewer:** implementation-drift
 - **PRD anchors:** §0 "epic decomposition"; §13; front matter `updated:` ↔ `epics.md` (27 stories, Epics 5–8), `sprint-change-proposal-2026-08-03.md` §4.5 / `…-08-04.md` §4.1 (approved 44 stories, Epics 5–10), `sprint-status.yaml` (superseded 18-story Epic 5 slugs), `epic-5-context.md` (7 stories)
 - **Defect:** The approved 2026-08-04 proposal orders `epics.md` re-materialised as 44 stories across Epics 5–10, `sprint-status.yaml` to drop the 18 superseded rows, and Epics 1–4 to move to `epics-completed-1-4.md`. None of this happened: `epics.md` still holds the 27-story graph and `sprint-status.yaml` still tracks `5-2-enforce-complete-launch-readiness-before-callability` and `5-3-bind-eventstore-operations-and-setup-read-models` (both archived titles, both marked `review` although their specs are `done`). Implementation specs resolve the ambiguity by hand ("numeric Story 5.3 in epics.md is authority").
-- **Prescribed fix:** "Add a short 'Downstream authority' note to §0 naming the single executable backlog document and its version, and require a PRD Update whenever an approved proposal amends the PRD (the 2026-08-03 proposal lists `prd.md` under `amends_if_approved` but the PRD's `updated:` field is still 2026-08-01)."
+- **Prescribed fix:** "Add a short 'Downstream authority' note to §0 naming the single executable backlog document and its version, and require a PRD Update whenever an approved proposal amends the PRD (the 2026-08-03 proposal lists `prd-agents-2026-06-23.md` under `amends_if_approved` but the PRD's `updated:` field is still 2026-08-01)."
 - **Edit surface:** §0 (new Downstream authority note), front matter `updated:`, a §13 or §0 rule requiring a PRD Update on approved amendments. **ADDITIVE / EDITORIAL** — no requirement, decision, or metric changes.
 - **Conflicts:** **None.** The only friction is with the memlog's structural-polish decision to preserve the PRD's current order and §0 content, which a short added note does not violate.
 - **Prior-run status:** ⚠️ **PREVIOUSLY DEFERRED.** `.memlog.md`: "(decision) Deferred canonical companion artifact paths, owners, versions, commands, and consumers to the Solution Architect, UX Designer, and Product Owner follow-on reconciliations before sprint-status synchronization or ready-for-dev." H17 is precisely that deferral, now one run older and with three divergent backlogs in play.

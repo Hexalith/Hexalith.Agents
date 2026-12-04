@@ -11,7 +11,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $root = Split-Path -Parent $PSScriptRoot
-$register = Get-Content (Join-Path $root '_bmad-output/planning-artifacts/external-dependency-register.md') -Raw
+$register = Get-Content (Join-Path $root '_bmad-output/initiative-agents/external-dependency-register.md') -Raw
 $records = @('EXT-PARTIES-1', 'EXT-CONV-AI-1', 'EXT-SECRETS-1', 'EXT-HOST-1')
 $blocked = @()
 foreach ($record in $records) {

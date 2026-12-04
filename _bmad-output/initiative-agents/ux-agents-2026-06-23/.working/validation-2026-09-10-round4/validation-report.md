@@ -1,10 +1,10 @@
 # Validation Report — Hexalith Agents
 
-- **DESIGN.md:** `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md`
-- **EXPERIENCE.md:** `_bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md`
+- **DESIGN.md:** `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md`
+- **EXPERIENCE.md:** `_bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md`
 - **Run at:** 2026-09-09 (third run of the day — after the FR-33 Update, the 16-fix prose pass, and the `Agents.AuditOperator` revert)
 - **Lenses:** rubric walker · accessibility · governance · implementation readiness (four, in parallel, each with regression duty)
-- **Baseline:** `.working/validation-2026-09-09-post-fr33/` — 96 findings (7 critical filings / 6 distinct, 35 high, 33 medium, 21 low)
+- **Baseline:** 2 — 96 findings (7 critical filings / 6 distinct, 35 high, 33 medium, 21 low)
 
 ## Overall verdict
 
@@ -167,7 +167,7 @@ Recorded because a re-reader should not spend a day re-checking it.
 
 - **The `Agents.AuditOperator` revert is clean and complete**, verified independently by three lenses. `Agents.ComplianceInspector` returns zero hits across `_bmad-output/`, `src/` and `test/`. § Authorization roles' six-role/five-constant map matches AD-30 character for character, and the label-on-a-stable-identifier paragraph is correct against the `ConversationOwner`/Conversation Facilitator precedent.
 - **The prose pass landed correctly.** "Ten families" is consistent at all five sites; "Five policy constants" is right; the three sentence splits preserved every rule.
-- **All sixteen § Shipped-code corrections rows are true against `src/` today** — though two of them undercount their own inventories (filed above).
+- **All sixteen § Shipped-code corrections rows are true against 21 today** — though two of them undercount their own inventories (filed above).
 - **Mechanical state is strong**: 22/22/22 three-way component parity, byte-identical and identically ordered; 19/19 token references resolving; 37/37 source paths resolving; every internal and external `§` pointer resolving; no malformed table rows; `FcFluentIcons` matching source.
 - **Eight Fluent v5 API claims MCP-verified correct** at the served build: `FluentButton.DisabledFocusable`, `AutoFocus`, `FluentCompoundButton`, `FluentDialogBody.FixedHeaderFooter`, `FluentDialog.PreventDismissOnEscape`, `FluentMessageBar.AriaLive`/`Animation`, `FluentBadge.IconLabel`, and the custom-action-buttons-break-Esc caveat.
 - **Repo law is respected throughout** — FrontComposer plus Fluent v5 only, no theme redefinition, no legacy v4/FAST token except as a named prohibition and a zero-hit inventory, and the single-`FluentAccordion` grouping rule carried per surface.

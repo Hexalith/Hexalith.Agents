@@ -1,9 +1,11 @@
 ---
 title: 'Story 5.11: Restore Reproducible Build and Host Verification'
-type: 'chore'
+type: "chore"
 created: '2026-11-20'
-status: 'in-progress'
+status: "in-progress"
 baseline_commit: 'e4b48774833a13be7ba8748e86da9a07f78e916d'
+ticket: 11
+baseline_revision: "e4b48774833a13be7ba8748e86da9a07f78e916d"
 ---
 
 # Restore reproducible build and host verification
@@ -29,8 +31,8 @@ The refreshed parent is `412528ed47dfa9bd33453784e70aaedc6dc2214d`. Evidence for
 | --- | --- |
 | Fetch recorded sources | Passed. An empty Git repository fetched the parent by SHA. A shallow, nonrecursive submodule update from the declared remotes checked out all 13 root gitlinks at the exact index revisions. There were zero initialized nested worktrees. |
 | Hosted Release CI | Passed on November 21. The build-and-test job completed the Release build, unit tests, after-unit-tests hook and integration stage. [CI job 136901781255](https://github.com/Hexalith/Hexalith.Agents/actions/runs/44922636989/job/136901781255) |
-| Debug/source qualification | Passed with SDK 11.0.100 and the released `Hexalith.Builds.Module.Cli` 6.4.4. The solution built with zero warnings and errors. All 6,667 tests passed across five projects with zero skips, including 37 Conversations source-adapter cases verified separately. The earlier contributor procedure built a development CLI that failed producer identity check `HXW009`. [Source verification receipt](tests/story-5-11-2026-11-22/source-verification.json) · [Build procedure](../../CONTRIBUTING.md#build-and-test) |
-| Nonpublishing rehearsal | Historical for `412528e`: the exact-SHA inventory was still only CI. The current candidate is `0d98305` below. [Candidate runs](https://api.github.com/repos/Hexalith/Hexalith.Agents/actions/runs?head_sha=412528ed47dfa9bd33453784e70aaedc6dc2214d) · [Release caller](../../.github/workflows/release.yml) |
+| Debug/source qualification | Passed with SDK 11.0.100 and the released `Hexalith.Builds.Module.Cli` 6.4.4. The solution built with zero warnings and errors. All 6,667 tests passed across five projects with zero skips, including 37 Conversations source-adapter cases verified separately. The earlier contributor procedure built a development CLI that failed producer identity check `HXW009`. [Source verification receipt](../../../../implementation-artifacts/tests/story-5-11-2026-11-22/source-verification.json) · [Build procedure](../../../../../CONTRIBUTING.md#build-and-test) |
+| Nonpublishing rehearsal | Historical for `412528e`: the exact-SHA inventory was still only CI. The current candidate is `0d98305` below. [Candidate runs](https://api.github.com/repos/Hexalith/Hexalith.Agents/actions/runs?head_sha=412528ed47dfa9bd33453784e70aaedc6dc2214d) · [Release caller](../../../../../.github/workflows/release.yml) |
 
 ## November 22 CiCd rehearsal investigation
 
@@ -57,6 +59,21 @@ The current parent is `0d98305f91899a088ddad0b0a23a596453913274`. Keep the Novem
 
 ## CiCd handoff
 
-The November 20 handoff recorded a mismatched Builds revision and obsolete verification scripts. The delivered workflows now use the same Builds tag, and the hosted after-unit-tests hook runs the maintained package-consumer check. CI uses Release/package mode. The November 21 fetch failures belong to `2b21256`. At `412528e` an empty-cache checkout fetched all 13 pins and Debug/source qualification passed. The remaining hosted gate is the nonpublishing rehearsal at `0d98305`. [Current CI](../../.github/workflows/ci.yml) · [Current release workflow](../../.github/workflows/release.yml) · [Package-consumer hook](../../.github/actions/after-unit-tests/action.yml)
+The November 20 handoff recorded a mismatched Builds revision and obsolete verification scripts. The delivered workflows now use the same Builds tag, and the hosted after-unit-tests hook runs the maintained package-consumer check. CI uses Release/package mode. The November 21 fetch failures belong to `2b21256`. At `412528e` an empty-cache checkout fetched all 13 pins and Debug/source qualification passed. The remaining hosted gate is the nonpublishing rehearsal at `0d98305`. [Current CI](../../../../../.github/workflows/ci.yml) · [Current release workflow](../../../../../.github/workflows/release.yml) · [Package-consumer hook](../../../../../.github/actions/after-unit-tests/action.yml)
 
-The Platform integration remains a separate Story 5.6 dependency. The four committed external qualification records retain their exact owner targets. [Acceptance criteria](../planning-artifacts/epics.md) · [Course correction and ownership](../planning-artifacts/sprint-change-proposal-2026-11-20.md)
+The Platform integration remains a separate Story 5.6 dependency. The four committed external qualification records retain their exact owner targets. [Acceptance criteria](../../../archive-v6/epics.md) · [Course correction and ownership](../../../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md)
+
+## v6 epic acceptance and dependencies
+
+As a module maintainer, I can build the recorded dependency set, install the shipped packages and start the server from a fresh checkout. Contributors and release operators can see which checks passed for each configuration.
+
+**Acceptance Criteria:**
+
+- All 13 direct submodules resolve to the exact commits recorded in the parent. Start with an empty cache and pass the Debug source build, including the Conversations adapters and their tests.
+- Build and test Release, verify installation of each of the six packages and their combined consumer, and review the resolved executable import paths, hashes and versions.
+- Start the built server in its own process. Verify the documented credential and dependency responses. Compare the supported versioned method/path inventory with the registered routes and verify the legacy provider-status refusal.
+- Run the product checks, Python tooling and a nonpublishing release rehearsal from the documented prerequisites. Coordinate shared workflow delivery with Hexalith.CiCd and require a green run at the resulting parent revision.
+
+**Owners and evidence.** The module developer owns package, host and route checks. The dependency owners supply reachable revisions. CiCd owns the delivered workflow. See the [course correction](../../../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md) for the starting evidence and handoff.
+
+At `412528e`, a fresh checkout resolved all 13 parent pins and hosted Release CI passed. The Debug/source solution built with zero warnings and errors, and all 37 Conversations source-adapter tests passed. The CiCd owner still owes a nonpublishing rehearsal for this candidate. The earlier receipts remain attributed to their tested revisions. [Current CI](https://github.com/Hexalith/Hexalith.Agents/actions/runs/44922636989) · [Qualification checklist](story-restore-reproducible-build-and-host-verification-plan.md)

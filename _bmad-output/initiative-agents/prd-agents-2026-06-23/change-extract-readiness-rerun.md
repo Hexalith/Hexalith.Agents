@@ -10,7 +10,7 @@ The proposal is approved (`status: approved`, approved by Administrator on 2026-
 
 - **Change authority:** `sprint-change-proposal-2026-08-01-readiness-rerun.md`, especially §§1, 2, 4.5, 5, 7, and 8.
 - **Prior approved authority preserved:** `sprint-change-proposal-2026-08-01.md`; its OQ decisions and Level 1-5 evidence definitions remain semantically valid. The rerun changes where the taxonomy is normative and how forward delivery is decomposed, not the taxonomy itself.
-- **Current PRD bundle checked:** `prd.md`, `addendum.md`, and `.memlog.md` in this workspace.
+- **Current PRD bundle checked:** `prd-agents-2026-06-23.md`, `addendum.md`, and `.memlog.md` in this workspace.
 - **Original product input checked:** `briefs/brief-agents-2026-06-23/brief.md`. It supports the single named V1 Agent, full Conversation context, explicit invocation, governed approval, and V1 exclusions.
 - **Technical research checked where relevant:** `research/technical-dapr-ai-agents-research-2026-06-23.md`. It supports durable recovery/idempotency, explicit versioning, bounded concurrency/queues, capacity validation, and evidence gates as concerns. Its generic recommendations to compact/summarize prompts or add retrieval are not V1 product authority and must not override the approved full-context-or-blocked decision.
 

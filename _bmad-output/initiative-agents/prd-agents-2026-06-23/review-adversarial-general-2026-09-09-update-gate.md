@@ -1,6 +1,6 @@
 # Adversarial Review — Hexalith Agents PRD (2026-09-09 revision)
 
-Reviewed: `prd.md` (status `final`, frontmatter `updated: 2026-09-08`, body revised 2026-09-09, 834 lines) and `addendum.md`. The 2026-09-08 adversarial pass (`review-adversarial-general-2026-09-08-validate.md`) was read so that closed findings are not repeated; this pass concentrates on the material that revision introduced and on whether the fixes hold under a literal reading.
+Reviewed: `prd-agents-2026-06-23.md` (status `final`, frontmatter `updated: 2026-09-08`, body revised 2026-09-09, 834 lines) and `addendum.md`. The 2026-09-08 adversarial pass (`review-adversarial-general-2026-09-08-validate.md`) was read so that closed findings are not repeated; this pass concentrates on the material that revision introduced and on whether the fixes hold under a literal reading.
 
 ## Verdict
 

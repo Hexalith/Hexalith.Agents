@@ -1,5 +1,9 @@
 ---
 baseline_commit: 7bb74654329ec67abdb6b47ceb0e1ded749e5d46
+ticket: 5
+status: "done"
+type: "feature"
+baseline_revision: "7bb74654329ec67abdb6b47ceb0e1ded749e5d46"
 ---
 
 # Story 1.5: Select Provider And Model For `hexa`
@@ -40,7 +44,7 @@ so that future Agent calls use an approved model choice with explainable readine
 **Then** the response fails closed
 **And** does not reveal Provider/model records from another tenant.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-1.5-Select-Provider-And-Model-For-hexa; prd.md#functional-requirements-fr-5-select-provider-and-model-per-agent; ARCHITECTURE-SPINE.md#AD-4-Interaction-Snapshot; ARCHITECTURE-SPINE.md#AD-9-Provider-Adapter-And-Catalog-Boundary; ARCHITECTURE-SPINE.md#AD-10-Provider-Capability-Floor]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.5-Select-Provider-And-Model-For-hexa; prd.md#functional-requirements-fr-5-select-provider-and-model-per-agent; ARCHITECTURE-SPINE.md#AD-4-Interaction-Snapshot; ARCHITECTURE-SPINE.md#AD-9-Provider-Adapter-And-Catalog-Boundary; ARCHITECTURE-SPINE.md#AD-10-Provider-Capability-Floor]
 
 ## Tasks / Subtasks
 
@@ -135,16 +139,16 @@ Rationale for putting the verdict in a **trusted envelope extension** (not the c
 
 Read these completely before editing — they are the exact patterns to extend (do not reshape Story 1.3/1.4 events or Story 1.2 catalog contracts):
 
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`, helpers `IsAgentAdmin`/`Denied`/`Invalid`/`ReadPartyLinkValidation`, consts `AgentAdminExtensionKey = "actor:agentsAdmin"` and `PartyLinkValidationExtensionKey = "party:linkValidation"`. Add the `SelectAgentProviderModel` handler + `ReadProviderSelectionValidation` here using the same cascade, and extend `Handle(ActivateAgent)`.
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs` — replay state (fields incl. `IsCreated`, `ConfigurationVersion`, `Lifecycle`, `PartyId`); `Apply(success)` mutates under `if (!IsCreated) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`. Add `ProviderId`/`ModelId`/`ProviderCapabilityVersion` + the two new `Apply` overloads here.
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs` — `ComputeActivationBlockers(displayName, instructions, hasPartyIdentity)`; centralizes the gate so the read path and the activation path stay in lock-step. Add the two provider params + blockers here (one place updates both callers).
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentInspection.cs` — pure read path → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`AgentNotFound`). Add the new view fields and pass provider presence (`true` ready) to the policy; keep it pure (no catalog read).
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentActivationBlocker.cs` (`Unknown=0…MissingPartyIdentity=4`) and `AgentStatusView.cs` (`…, bool HasPartyIdentity, IReadOnlyList<AgentActivationBlocker> ActivationBlockers`) — the exact enum/record shapes to extend additively (preserve ordinals; append fields, keep `ActivationBlockers` last).
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/PartyLinkValidationStatus.cs` — the verdict-enum template (`[JsonConverter(typeof(JsonStringEnumConverter))]`, `Unknown = 0` sentinel) to mirror for `ProviderSelectionValidationStatus`.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/Commands/LinkAgentPartyIdentity.cs`, `Events/AgentPartyIdentityLinked.cs`, `Events/Rejections/AgentPartyIdentityLinkRejected.cs` — bare-record + `IEventPayload`/`IRejectionEvent` marker style, no wall-clock fields. Mirror these for the provider command/event/rejection.
-- `Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/{ProviderModelEntryState,ProviderCatalogInspection}.cs` and `Hexalith.Agents.Contracts/ProviderCatalog/{ProviderCatalogEntryView,ProviderModelStatus,ProviderConfigurationState}.cs` — the catalog state/projection to read and the entry where the `CapabilityVersion` counter is added. `ProviderModelStatus`: `Unknown=0, Enabled, Disabled, Degraded, Failed`; `ProviderConfigurationState`: `Unknown=0, NotConfigured, Configured`.
+- 15 — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`, helpers `IsAgentAdmin`/`Denied`/`Invalid`/`ReadPartyLinkValidation`, consts `AgentAdminExtensionKey = "actor:agentsAdmin"` and `PartyLinkValidationExtensionKey = "party:linkValidation"`. Add the `SelectAgentProviderModel` handler + `ReadProviderSelectionValidation` here using the same cascade, and extend `Handle(ActivateAgent)`.
+- 16 — replay state (fields incl. `IsCreated`, `ConfigurationVersion`, `Lifecycle`, `PartyId`); `Apply(success)` mutates under `if (!IsCreated) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`. Add `ProviderId`/`ModelId`/`ProviderCapabilityVersion` + the two new `Apply` overloads here.
+- 17 — `ComputeActivationBlockers(displayName, instructions, hasPartyIdentity)`; centralizes the gate so the read path and the activation path stay in lock-step. Add the two provider params + blockers here (one place updates both callers).
+- 18 — pure read path → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`AgentNotFound`). Add the new view fields and pass provider presence (`true` ready) to the policy; keep it pure (no catalog read).
+- 19 (`Unknown=0…MissingPartyIdentity=4`) and `AgentStatusView.cs` (`…, bool HasPartyIdentity, IReadOnlyList<AgentActivationBlocker> ActivationBlockers`) — the exact enum/record shapes to extend additively (preserve ordinals; append fields, keep `ActivationBlockers` last).
+- 20 — the verdict-enum template (`[JsonConverter(typeof(JsonStringEnumConverter))]`, `Unknown = 0` sentinel) to mirror for `ProviderSelectionValidationStatus`.
+- 21, 22, 23 — bare-record + `IEventPayload`/`IRejectionEvent` marker style, no wall-clock fields. Mirror these for the provider command/event/rejection.
+- 24 and 25 — the catalog state/projection to read and the entry where the `CapabilityVersion` counter is added. `ProviderModelStatus`: `Unknown=0, Enabled, Disabled, Degraded, Failed`; `ProviderConfigurationState`: `Unknown=0, NotConfigured, Configured`.
 - `Hexalith.Agents/src/Hexalith.Agents.Server/{Program.cs, Ports/DeferredAgentCommandDispatcher.cs, Ports/IAgentCommandDispatcher.cs, Application/Agents/AgentPartyIdentityOrchestrator.cs}` — the host scans `typeof(AgentsAssemblyMarker).Assembly`, so new aggregate handlers auto-register (no `Handle` wiring needed). `AgentPartyIdentityOrchestrator` + `DeferredAgentCommandDispatcher` are the exact orchestration/deferred-binding templates to mirror for the provider reader/orchestration. `IAgentCommandDispatcher` is the dispatch seam to reuse.
-- `Hexalith.Agents/tests/Hexalith.Agents.Tests/{AgentTestData,ProviderCatalogTestData}.cs` — `Envelope<T>(... isAgentsAdmin ...)` builder (extend with `provider:selectionValidation`), `ApplyAll` dispatch switch (add new events), `ProcessAndApplyAsync` E2E driver, and the catalog test fixtures.
+- 26 — `Envelope<T>(... isAgentsAdmin ...)` builder (extend with `provider:selectionValidation`), `ApplyAll` dispatch switch (add new events), `ProcessAndApplyAsync` E2E driver, and the catalog test fixtures.
 
 What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit usings, warnings-as-errors, Central Package Management (no inline versions), provider-SDK-free + secret-value-free public contracts, pure replay-safe aggregates, and the Agents-module **no-`UtcNow`-in-aggregates** convention (occurrence time comes from EventStore metadata; actor from `envelope.UserId`). [Source: 1-4-link-hexa-to-a-party-identity.md#Current-Code-State-To-Preserve; ARCHITECTURE-SPINE.md#Stack; #Consistency-Conventions]
 
@@ -152,7 +156,7 @@ What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit using
 
 The selection orchestration consumes the **in-module** `ProviderCatalog` read path — no sibling-module client, no provider SDK. Verified facts:
 
-- **Read entry point** (`Hexalith.Agents/ProviderCatalog/ProviderCatalogInspection.cs`): `GetEntry(ProviderCatalogState? state, bool isProviderAdmin, string providerId, string modelId) → ProviderCatalogInspectionResult` and `ListEntries(state, isProviderAdmin, bool includeDisabled)`. Pure logic over rehydrated catalog state; fail-closed (`NotAuthorized`/`EntryNotFound`); cross-tenant isolation is structural (single-tenant catalog state). The live read-model binding is **deferred** (Story 1.2 scope note) — hence Task 6's `DeferredProviderCatalogReader`.
+- **Read entry point** (27): `GetEntry(ProviderCatalogState? state, bool isProviderAdmin, string providerId, string modelId) → ProviderCatalogInspectionResult` and `ListEntries(state, isProviderAdmin, bool includeDisabled)`. Pure logic over rehydrated catalog state; fail-closed (`NotAuthorized`/`EntryNotFound`); cross-tenant isolation is structural (single-tenant catalog state). The live read-model binding is **deferred** (Story 1.2 scope note) — hence Task 6's `DeferredProviderCatalogReader`.
 - **`ProviderCatalogInspectionResult`** (`…Contracts/ProviderCatalog/ProviderCatalogInspectionResult.cs`): `{ ProviderCatalogInspectionStatus Status; IReadOnlyList<ProviderCatalogEntryView> Entries }`. **`ProviderCatalogInspectionStatus`**: `Success = 0, NotAuthorized, EntryNotFound`.
 - **`ProviderCatalogEntryView`** (the safe projection — no secrets) carries everything the verdict needs: `ProviderId`, `ModelId`, `DisplayLabel`, `ProviderModelStatus Status`, `bool SupportsTextGeneration`, `int ContextWindowTokenLimit`, `int MaxOutputTokenLimit`, `ProviderModelTimeoutPolicy TimeoutPolicy` (`{ int RequestTimeoutMilliseconds; int MaxRetries }`), `ProviderModelCapabilityFlags SafeCapabilityFlags`, `ProviderConfigurationState ConfigurationState`, `string? ConfigurationReferenceId`, `bool IsSelectableForNewActiveUse`, **+ the new `int CapabilityVersion` (Task 5)**. No raw credentials/secret values/SDK types ever appear.
 - **Enabled + configured semantics:** an entry is selectable iff `Status == ProviderModelStatus.Enabled` AND `ConfigurationState == ProviderConfigurationState.Configured` (a non-blank, regex-safe `ConfigurationReferenceId` is what makes state `Configured`; the secret *value* is never stored or exposed). `IsSelectableForNewActiveUse` already encodes `IsEnabled && Enabled`; the verdict additionally enforces text-gen + configured + metadata.
@@ -227,34 +231,34 @@ Precedence is top-to-bottom (existence → authorization → availability → en
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-1.5-Select-Provider-And-Model-For-hexa]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#functional-requirements-fr-5-select-provider-and-model-per-agent]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#functional-requirements-fr-4-manage-global-providers-aggregate]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#functional-requirements-fr-10-handle-generation-failure]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#functional-requirements-fr-19-enforce-tenant-isolation]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#functional-requirements-fr-20-enforce-role-and-policy-authorization]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#functional-requirements-fr-21-fail-closed-on-dependency-uncertainty]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#functional-requirements-fr-24-capture-agent-audit-evidence]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#provider-safety]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#auditability]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#non-goals]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-4-Interaction-Snapshot]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-9-Provider-Adapter-And-Catalog-Boundary]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-10-Provider-Capability-Floor]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-13-Idempotent-External-Effects]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#agent-readiness]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#provider-and-model]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#uj-1---nora-configures-hexa-for-a-tenant-launch]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#agent-readiness-badge]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#provider-status-badge]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#provider-catalog-grid]
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md#typography]
-- [Source: _bmad-output/implementation-artifacts/1-2-govern-provider-catalog-entries.md#Dev-Agent-Record]
-- [Source: _bmad-output/implementation-artifacts/1-4-link-hexa-to-a-party-identity.md#Design-Where-Each-Responsibility-Lives]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.5-Select-Provider-And-Model-For-hexa]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#functional-requirements-fr-5-select-provider-and-model-per-agent]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#functional-requirements-fr-4-manage-global-providers-aggregate]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#functional-requirements-fr-10-handle-generation-failure]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#functional-requirements-fr-19-enforce-tenant-isolation]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#functional-requirements-fr-20-enforce-role-and-policy-authorization]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#functional-requirements-fr-21-fail-closed-on-dependency-uncertainty]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#functional-requirements-fr-24-capture-agent-audit-evidence]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#provider-safety]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#auditability]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#non-goals]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-4-Interaction-Snapshot]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-9-Provider-Adapter-And-Catalog-Boundary]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-10-Provider-Capability-Floor]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-13-Idempotent-External-Effects]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#agent-readiness]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#provider-and-model]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#uj-1---nora-configures-hexa-for-a-tenant-launch]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#agent-readiness-badge]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#provider-status-badge]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#provider-catalog-grid]
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md#typography]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-govern-provider-catalog-entries-plan.md#Dev-Agent-Record]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-link-hexa-to-a-party-identity-plan.md#Design-Where-Each-Responsibility-Lives]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs]
@@ -382,3 +386,31 @@ No action items remain; the story is complete and verified.
 | 2026-06-24 | 0.1     | Created Story 1.5 context (Select Provider And Model For `hexa`): provider-selection contracts + pure `Agent` aggregate handler with trusted `provider:selectionValidation` verdict (fail-closed), `AgentState` provider/model/capability-version replay, `MissingProviderSelection`/`ProviderUnavailable` readiness gates, an additive replay-derived `CapabilityVersion` on the `ProviderCatalog` entry, and the `IProviderCatalogReader` port + `AgentProviderSelectionOrchestrator` (server-populated, client-stripped extensions; live catalog/dispatch binding deferred). Status → ready-for-dev. | Bob (Scrum Master) |
 | 2026-06-24 | 1.1     | Adversarial code review (story-automator): verified all 4 ACs and all 7 tasks against the implementation and git reality; re-ran build (0 warnings/0 errors) and the full suite (307 passing: 180 domain + 60 contracts + 67 server). 0 Critical/High/Medium findings; 1 Low (stale test counts in the Debug Log) auto-fixed. No production code changes required. Status → done. | Administrator (Review) |
 | 2026-06-24 | 1.0     | Implemented Story 1.5 (all 7 tasks): provider-selection contracts (`ProviderSelectionValidationStatus`, `SelectAgentProviderModel`, `AgentProviderModelSelected`, `AgentProviderModelSelectionRejected`, +2 activation blockers, +3 status-view fields); pure aggregate `Handle(SelectAgentProviderModel)` with trusted fail-closed `provider:selectionValidation` verdict + provider gate in `Handle(ActivateAgent)`; `AgentState` provider/model/capability-version replay; `ComputeActivationBlockers`/`AgentInspection` provider readiness wiring; replay-derived `ProviderCatalog` `CapabilityVersion`; Server `IProviderCatalogReader` port + `DeferredProviderCatalogReader` + `AgentProviderSelectionOrchestrator` + `AgentActivationProviderRevalidation` (live read-model/dispatch binding deferred). Build: 0 warnings / 0 errors. Tests: 298 passing (178 domain + 60 contracts + 60 server). Status → review. | Amelia (Dev) |
+
+## v6 epic acceptance and dependencies
+
+As an Agent Administrator,
+I want to select an enabled Provider/model from the governed catalog for `hexa`,
+So that future Agent calls use an approved model choice with explainable readiness and audit evidence.
+
+**Acceptance Criteria:**
+
+**Given** enabled Provider/model catalog entries exist
+**When** an authorized administrator selects a Provider/model for `hexa`
+**Then** the Agent configuration records `ProviderId`, `ModelId`, provider capability version, and configuration version
+**And** enough safe Provider/model identity is available for future Audit Evidence.
+
+**Given** the selected Provider/model is disabled, missing, not configured, not text-generation capable, or lacks required context/output/timeout metadata
+**When** the administrator attempts to select it or activate `hexa`
+**Then** the system rejects the selection or activation with a Provider readiness blocker
+**And** no provider SDK call or credential access occurs.
+
+**Given** an existing Agent selection is changed
+**When** future Agent configuration is inspected
+**Then** the new Provider/model applies only to future Agent Calls
+**And** prior configuration versions and historical evidence are not rewritten.
+
+**Given** provider/model status is displayed through setup status contracts
+**When** a caller lacks authorization or tenant access
+**Then** the response fails closed
+**And** does not reveal Provider/model records from another tenant.

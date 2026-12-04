@@ -1,5 +1,9 @@
 ---
 baseline_commit: 501407baea45a1cb9be4479ab4ca3f63651be922
+ticket: 1
+status: "done"
+type: "feature"
+baseline_revision: "501407baea45a1cb9be4479ab4ca3f63651be922"
 ---
 
 # Story 2.1: Request `hexa` From A Source Conversation
@@ -40,7 +44,7 @@ so that I can request contextual help without leaving the Conversation or creati
 **Then** raw prompt/context content is excluded or protected according to EventStore payload-protection/redaction conventions
 **And** no unrelated tenant data is exposed.
 
-[Source: _bmad-output/planning-artifacts/epics.md#Story-2.1-Request-hexa-From-A-Source-Conversation; _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-8-Call-Agent-From-Conversation; #FR-24-Capture-Agent-Audit-Evidence; _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries; #AD-4-Interaction-Snapshot; #AD-13-Idempotent-External-Effects; #AD-14-Sensitive-Content-And-Secret-Safety]
+[Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.1-Request-hexa-From-A-Source-Conversation; _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-8-Call-Agent-From-Conversation; #FR-24-Capture-Agent-Audit-Evidence; _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries; #AD-4-Interaction-Snapshot; #AD-13-Idempotent-External-Effects; #AD-14-Sensitive-Content-And-Secret-Safety]
 
 ## Tasks / Subtasks
 
@@ -93,7 +97,7 @@ so that I can request contextual help without leaving the Conversation or creati
 
 ### Critical Guardrails
 
-- This story is the **AgentInteraction request-creation step ONLY**. Implement: the `AgentInteraction` aggregate + state, the `RequestAgentInteraction` command, the `InteractionRequested` event (with snapshot), rejections, the request orchestration (deterministic id + snapshot assembly), the safe status reference/view, and tests. Do **NOT** implement: authorization/dependency gating (Story 2.2), Conversation context building/reads (Story 2.3), provider generation + safety checks (Story 2.4), automatic posting to Conversations (Story 2.5), or invocation UX/status UI (Story 2.6). [Source: _bmad-output/planning-artifacts/epics.md#Epic-2-Safe-Conversation-Invocation-And-Automatic-Replies]
+- This story is the **AgentInteraction request-creation step ONLY**. Implement: the `AgentInteraction` aggregate + state, the `RequestAgentInteraction` command, the `InteractionRequested` event (with snapshot), rejections, the request orchestration (deterministic id + snapshot assembly), the safe status reference/view, and tests. Do **NOT** implement: authorization/dependency gating (Story 2.2), Conversation context building/reads (Story 2.3), provider generation + safety checks (Story 2.4), automatic posting to Conversations (Story 2.5), or invocation UX/status UI (Story 2.6). [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Epic-2-Safe-Conversation-Invocation-And-Automatic-Replies]
 - `AgentInteraction` is its **own aggregate boundary** (AD-2), distinct from `Agent` and `ProviderCatalog`. It owns each call, the request snapshot, and (in later stories) generation attempts, proposal lifecycle, and posting outcome. It snapshots Agent/ProviderCatalog state; it never mutates them. [Source: ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries; #AD-4-Interaction-Snapshot]
 - **AD-4 snapshot is the heart of this story.** The interaction must freeze Agent configuration version, instructions version, response mode, approver policy version, `ProviderId`, `ModelId`, provider capability version, caller `PartyId`, source `ConversationId`, and context-build policy at request time so later Agent/ProviderCatalog edits affect only future interactions. (Content-safety policy version is additionally snapshotted as an additive extension anticipating Story 2.4 — it is not part of AD-4's enumerated floor.) [Source: ARCHITECTURE-SPINE.md#AD-4-Interaction-Snapshot; PRD FR-8 "Every Agent Call records caller, Agent, Source Conversation, request timestamp, and response mode"]
 - **Pure aggregate, side effects outside (AD-3).** The aggregate emits events only. The deterministic id, the Agent snapshot read, and all dependency reads happen in Server orchestration/adapters and feed back through the command. No `UtcNow`, no `Guid.NewGuid`, no I/O in `Handle`/`Apply`. [Source: ARCHITECTURE-SPINE.md#AD-3-Pure-Aggregates-Side-Effects-Outside; Hexalith.EventStore/_bmad-output/project-context.md]
@@ -127,15 +131,15 @@ No provider, no Conversations, no Parties calls anywhere in this flow. Context b
 
 Read these files completely before editing; they are the exact templates to mirror:
 
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` — static `Handle(command, state, envelope) -> DomainResult`, guard cascade order (null-check → admin/authorization → not-found/state-check → `Invalid(...)` structural validation → idempotent `NoOp` → success event), `CreateMatchesExisting` duplicate compare, private `Denied(...)`/`Invalid(...)` rejection factories. `AgentInteraction` is explicitly named there as a future distinct aggregate.
-- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs` — `sealed class`, `IsCreated` flag, mutate only in `Apply(success)` under `if (!IsCreated) return;`, no-op `Apply` per rejection via `MarkReplayOnlyEventHandled()`, monotonic version ints. These are the exact snapshot source fields (`ConfigurationVersion`, `InstructionsVersion`, `ResponseMode`, `ApproverPolicyVersion`, `ProviderId`, `ModelId`, `ProviderCapabilityVersion`, `ContentSafetyPolicyVersion`).
-- `Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs` + `ProviderCatalogState.cs` — second worked example of the same aggregate/state pattern, including dictionary-keyed child state and composite-key helpers if you need a parallel.
-- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/Commands/LinkAgentPartyIdentity.cs` and `Events/AgentPartyIdentityLinked.cs` — the canonical "store only an opaque `PartyId` reference, not PII; no wall-clock field; id+tenant from envelope" command/event shape.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Application/Agents/AgentProviderSelectionOrchestrator.cs` (reads a sibling via a port + verdict) and `AgentResponseModeOrchestrator.cs` (the simpler no-verdict variant) — the thin orchestration shape, `BuildTrustedExtensions` strip/repopulate, and deferred dispatch.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Ports/DeferredProviderCatalogReader.cs` + `IProviderCatalogReader.cs` + `DeferredAgentCommandDispatcher.cs` + `IAgentCommandDispatcher.cs` — the deferred-binding placeholder pattern to copy for `IAgentConfigurationSnapshotReader`/`DeferredAgentConfigurationSnapshotReader`.
-- `Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs` — canonical host (`AddEventStoreDomainService(typeof(AgentsAssemblyMarker).Assembly, typeof(ServerAssemblyMarker).Assembly)` + `AddDaprClient()` + `UseEventStoreDomainService()`); add the new orchestrator/port/reader registrations alongside the existing deferred ones. The new aggregate needs no host change (auto-discovered).
-- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentTestData.cs` and `AgentAggregateTests.cs`/`AgentStateReplayTests.cs` — fixture builders (`Envelope<T>`, `StateWith*`, `ApplyAll`, `ProcessAndApplyAsync`) and the snake_case `[Fact]` Shouldly style to reuse.
-- `Hexalith.Agents/tests/Hexalith.Agents.Contracts.Tests/ContractsSecretNonDisclosureTests.cs` and `AgentContractsRoundTripTests.cs` — the assembly-wide secret/PII guard (auto-covers new types) and round-trip pattern.
+- 21 — static `Handle(command, state, envelope) -> DomainResult`, guard cascade order (null-check → admin/authorization → not-found/state-check → `Invalid(...)` structural validation → idempotent `NoOp` → success event), `CreateMatchesExisting` duplicate compare, private `Denied(...)`/`Invalid(...)` rejection factories. `AgentInteraction` is explicitly named there as a future distinct aggregate.
+- 22 — `sealed class`, `IsCreated` flag, mutate only in `Apply(success)` under `if (!IsCreated) return;`, no-op `Apply` per rejection via `MarkReplayOnlyEventHandled()`, monotonic version ints. These are the exact snapshot source fields (`ConfigurationVersion`, `InstructionsVersion`, `ResponseMode`, `ApproverPolicyVersion`, `ProviderId`, `ModelId`, `ProviderCapabilityVersion`, `ContentSafetyPolicyVersion`).
+- 23 + `ProviderCatalogState.cs` — second worked example of the same aggregate/state pattern, including dictionary-keyed child state and composite-key helpers if you need a parallel.
+- 24 and 25 — the canonical "store only an opaque `PartyId` reference, not PII; no wall-clock field; id+tenant from envelope" command/event shape.
+- 26 (reads a sibling via a port + verdict) and `AgentResponseModeOrchestrator.cs` (the simpler no-verdict variant) — the thin orchestration shape, `BuildTrustedExtensions` strip/repopulate, and deferred dispatch.
+- 27 + `IProviderCatalogReader.cs` + `DeferredAgentCommandDispatcher.cs` + `IAgentCommandDispatcher.cs` — the deferred-binding placeholder pattern to copy for `IAgentConfigurationSnapshotReader`/`DeferredAgentConfigurationSnapshotReader`.
+- 28 — canonical host (`AddEventStoreDomainService(typeof(AgentsAssemblyMarker).Assembly, typeof(ServerAssemblyMarker).Assembly)` + `AddDaprClient()` + `UseEventStoreDomainService()`); add the new orchestrator/port/reader registrations alongside the existing deferred ones. The new aggregate needs no host change (auto-discovered).
+- 29 and `AgentAggregateTests.cs`/`AgentStateReplayTests.cs` — fixture builders (`Envelope<T>`, `StateWith*`, `ApplyAll`, `ProcessAndApplyAsync`) and the snake_case `[Fact]` Shouldly style to reuse.
+- 30 and `AgentContractsRoundTripTests.cs` — the assembly-wide secret/PII guard (auto-covers new types) and round-trip pattern.
 
 What must be preserved:
 
@@ -189,7 +193,7 @@ Like Stories 1.2-1.8, keep the live external bindings deferred so the DI graph s
 - `IAgentCommandDispatcher` → existing `DeferredAgentCommandDispatcher` (no live dispatch yet).
 - Do NOT wire `IConversationClient`, provider adapters, or a runnable AppHost topology in this story.
 
-[Source: Hexalith.Agents/src/Hexalith.Agents.Server/Ports/DeferredProviderCatalogReader.cs; DeferredAgentCommandDispatcher.cs; _bmad-output/implementation-artifacts/1-2-govern-provider-catalog-entries.md#Completion-Notes-List]
+[Source: Hexalith.Agents/src/Hexalith.Agents.Server/Ports/DeferredProviderCatalogReader.cs; DeferredAgentCommandDispatcher.cs; _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-govern-provider-catalog-entries-plan.md#Completion-Notes-List]
 
 ### Latest Technical Information
 
@@ -207,30 +211,30 @@ Like Stories 1.2-1.8, keep the live external bindings deferred so the DI graph s
 
 New/changed code (no new projects — extend existing `Hexalith.Agents.Contracts`, `Hexalith.Agents`, `Hexalith.Agents.Server`, and the three test projects):
 
-- `src/Hexalith.Agents.Contracts/AgentInteraction/` — `RequestAgentInteraction` (Commands), `InteractionRequested` (Events), `InvalidAgentInteractionRequestRejection` + `AgentInteractionAlreadyRequestedRejection` (Events/Rejections), `GetAgentInteractionStatusQuery` (Queries), value objects/enums (`AgentInteractionStatus`, `AgentInteractionRequestValidationStatus`, `AgentInteractionReference`, `AgentInteractionStatusView`, `AgentInteractionSnapshot`).
-- `src/Hexalith.Agents/AgentInteraction/` — `AgentInteractionAggregate`, `AgentInteractionState`, `AgentInteractionRequestPolicy`.
-- `src/Hexalith.Agents.Server/Ports/` — `IAgentConfigurationSnapshotReader`, `DeferredAgentConfigurationSnapshotReader`, `AgentConfigurationSnapshot` (server-side reader result).
-- `src/Hexalith.Agents.Server/Application/AgentInteractions/` — `AgentInteractionRequestOrchestrator` (+ a deterministic-id helper).
-- `src/Hexalith.Agents.Server/Program.cs` — register orchestrator/port/reader.
-- `tests/` — `Hexalith.Agents.Tests/AgentInteractionTestData.cs`, `AgentInteractionAggregateTests.cs`, `AgentInteractionStateReplayTests.cs`; `Hexalith.Agents.Contracts.Tests/AgentInteractionContractsTests.cs` (+ round-trip); `Hexalith.Agents.Server.Tests/AgentInteractionRequestOrchestratorTests.cs`; `_bmad-output/implementation-artifacts/tests/2-1-test-summary.md`.
+- 32 — `RequestAgentInteraction` (Commands), `InteractionRequested` (Events), `InvalidAgentInteractionRequestRejection` + `AgentInteractionAlreadyRequestedRejection` (Events/Rejections), `GetAgentInteractionStatusQuery` (Queries), value objects/enums (`AgentInteractionStatus`, `AgentInteractionRequestValidationStatus`, `AgentInteractionReference`, `AgentInteractionStatusView`, `AgentInteractionSnapshot`).
+- 33 — `AgentInteractionAggregate`, `AgentInteractionState`, `AgentInteractionRequestPolicy`.
+- 34 — `IAgentConfigurationSnapshotReader`, `DeferredAgentConfigurationSnapshotReader`, `AgentConfigurationSnapshot` (server-side reader result).
+- 35 — `AgentInteractionRequestOrchestrator` (+ a deterministic-id helper).
+- 36 — register orchestrator/port/reader.
+- 37 — 38, `AgentInteractionAggregateTests.cs`, `AgentInteractionStateReplayTests.cs`; `Hexalith.Agents.Contracts.Tests/AgentInteractionContractsTests.cs` (+ round-trip); `Hexalith.Agents.Server.Tests/AgentInteractionRequestOrchestratorTests.cs`; `_bmad-output/implementation-artifacts/tests/2-1-test-summary.md`.
 
 Discovery loaded: root epics + nested planning artifacts (PRD `prd-agents-2026-06-23`, architecture spine `architecture-agents-2026-06-23-2`, UX design/experience, implementation-readiness report), the as-built Agents module source (Agent/ProviderCatalog aggregates, contracts, server orchestrators/ports, prior story files 1.2/1.7/1.8), and sibling `project-context.md` files for EventStore, Conversations, Parties, and Tenants. No root `project-context.md` exists for `agents`; persistent facts came from the sibling module contexts (EventStore aggregate purity, source references for siblings, opaque cross-module id references, payload redaction precedent). This story was prepared with parallel research subagents analyzing the domain, contracts, and cross-module/prior-story conventions.
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-2.1-Request-hexa-From-A-Source-Conversation]
-- [Source: _bmad-output/planning-artifacts/epics.md#Epic-2-Safe-Conversation-Invocation-And-Automatic-Replies]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-8-Call-Agent-From-Conversation]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-24-Capture-Agent-Audit-Evidence]
-- [Source: _bmad-output/planning-artifacts/prds/prd-agents-2026-06-23/prd.md#FR-19-Enforce-Tenant-Isolation]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-2-Aggregate-Boundaries]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-4-Interaction-Snapshot]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-6-Conversations-Boundary]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12-Authorization-And-Dependency-Uncertainty]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-13-Idempotent-External-Effects]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14-Sensitive-Content-And-Secret-Safety]
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-18-Hybrid-Agent-Runtime-Ownership]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.1-Request-hexa-From-A-Source-Conversation]
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Epic-2-Safe-Conversation-Invocation-And-Automatic-Replies]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-8-Call-Agent-From-Conversation]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-24-Capture-Agent-Audit-Evidence]
+- [Source: _bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md#FR-19-Enforce-Tenant-Isolation]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-2-Aggregate-Boundaries]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-3-Pure-Aggregates-Side-Effects-Outside]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-4-Interaction-Snapshot]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-6-Conversations-Boundary]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12-Authorization-And-Dependency-Uncertainty]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-13-Idempotent-External-Effects]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14-Sensitive-Content-And-Secret-Safety]
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-18-Hybrid-Agent-Runtime-Ownership]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs]
 - [Source: Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs]
@@ -251,8 +255,8 @@ Discovery loaded: root epics + nested planning artifacts (PRD `prd-agents-2026-0
 - [Source: Hexalith.Parties/src/Hexalith.Parties.Contracts/PersonalDataAttribute.cs]
 - [Source: Hexalith.Parties/_bmad-output/project-context.md]
 - [Source: Hexalith.Tenants/_bmad-output/project-context.md]
-- [Source: _bmad-output/implementation-artifacts/1-2-govern-provider-catalog-entries.md#Completion-Notes-List]
-- [Source: _bmad-output/implementation-artifacts/1-7-configure-content-safety-policy-and-activation-gate.md]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-govern-provider-catalog-entries-plan.md#Completion-Notes-List]
+- [Source: _bmad-output/initiative-agents/tickets/epic-tenant-agent-setup-and-governance/tickets/story-configure-content-safety-policy-and-activation-gate-plan.md]
 
 ## Story Completion Status
 
@@ -356,3 +360,31 @@ No production code was changed by this review — the implementation is correct 
 | --- | --- |
 | 2026-06-24 | Implemented Story 2.1 (Request `hexa` From A Source Conversation): `AgentInteraction` aggregate/state/policy, the `RequestAgentInteraction` command + `InteractionRequested` event (with AD-4 snapshot) + typed rejections, the safe status reference/view/query, the deterministic-id + snapshot-assembly request orchestration with a deferred snapshot reader, and full domain/contract/server tests. Build 0W/0E; 533 module tests pass (280 domain + 96 contracts + 101 server + 156 UI regression). Status → review. |
 | 2026-06-24 | Senior adversarial review (auto-fix): re-verified build 0W/0E and re-ran all test projects — **656** pass (293 domain + 99 contracts + 108 server + 156 UI regression). 0 Critical/High/Medium findings. Reconciled stale test counts and added the QA-E2E artifact to the File List. Status → done. |
+
+## v6 epic acceptance and dependencies
+
+As a Conversation Participant,
+I want to explicitly call `hexa` from a Source Conversation with a prompt,
+So that I can request contextual help without leaving the Conversation or creating an anonymous AI response.
+
+**Acceptance Criteria:**
+
+**Given** `hexa` is active in setup readiness
+**When** an authorized Conversation Participant submits an Agent Call request with tenant, Source Conversation, Agent, caller, prompt, and idempotency metadata
+**Then** the system creates an `AgentInteraction` request record with deterministic identity and response mode snapshot
+**And** the request captures caller `PartyId`, source `ConversationId`, Agent configuration version, instructions version, approver policy version, Provider/model identity, Provider capability version, context policy, and request timestamp.
+
+**Given** the request is accepted
+**When** public API/client contracts return the result
+**Then** callers receive a structured Agent Call status reference rather than raw EventStore stream names, provider SDK details, or internal projection identifiers
+**And** repeated requests with the same idempotency metadata do not create duplicate interactions.
+
+**Given** V1 excludes ambient or external triggers
+**When** Conversation state changes without an explicit Agent Call
+**Then** no AgentInteraction is created
+**And** no provider invocation, proposal, or Conversation Message side effect occurs.
+
+**Given** prompt and Conversation-derived data are sensitive
+**When** the interaction is logged, traced, returned in status summaries, or represented in audit summaries
+**Then** raw prompt/context content is excluded or protected according to EventStore payload-protection/redaction conventions
+**And** no unrelated tenant data is exposed.

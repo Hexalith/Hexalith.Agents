@@ -2,7 +2,7 @@
 
 - **Spines:** `DESIGN.md`, `EXPERIENCE.md` (both `status: final`, `updated: 2026-09-12`)
 - **Mode:** Update, following the round-5 validation. Sequenced by user decision at activation: currency banner first, then the seven governance/buildability silences, then the bloat pass.
-- **Input:** `validation-report.md` — the 2026-09-12 round-5 four-lens validation. **87 findings: 8 critical / 27 high / 34 medium / 18 low.** Category verdicts: flow, tokens, components, states, inheritance and shape all *strong*; visual references *adequate*; **bloat & overspecification *thin***.
+- **Input:** 2 — the 2026-09-12 round-5 four-lens validation. **87 findings: 8 critical / 27 high / 34 medium / 18 low.** Category verdicts: flow, tokens, components, states, inheritance and shape all *strong*; visual references *adequate*; **bloat & overspecification *thin***.
 - **Prior-round closure carried into this run:** accessibility 22/22, governance 20/21, implementation readiness 24/26 (+1 partial, +1 carried). No lens found a regression.
 - **Scope worked:** criticals and highs only. The 34 medium and 18 low findings are unworked and remain open.
 

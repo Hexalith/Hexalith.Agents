@@ -10,7 +10,7 @@ purpose: Identify approved post-2026-08-01 amendments that mandate PRD changes a
 
 ## 1. Source Survey
 
-Glob over `_bmad-output/planning-artifacts/` found eight candidate docs dated on/after
+Glob over `_bmad-output/initiative-agents` found eight candidate docs dated on/after
 2026-08-02 (seven named in the task plus two additional found by glob:
 `sprint-change-proposal-2026-08-02.md` and
 `sprint-change-proposal-2026-08-04-dev-agent-record-gate.md`).
@@ -30,7 +30,7 @@ Glob over `_bmad-output/planning-artifacts/` found eight candidate docs dated on
 | S10 | `implementation-readiness-report-2026-08-04.md` | N/A (assessment) | Not an approval artifact | **NO.** Confirms 28/28 FR coverage and aligned PRD |
 
 **Conclusion of survey:** exactly one approved source (`sprint-change-proposal-2026-08-03.md`,
-§4.2, reaffirmed by S4) mandates changes to `prd.md`. It decomposes into five discrete
+§4.2, reaffirmed by S4) mandates changes to `prd-agents-2026-06-23.md`. It decomposes into five discrete
 amendments below.
 
 ## 2. Consolidated PRD-Affecting Approved Amendments
@@ -150,7 +150,7 @@ amendments below.
 | AM-5 `EXT-CONV-UI-1` dependency | §8 (L521, L523) | **MISSING** |
 
 - Approved PRD-affecting amendments: **5** (all from one approved source, `sprint-change-proposal-2026-08-03.md` §4.2, reaffirmed 2026-08-04).
-- Already landed in `prd.md`: **0**.
+- Already landed in `prd-agents-2026-06-23.md`: **0**.
 - Genuinely missing: **5**.
 - Non-PRD approved changes correctly excluded: architecture-spine edits (§4.3 of S3: AD-6/AD-8/AD-10/AD-15/AD-16), UX edits (§4.4 of S3), the 44-story epic graph, dependency/launch registers, sprint status, and the dev-agent-record workflow gate.
 

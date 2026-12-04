@@ -3,9 +3,9 @@ title: Superseded Epic 5 - Production Binding And Live Conformance
 status: superseded
 mustNotImplement: true
 supersededOn: 2026-08-02
-approvedProposal: /home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/sprint-change-proposal-2026-08-02.md
-supersededBy: /home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/sprint-change-proposal-2026-08-02.md
-sourceDocument: /home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/epics.md
+approvedProposal: _bmad-output/initiative-agents/sprint-change-proposal-2026-08-02/sprint-change-proposal-2026-08-02.md
+supersededBy: _bmad-output/initiative-agents/sprint-change-proposal-2026-08-02/sprint-change-proposal-2026-08-02.md
+sourceDocument: _bmad-output/initiative-agents/archive-v6/epics.md
 sourceEpic: 5
 archiveContainsVerbatimEpic: true
 verbatimSha256: 003a0b482ba1d9cb5e72d7eaf94c745a64afb94a622e778997514d05243ba45f

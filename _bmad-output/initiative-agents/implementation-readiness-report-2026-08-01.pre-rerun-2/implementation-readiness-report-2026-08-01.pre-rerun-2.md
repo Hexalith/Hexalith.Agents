@@ -12,17 +12,20 @@ assessor: Codex
 issueEntries: 29
 filesIncluded:
   prd:
-    - prds/prd-agents-2026-06-23/prd.md
-    - prds/prd-agents-2026-06-23/addendum.md
-    - prds/prd-agents-2026-06-23/reconcile-brief.md
+    - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
+    - ../prd-agents-2026-06-23/addendum.md
+    - ../prd-agents-2026-06-23/reconcile-brief.md
   architecture:
-    - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-    - architecture/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+    - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+    - ../architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
   epics:
-    - epics.md
+    - ../archive-v6/epics.md
   ux:
-    - ux-designs/ux-agents-2026-06-23/DESIGN.md
-    - ux-designs/ux-agents-2026-06-23/EXPERIENCE.md
+    - ../ux-agents-2026-06-23/DESIGN.md
+    - ../ux-agents-2026-06-23/EXPERIENCE.md
+type: "implementation-readiness"
+title: "Implementation Readiness Assessment Report"
+created: "2026-08-01"
 ---
 
 # Implementation Readiness Assessment Report
@@ -34,40 +37,40 @@ filesIncluded:
 
 ### PRD
 
-Primary document set: `prds/prd-agents-2026-06-23/`
+Primary document set: `../prd-agents-2026-06-23`
 
-- `prd.md` — 48,765 bytes; modified 2026-08-01
-- `addendum.md` — 1,912 bytes; modified 2026-06-23
-- `reconcile-brief.md` — 1,710 bytes; modified 2026-06-23
+- 1 — 48,765 bytes; modified 2026-08-01
+- 2 — 1,912 bytes; modified 2026-06-23
+- 3 — 1,710 bytes; modified 2026-06-23
 
 Supporting files found but excluded from the canonical assessment input:
 
-- `review-rubric.md` — 4,938 bytes; modified 2026-06-23
-- `validation-report.md` — 1,944 bytes; modified 2026-06-23
+- 4 — 4,938 bytes; modified 2026-06-23
+- 5 — 1,944 bytes; modified 2026-06-23
 
 No top-level whole document or indexed shard set was found.
 
 ### Architecture
 
-Primary document set: `architecture/architecture-agents-2026-06-23-2/`
+Primary document set: `../architecture-agents-2026-06-23-2`
 
-- `ARCHITECTURE-SPINE.md` — 34,152 bytes; modified 2026-08-01
-- `IMPLEMENTATION-CONVENTIONS.md` — 6,176 bytes; modified 2026-07-31
+- 7 — 34,152 bytes; modified 2026-08-01
+- 8 — 6,176 bytes; modified 2026-07-31
 
 Seven review documents under `reviews/` were found but excluded from the canonical assessment input. No top-level whole document or indexed shard set was found.
 
 ### Epics and Stories
 
-- `epics.md` — 108,178 bytes; modified 2026-08-01
+- 10 — 108,178 bytes; modified 2026-08-01
 
 No sharded version was found.
 
 ### UX Design
 
-Primary document set: `ux-designs/ux-agents-2026-06-23/`
+Primary document set: `../ux-agents-2026-06-23`
 
-- `DESIGN.md` — 18,908 bytes; modified 2026-08-01
-- `EXPERIENCE.md` — 28,451 bytes; modified 2026-08-01
+- 12 — 18,908 bytes; modified 2026-08-01
+- 13 — 28,451 bytes; modified 2026-08-01
 
 Five Markdown review and validation documents were found but excluded from the canonical assessment input. No top-level whole document or indexed shard set was found.
 
@@ -76,7 +79,7 @@ Five Markdown review and validation documents were found but excluded from the c
 - No whole-versus-sharded duplicates were found.
 - No required document category is missing.
 - The versioned, non-indexed document bundles and canonical files listed above were confirmed for assessment.
-- The previous same-day readiness report was preserved as `implementation-readiness-report-2026-08-01.pre-rerun.md` before this report was initialized.
+- The previous same-day readiness report was preserved as `../implementation-readiness-report-2026-08-01.pre-rerun/implementation-readiness-report-2026-08-01.pre-rerun.md` before this report was initialized.
 
 ## PRD Analysis
 
@@ -628,8 +631,8 @@ The document's Course Correction Authority states that Epics 1–4 are historica
 
 **Found and final.** The assessment used:
 
-- `ux-designs/ux-agents-2026-06-23/DESIGN.md` — final, updated 2026-08-01.
-- `ux-designs/ux-agents-2026-06-23/EXPERIENCE.md` — final, updated 2026-08-01.
+- 17 — final, updated 2026-08-01.
+- 18 — final, updated 2026-08-01.
 
 The two documents have an explicit ownership split: `DESIGN.md` owns visual semantics and components; `EXPERIENCE.md` owns behavior, surfaces, states, accessibility, responsive behavior, and flows.
 

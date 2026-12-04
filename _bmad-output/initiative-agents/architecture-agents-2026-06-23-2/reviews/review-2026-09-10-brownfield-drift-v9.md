@@ -56,7 +56,7 @@ already-documented PRD update pass" so a reviewer doesn't have to re-derive that
 Checked both clauses independently:
 
 1. **"2569/2569 tests passing"** — confirmed in
-   `_bmad-output/implementation-artifacts/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md`
+   `_bmad-output/initiative-agents/archive-v6/spec-5-3-govern-provider-models-and-pricing-through-live-operations.md`
    (`status: done`), Dev Agent Record § "Latest Release Test Evidence" (run 2026-09-08T15:32:15Z): a five-row
    per-project table (`Hexalith.Agents.Client.Tests` 6/6, `Hexalith.Agents.Contracts.Tests` 327/327,
    `Hexalith.Agents.Server.Tests` 458/458, `Hexalith.Agents.Tests` 739/739, `Hexalith.Agents.UI.Tests`

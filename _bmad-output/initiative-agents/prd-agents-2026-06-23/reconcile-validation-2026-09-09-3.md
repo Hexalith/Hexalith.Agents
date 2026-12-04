@@ -1,6 +1,6 @@
 # Reconciliation — validation-report.md run 2026-09-09T11:01Z (third 2026-09-09 update)
 
-Inputs: `change-extract-validation-2026-09-09-3.md` (124 findings), `reconcile-cross-artifact-2026-09-09-3.md` ("PRD sentences to change", items 1–16), and the product decisions recorded for every entry whose `Decision needed` was not `none`. Edited: `prd.md`, `addendum.md`. Not edited: any register, the Architecture Spine, the epics, or code.
+Inputs: `change-extract-validation-2026-09-09-3.md` (124 findings), `reconcile-cross-artifact-2026-09-09-3.md` ("PRD sentences to change", items 1–16), and the product decisions recorded for every entry whose `Decision needed` was not `none`. Edited: `prd-agents-2026-06-23.md`, `addendum.md`. Not edited: any register, the Architecture Spine, the epics, or code.
 
 Dispositions: `applied` (PRD text landed as drafted or merged with a co-located edit), `partial` (the PRD part of a MIXED entry landed; the other artifact's part is listed for correct-course), `diverged` (landed with wording that departs from the draft; the reason is in the note), `out-of-scope: <artifact>` (no PRD change; listed for correct-course), `code-side` (no PRD change; listed for correct-course).
 
@@ -170,7 +170,7 @@ Dispositions: `applied` (PRD text landed as drafted or merged with a co-located 
 ### sprint change proposal
 
 - 29-story versus 33-story count (CX-17).
-- `prd.md` must be listed under `amends_if_approved` for this update's PRD edits to be scheduled; the current proposal preserves `prd.md` unchanged (resync item 16).
+- `prd-agents-2026-06-23.md` must be listed under `amends_if_approved` for this update's PRD edits to be scheduled; the current proposal preserves `prd-agents-2026-06-23.md` unchanged (resync item 16).
 
 ### code
 
@@ -194,11 +194,11 @@ Resync items: 1–7 and 9–15 applied (item 8 replaced by the AC-1 wording; ite
 
 New identifiers: OQ-31; A-22 (Facilitator-only AI add restriction), A-23 (inspection aggregation bound and rate threshold), A-24 (attestation cadence), A-25 (cost-cap override bound), A-26 (2026-09-30 due date for the A-9..A-12 confirmations). New typed names: `DeferredAssumption`, `PostingWindowElapsed`, `SuspensionReviewOverdue`, `MirrorRefused`, `SafetyFailed`, `ContextUnavailable` (FR-9).
 
-`prd.md` line count: 1000 before, 1016 after. `addendum.md`: 52 before, 83 after. Frontmatter `status: final` and `updated: 2026-09-09` unchanged. Consistency sweep: every `A-n` tag has a row and every row is cited; every OQ, FR, SM, NFR, and UJ reference resolves; FR-8 step citations (FR-16, FR-32, SM-C4, §8.1) match the renumbered list; no leftover "pending register extension", "three are open", "ARCH-A-1 through ARCH-A-10", "more restrictive of", or `Committed` claim for `EXT-HOST-1`.
+`prd-agents-2026-06-23.md` line count: 1000 before, 1016 after. `addendum.md`: 52 before, 83 after. Frontmatter `status: final` and `updated: 2026-09-09` unchanged. Consistency sweep: every `A-n` tag has a row and every row is cited; every OQ, FR, SM, NFR, and UJ reference resolves; FR-8 step citations (FR-16, FR-32, SM-C4, §8.1) match the renumbered list; no leftover "pending register extension", "three are open", "ARCH-A-1 through ARCH-A-10", "more restrictive of", or `Committed` claim for `EXT-HOST-1`.
 
 ## Reviewer gate (third update)
 
-Inputs: `review-adversarial-general.md` (C-1, H-1..H-8, M-1..M-14, L-1..L-10), `review-rubric.md` (R-H-1, R-M-1..6, R-L-1..6), `review-consistency.md` (CI-1..CI-10, CX-1..CX-18), `review-implementation-drift.md` (D-H-1..3, D-M-1..6, D-L-1..4), all written against `prd.md` at 1016 lines. Edited: `prd.md`, `addendum.md`. Not edited: any register, the Architecture Spine, the epics, or code. Dispositions as in the table above; `deferred (Product)` means a reviewer finding left unapplied with owner Product, revisit at the next validate run.
+Inputs: `review-adversarial-general.md` (C-1, H-1..H-8, M-1..M-14, L-1..L-10), `review-rubric.md` (R-H-1, R-M-1..6, R-L-1..6), `review-consistency.md` (CI-1..CI-10, CX-1..CX-18), `review-implementation-drift.md` (D-H-1..3, D-M-1..6, D-L-1..4), all written against `prd-agents-2026-06-23.md` at 1016 lines. Edited: `prd-agents-2026-06-23.md`, `addendum.md`. Not edited: any register, the Architecture Spine, the epics, or code. Dispositions as in the table above; `deferred (Product)` means a reviewer finding left unapplied with owner Product, revisit at the next validate run.
 
 | ID | Severity | Disposition | Where / note |
 | --- | --- | --- | --- |
@@ -300,4 +300,4 @@ Counts by reviewer — adversarial (33): applied 8, diverged 7, deferred (Produc
 - **epics:** carry the same vocabulary; Story 6.6 (re-admission mirror on clear, roster version), 7.x (posting record, `PostingPending` deadline), 5.3/5.7 (declared tightening, `DataHandlingAcceptanceLapsed`), 8.x (`TriggerReviewOverdue` block, `DeferredAssumption` acceptance), and a provisioning story that re-homes the link command's provisioning leg before link is rejected.
 - **code:** as D-M-3..D-M-6 and D-L-3..D-L-4 above, plus the posting-record shape for automatic calls, the `PostingPending` deadline, the successor enums, and the signed-identity verification in the FR-34 attestation.
 
-`prd.md` line count: 1016 before, 1035 after. `addendum.md`: 83 before, 102 after. Frontmatter unchanged. Consistency sweep: A-1..A-28 roundtrip (every tag has a row, every row is tagged or cited); every FR, OQ, NFR, SM, SM-C, UJ, and A reference resolves; FR-8 step citations (FR-16 "2 through 10", FR-32 "step 5", SM-C4 "steps 2 and 4", FR-5 "step 4", §8.1 AD-13/AD-21 entries) match the unrenumbered list; FR-18 `PostingPending` rows match the deadline prose; no "AI-type Party", "exactly one open divergence", "One divergence is open", "reconciliation ledger", "six seams", "three classes", or tuple-counting leftovers; `SafetyFailed` appears only as the `AgentInteractionStatus` member; `ContextUnavailable` appears only with its coarse meaning.
+`prd-agents-2026-06-23.md` line count: 1016 before, 1035 after. `addendum.md`: 83 before, 102 after. Frontmatter unchanged. Consistency sweep: A-1..A-28 roundtrip (every tag has a row, every row is tagged or cited); every FR, OQ, NFR, SM, SM-C, UJ, and A reference resolves; FR-8 step citations (FR-16 "2 through 10", FR-32 "step 5", SM-C4 "steps 2 and 4", FR-5 "step 4", §8.1 AD-13/AD-21 entries) match the unrenumbered list; FR-18 `PostingPending` rows match the deadline prose; no "AI-type Party", "exactly one open divergence", "One divergence is open", "reconciliation ledger", "six seams", "three classes", or tuple-counting leftovers; `SafetyFailed` appears only as the `AgentInteractionStatus` member; `ContextUnavailable` appears only with its coarse meaning.

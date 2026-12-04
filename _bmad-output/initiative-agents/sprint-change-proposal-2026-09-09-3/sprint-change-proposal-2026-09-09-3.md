@@ -27,19 +27,19 @@ routed_to:
   - Test Architect
   - UX Owner
 trigger_artifacts:
-  - prds/prd-agents-2026-06-23/update-report-2026-09-09-3.md
-  - prds/prd-agents-2026-06-23/reconcile-validation-2026-09-09-3.md
-  - prds/prd-agents-2026-06-23/review-implementation-drift.md
+  - ../prd-agents-2026-06-23/update-report-2026-09-09-3.md
+  - ../prd-agents-2026-06-23/reconcile-validation-2026-09-09-3.md
+  - ../prd-agents-2026-06-23/review-implementation-drift.md
 governing_authority:
-  - prds/prd-agents-2026-06-23/prd.md
+  - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
 amends_if_approved:
-  - prds/prd-agents-2026-06-23/prd.md
-  - architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md
-  - external-dependency-register.md
-  - launch-readiness-register.md
-  - epics.md
-  - sprint-change-proposal-2026-09-09-2.md
-  - ../implementation-artifacts/sprint-status.yaml
+  - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
+  - ../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - ../external-dependency-register.md
+  - ../launch-readiness-register.md
+  - ../archive-v6/epics.md
+  - ../sprint-change-proposal-2026-09-09-2/sprint-change-proposal-2026-09-09-2.md
+  - ../archive-v6/sprint-status.yaml
 preserves:
   - FR-1 through FR-34, OQ-1 through OQ-31, and A-1 through A-28 as governing Product authority; the PRD edits proposed here are cross-document resyncs, not requirement changes
   - the V1 thesis, MVP scope, and the Epic 5 through 8 outcomes
@@ -47,6 +47,7 @@ preserves:
   - the 33 active stories of Epics 5 through 8 as they stand, plus one added provisioning story
   - RQ-1 as an operational release gate outside the story backlog
   - the UX spines, which a concurrent UX Update run is amending
+type: "change-proposal"
 ---
 
 # Sprint Change Proposal: Third 2026-09-09 PRD Downstream Reconciliation
@@ -68,10 +69,10 @@ Two facts changed after the update report was written and shape this proposal:
 | --- | --- | --- |
 | PRD §8.1 divergence list (lines 897-908) versus the Spine round-5 update report | The Spine now carries AD-5 human abandon, `PostingWindowElapsed`, the `PostingPending` stored deadline, the automatic posting record, the AD-12 distinct-Party share and 3-Party floor, the AD-13 ten-step order scoped to Confirmation mode, the AD-14 signed-identity pin and A-24 cadence, the AD-21 "step 5" citation, seam 7, and the AD-17 vocabulary rows. The PRD still lists these as open and cites the Spine at `updated: 2026-09-09` | Resync the PRD §8.1 pointer and divergence list to what round 5 closed and what it left open |
 | Spine residuals (agent verification against the PRD) | AD-7/AD-2 leave `MirrorRefused` undefined, say the acceptance path never yields `MembershipUnavailable`/`MembershipRejected`, conflate `ExternallyRemoved` with a mirrored block, and contradict FR-2's post-clear rule; AD-17 still limits `UnretiredAssumption` to Product, Architecture, and Governance owners; AD-20's lineage rule can skip the current policy; AD-21 lacks the single settlement instant; AD-22 says "no further automatic escalation"; AD-10/AD-2 carry no `DataHandlingVersion` model; the Conventions section says `AgentSetupWriteStatus` gains `Unknown = 0` additively, which FR-23 forbids; eleven Architecture-owned `ARCH-A` rows still carry `TBD` or a milestone | Amend the residual AD text, the Conventions register clause, and the Architecture Assumptions preamble; obtain literal dates from the co-owners |
-| `external-dependency-register.md` (`updated: 2026-09-10`, uncommitted) | Only the Branch B ruling landed. `EXT-PARTIES-1` is absent; `EXT-CONV-AI-1` still says "Six seams" and verifies the Party "is AI type"; `EXT-SECRETS-1` custodies no engine identity value; `EXT-CONV-UI-1` still says "Three artifact kinds"; the register has no data-handling text at all | Add the entry, the seam-7 and seam-1 text, the `EXT-SECRETS-1` scope, the fourth artifact kind, and the OQ-17 non-clearing clause |
-| `launch-readiness-register.md` (`updated: 2026-09-09`) | The 2026-09-09-2 proposal's edits are fully applied. `DeferredAssumption` and `SuspensionReviewOverdue` are absent and fail closed under the register's unknown-code rule; there is no record kind for the `RQ-1` scheduling event, deferral acceptance, SM-4 containment review, or engine qualification; the Release PM appears once, as a confirmer; `PayloadProtectionUnavailable` uses host-report wording the PRD rejects; `TriggerReviewOverdue` is report-only; `LR-PARTY-IDENTITY` still says "identity-link changes"; the Provider Readiness Contract has no data-handling gate; NFR-9 lacks the nearest-rank and p99 rules | Add the vocabulary, emitter, and record-kind rows; correct the attestation wording; add the data-handling gate; align NFR-9 |
-| `epics.md` (`updated` 2026-09-09; 33 stories in Epics 5-8, 59 total, matching `sprint-status.yaml` exactly) | The 2026-09-09-2 proposal's edits are applied. Inventory rows FR4, FR5, FR12, FR22, FR25, and FR27 predate the current FR text; `Draft`, `MembershipUnavailable`, `MembershipRejected`, the posting record, the `PostingPending` deadline, `PostingWindowElapsed`, `TriggerReviewOverdue` as an activation block, `DeferredAssumption`, `SuspensionReviewOverdue`, A-22..A-28, OQ-31, and `EXT-PARTIES-1` have no story text; no story creates the Agent and its Party atomically since the link command's provisioning leg was retired | Rewrite the six rows, add the story criteria, and add one provisioning story |
-| `sprint-change-proposal-2026-09-09-2.md` (`updated: 2026-09-10`, uncommitted) | Says "29-story structure" and "29 active stories" at four places although the first 2026-09-09 proposal had already added Stories 5.9, 5.10, 6.8, and 7.7 (33). It preserves `prd.md` unchanged, so no approved proposal schedules the PRD resync edits | Correct the count; schedule the PRD edits through this proposal |
+| `../external-dependency-register.md` (`updated: 2026-09-10`, uncommitted) | Only the Branch B ruling landed. `EXT-PARTIES-1` is absent; `EXT-CONV-AI-1` still says "Six seams" and verifies the Party "is AI type"; `EXT-SECRETS-1` custodies no engine identity value; `EXT-CONV-UI-1` still says "Three artifact kinds"; the register has no data-handling text at all | Add the entry, the seam-7 and seam-1 text, the `EXT-SECRETS-1` scope, the fourth artifact kind, and the OQ-17 non-clearing clause |
+| `../launch-readiness-register.md` (`updated: 2026-09-09`) | The 2026-09-09-2 proposal's edits are fully applied. `DeferredAssumption` and `SuspensionReviewOverdue` are absent and fail closed under the register's unknown-code rule; there is no record kind for the `RQ-1` scheduling event, deferral acceptance, SM-4 containment review, or engine qualification; the Release PM appears once, as a confirmer; `PayloadProtectionUnavailable` uses host-report wording the PRD rejects; `TriggerReviewOverdue` is report-only; `LR-PARTY-IDENTITY` still says "identity-link changes"; the Provider Readiness Contract has no data-handling gate; NFR-9 lacks the nearest-rank and p99 rules | Add the vocabulary, emitter, and record-kind rows; correct the attestation wording; add the data-handling gate; align NFR-9 |
+| `../archive-v6/epics.md` (`updated` 2026-09-09; 33 stories in Epics 5-8, 59 total, matching `sprint-status.yaml` exactly) | The 2026-09-09-2 proposal's edits are applied. Inventory rows FR4, FR5, FR12, FR22, FR25, and FR27 predate the current FR text; `Draft`, `MembershipUnavailable`, `MembershipRejected`, the posting record, the `PostingPending` deadline, `PostingWindowElapsed`, `TriggerReviewOverdue` as an activation block, `DeferredAssumption`, `SuspensionReviewOverdue`, A-22..A-28, OQ-31, and `EXT-PARTIES-1` have no story text; no story creates the Agent and its Party atomically since the link command's provisioning leg was retired | Rewrite the six rows, add the story criteria, and add one provisioning story |
+| `../sprint-change-proposal-2026-09-09-2/sprint-change-proposal-2026-09-09-2.md` (`updated: 2026-09-10`, uncommitted) | Says "29-story structure" and "29 active stories" at four places although the first 2026-09-09 proposal had already added Stories 5.9, 5.10, 6.8, and 7.7 (33). It preserves `prd.md` unchanged, so no approved proposal schedules the PRD resync edits | Correct the count; schedule the PRD edits through this proposal |
 | `review-implementation-drift.md` and the 2026-09-09-3 extract | 22 prior code-side drift findings (5 critical) remain open; the gate adds the posting-record shape, the `PostingPending` deadline, successor enums, signed-identity verification, the person-only Approver rule, the edit-time scan, `ContextReadUnavailable`, and the FR-8 gate checks | Carry as implementation follow-ups for the Agents Runtime Maintainer under existing stories, not as document amendments |
 
 ### Problem Classification
@@ -101,10 +102,10 @@ Substantive acceptance-criteria changes are proposed for Stories 5.2, 5.3, 5.7, 
 | --- | --- | --- |
 | `prd.md` | Cross-document pointers and the §8.1 divergence list lag the Spine round-5 update; §8 still calls the Story 5.3 approval open; §0 cites the register at `updated: 2026-09-09` | Resync amendment only, scheduled through this proposal; no FR text changes except where Product decides the ARCH-A-13 question (§7) |
 | `ARCHITECTURE-SPINE.md` | Residual AD-7/AD-2, AD-17, AD-20, AD-21, AD-22, AD-10/AD-2, AD-8, AD-13, AD-28, Conventions, and Assumptions-table gaps | Direct amendment; index version increments to 6 |
-| `external-dependency-register.md` | Six of seven requested edits missing | Direct amendment; ten records, all `Uncommitted` |
-| `launch-readiness-register.md` | Every third-update extension missing | Direct amendment |
-| `epics.md` | Six inventory rows, story vocabulary, posting and governance criteria, provisioning ownership | Direct amendment with one added story |
-| `sprint-change-proposal-2026-09-09-2.md` | Stale 29-story count; `prd.md` not schedulable through it | Factual correction and cross-reference only |
+| `../external-dependency-register.md` | Six of seven requested edits missing | Direct amendment; ten records, all `Uncommitted` |
+| `../launch-readiness-register.md` | Every third-update extension missing | Direct amendment |
+| `../archive-v6/epics.md` | Six inventory rows, story vocabulary, posting and governance criteria, provisioning ownership | Direct amendment with one added story |
+| `../sprint-change-proposal-2026-09-09-2/sprint-change-proposal-2026-09-09-2.md` | Stale 29-story count; `prd.md` not schedulable through it | Factual correction and cross-reference only |
 | `sprint-status.yaml` | Needs the new story key after the epics edit lands | Additive entry |
 | `DESIGN.md`, `EXPERIENCE.md` | Neither carries any of the eight new typed names; a UX Update run started 2026-09-10 is editing `EXPERIENCE.md` at the time of writing | Not amended here; recorded as concurrent activity (§7) |
 
@@ -151,11 +152,11 @@ These edits restate what other artifacts now record. They add no requirement and
 
 OLD:
 
-> (`_bmad-output/planning-artifacts/external-dependency-register.md`, `updated: 2026-09-09`)
+> (`_bmad-output/initiative-agents/external-dependency-register.md`, `updated: 2026-09-09`)
 
 NEW:
 
-> (`_bmad-output/planning-artifacts/external-dependency-register.md`, `updated: 2026-09-10`)
+> (`_bmad-output/initiative-agents/external-dependency-register.md`, `updated: 2026-09-10`)
 
 #### §8 Story 5.3 sentence (line 868)
 
@@ -379,7 +380,7 @@ Rows whose `TargetRetirementDate` is `TBD` or a milestone and must receive a lit
 
 Add to `sources:`: `../../prds/prd-agents-2026-06-23/update-report-2026-09-09-3.md`, `../../prds/prd-agents-2026-06-23/reconcile-validation-2026-09-09-3.md`, and `../../sprint-change-proposal-2026-09-09-3.md`.
 
-### 4.3 `external-dependency-register.md`
+### 4.3 `../external-dependency-register.md`
 
 #### New entry `EXT-PARTIES-1` (insert after `EXT-PROTECTION-1`)
 
@@ -463,7 +464,7 @@ Add: “A story completed while a dependency it consumes was `Uncommitted` is re
 
 The Provider Readiness Contract lives in the launch readiness register, not here; see §4.4. This register needs no `EXT-PROVIDER-1` change for data handling because the record is Agents-owned catalog truth, not an adapter seam.
 
-### 4.4 `launch-readiness-register.md`
+### 4.4 `../launch-readiness-register.md`
 
 #### Non-gate blocker sentence (line 19)
 
@@ -554,7 +555,7 @@ Add: `A business day in this register is FR-28's: 24 hours excluding Saturday an
 
 Line 108 (`LR-AUDIT-PROTECTION-DELETION`): append “Includes the FR-34 attestation evidence on the readiness record: the verified signed build identity and version against the Security-qualified value custodied through `EXT-SECRETS-1`, and the canary liveness result (seal, no-plaintext persisted bytes, unseal, DEK destroy, `Erased` replay), re-run at startup, on every readiness evaluation, hourly by default [A-24], and on host composition change. Invalidated additionally by engine identity/version, host composition, or attestation-cadence changes.” Line 106 (`LR-SECRETS`): append `and custody of the Security-qualified engine identity and version value the Release Operator provisions (FR-34)`. Line 202: add the attestation to the `PayloadProtectionLiveTests` scope. Placing the evidence under `LR-AUDIT-PROTECTION-DELETION` is the register's assignment; the PRD says only "on the readiness record".
 
-### 4.5 `epics.md`
+### 4.5 `../archive-v6/epics.md`
 
 #### Inventory rows (lines 44, 46, 60, 80, 86, 90)
 
@@ -715,7 +716,7 @@ NEW:
 
 Add the A-23 aggregation bound: post-hoc inspections by one Inspector touching more than 5 distinct Conversations in a rolling 30-day window are one wide inspection requiring prior Platform Operator approval; every unreviewed inspection is a compliance finding at the next launch-health review (FR-24).
 
-### 4.6 `sprint-change-proposal-2026-09-09-2.md`
+### 4.6 `../sprint-change-proposal-2026-09-09-2/sprint-change-proposal-2026-09-09-2.md`
 
 Factual corrections only; the approval it records is not reopened.
 
@@ -727,7 +728,7 @@ Retroactively adding `prd.md` to this approved proposal's `amends_if_approved` w
 
 ### 4.7 `sprint-status.yaml`
 
-After, and only after, the approved `epics.md` edit lands, add under `epic-5`:
+After, and only after, the approved `../archive-v6/epics.md` edit lands, add under `epic-5`:
 
 ```yaml
   5-11-provision-hexa-once-per-tenant: backlog
@@ -845,7 +846,7 @@ Duplicates across sources point to the earliest id: the context split is DM-3 = 
 2. The Spine's index version is 6; AD-7/AD-2 define `MirrorRefused`, the roster-version rule, and the acceptance-time membership rejections; AD-17 counts every owner; AD-20 evaluates every applicable version; AD-21 has one settlement instant; AD-22 has the compliance finding; AD-10/AD-2 carry the data-handling model; the Conventions clause names successor enums; no Architecture-owned row carries `TBD` or a milestone.
 3. The dependency register has ten `Uncommitted` records, seven seams on `EXT-CONV-AI-1`, by-id Party verification, the `EXT-SECRETS-1` custody scope, four `EXT-CONV-UI-1` artifact kinds, and the OQ-17 non-clearing clause.
 4. The launch register defines and emits `DeferredAssumption` and `SuspensionReviewOverdue`, carries the governance record kinds, states the attestation in Security-qualified-identity terms, blocks enablement and activation on `TriggerReviewOverdue`, gates on the data-handling record, and states the NFR-9 percentile rules.
-5. `epics.md` has 34 active stories with the provisioning story, six rewritten inventory rows, and every new typed name owned by exactly one story; `sprint-status.yaml` matches.
+5. `../archive-v6/epics.md` has 34 active stories with the provisioning story, six rewritten inventory rows, and every new typed name owned by exactly one story; `sprint-status.yaml` matches.
 6. The 2026-09-09-2 proposal says 33 where it said 29 and points to this proposal for the PRD edits.
 7. No dependency advanced in status and no owner value was invented.
 
@@ -1084,7 +1085,7 @@ Each entry states how the proposed solution works, what it buys, what it costs, 
 
 **Pros.** No further backlog growth; the debt stories were created for exactly this purpose; duplicates across the three sources collapse to one owner each.
 
-**Cons.** Story 6.8 is becoming an umbrella for contract members; if it grows further it should be split by aggregate. Assignment is documented here, not in `epics.md`, so a developer reading only the story text will not see the full list.
+**Cons.** Story 6.8 is becoming an umbrella for contract members; if it grows further it should be split by aggregate. Assignment is documented here, not in `../archive-v6/epics.md`, so a developer reading only the story text will not see the full list.
 
 **Alternative.** Four more debt stories. Rejected: the existing ones are not yet started, so adding parallel ones only fragments ownership.
 
@@ -1131,6 +1132,6 @@ Each entry states how the proposed solution works, what it buys, what it costs, 
 | A.11 New Story 5.11 | Proceed | Keep the "before 5.4" note under any id |
 | A.12 Posting record split | Proceed | 7.7's one-source test is the guard; `ARCH-A-14` before 7.4 |
 | A.13 Literal `ARCH-A` dates | Proceed | Deferral is not available for these rows; batch the dates |
-| A.14 Follow-ups under existing stories | Proceed | One pointer line per story in `epics.md` |
+| A.14 Follow-ups under existing stories | Proceed | One pointer line per story in `../archive-v6/epics.md` |
 | A.15 Correct the prior proposal | Proceed | None |
 | A.16 UX deferred | Proceed | Hand over the vocabulary checklist |

@@ -1,6 +1,6 @@
 # Adversarial Review — Hexalith Agents PRD (2026-09-09, second update)
 
-Reviewed: `prd.md` (status `final`, `updated: 2026-09-09`, 960 lines) and `addendum.md`. Baseline: `review-adversarial-general-2026-09-09-validate.md` (C-1..C-3, H-1..H-5, M-1..M-11, L-1..L-11). Consulted, only where a PRD claim depends on them: `architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` (ARCH-A table, AD-5, AD-8, AD-12, AD-22, AD-30), `external-dependency-register.md` (EXT-CONV-AI-1, EXT-PROTECTION-1), and `launch-readiness-register.md` (LR-PRODUCT-METRICS). Line numbers refer to `prd.md`.
+Reviewed: `prd-agents-2026-06-23.md` (status `final`, `updated: 2026-09-09`, 960 lines) and `addendum.md`. Baseline: `review-adversarial-general-2026-09-09-validate.md` (C-1..C-3, H-1..H-5, M-1..M-11, L-1..L-11). Consulted, only where a PRD claim depends on them: `architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md` (ARCH-A table, AD-5, AD-8, AD-12, AD-22, AD-30), `external-dependency-register.md` (EXT-CONV-AI-1, EXT-PROTECTION-1), and `launch-readiness-register.md` (LR-PRODUCT-METRICS). Line numbers refer to `prd-agents-2026-06-23.md`.
 
 ## Verdict
 

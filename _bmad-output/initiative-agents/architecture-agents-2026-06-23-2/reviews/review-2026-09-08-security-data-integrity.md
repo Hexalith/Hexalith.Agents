@@ -7,7 +7,7 @@ Independent reviewer walking ten security, compliance, and data-integrity concer
 Reviewed authority (read in full):
 
 - `ARCHITECTURE-SPINE.md` (updated 2026-08-02) and `IMPLEMENTATION-CONVENTIONS.md`
-- `prds/prd-agents-2026-06-23/prd.md` — NFR-1, NFR-2, NFR-5, NFR-6, NFR-7, NFR-10, NFR-11, §9 Data Governance, OQ-6..OQ-9
+- 2 — NFR-1, NFR-2, NFR-5, NFR-6, NFR-7, NFR-10, NFR-11, §9 Data Governance, OQ-6..OQ-9
 - `references/Hexalith.AI.Tools/hexalith-state-instructions.md` and the EventStore project context (identity = Domain + AggregateId + TenantId; `IEventPayloadProtectionService`, `PayloadProtectionState`, `IsRedacted`, `EventStoreDataProtectionOptions` exist in `Hexalith.EventStore.Contracts/Security`)
 - `launch-readiness-register.md` (gate inventory, projection inventory, deletion scope)
 - Code-reality anchors only where they expose a divergence the spine permits: `src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs` (self-describes as "tenant-scoped"; trusts server-populated envelope extension `actor:agentsProviderAdmin`), `spec-5-3-*.md` ("Do not disclose another tenant's existence, catalog rows, counts"), and the still-empty `Application/Workflows` and `Application/Activities` folders.

@@ -1,6 +1,10 @@
 ---
 baseline_commit: 7a35b30
 created: 2026-06-25T02:14:55+02:00
+ticket: 1
+status: "done"
+type: "feature"
+baseline_revision: "7a35b30c3908c5d7c57ce927dd27e7ad5f5dd264"
 ---
 
 # Story 4.1: Stable API And Client Contracts For Agent Operations
@@ -196,14 +200,14 @@ so that automation can manage and monitor governed Agent workflows without depen
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-4.1] - story and acceptance criteria.
-- [Source: _bmad-output/planning-artifacts/epics.md#Requirements-Inventory] - FR22, FR23, FR24, FR25, FR28 plus cross-cutting FR19-FR21.
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-12] - fail-closed authorization and dependency uncertainty.
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-14] - sensitive content and secret safety.
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-15] - public surface and UI parity.
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md#AD-17] - contract and test gates.
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#State-Patterns] - canonical Agent, provider, call, proposal, list/detail, and audit states.
-- [Source: _bmad-output/implementation-artifacts/3-7-proposal-detail-version-history-and-accessibility.md#Known-traps] - carry-forward deferred live binding, safe status, and Dev Agent Record accuracy lessons.
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-4.1] - story and acceptance criteria.
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Requirements-Inventory] - FR22, FR23, FR24, FR25, FR28 plus cross-cutting FR19-FR21.
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-12] - fail-closed authorization and dependency uncertainty.
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-14] - sensitive content and secret safety.
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-15] - public surface and UI parity.
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#AD-17] - contract and test gates.
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md#State-Patterns] - canonical Agent, provider, call, proposal, list/detail, and audit states.
+- [Source: _bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-proposal-detail-version-history-and-accessibility-plan.md#Known-traps] - carry-forward deferred live binding, safe status, and Dev Agent Record accuracy lessons.
 - [Source: Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs] - current deferred/live service composition.
 - [Source: Hexalith.Agents/src/Hexalith.Agents.Client/AgentsClientAssemblyMarker.cs] - client marker-only current state.
 - [Source: Hexalith.Agents/tests/Hexalith.Agents.Server.Tests/PublicContractPackageBoundaryTests.cs] - public package boundary guard to extend.
@@ -234,9 +238,9 @@ GPT-5 Codex
 
 ### File List
 
-- `_bmad-output/implementation-artifacts/4-1-stable-api-and-client-contracts-for-agent-operations.md`
-- `_bmad-output/implementation-artifacts/sprint-status.yaml`
-- `_bmad-output/implementation-artifacts/tests/test-summary.md`
+- `_bmad-output/initiative-agents/tickets/epic-operational-visibility-audit-integration-and-launch-readiness/tickets/story-stable-api-and-client-contracts-for-agent-operations-plan.md`
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml`
+- `_bmad-output/initiative-agents/test-summary.md`
 - `_bmad-output/implementation-artifacts/tests/4-1-qa-e2e-test-summary.md`
 - `Hexalith.Agents/Hexalith.Agents.slnx`
 - `Hexalith.Agents/src/Hexalith.Agents.Client/AgentsClient.cs`
@@ -292,7 +296,35 @@ GPT-5 Codex
 ### Findings (all auto-fixed)
 
 - 🟡 **MEDIUM — Stale Dev Agent Record test counts.** Completion Notes claimed `Client 4/4` and `Server 337/337`; actual runs are `6/6` and `340/340` (and the story's own QA test-summary artifacts already showed the correct numbers). This is the recurring Epic 2/3 stale-count finding called out by Task 6. *Fixed:* counts corrected.
-- 🟡 **MEDIUM — Incomplete File List.** Two Story-4.1 test artifacts (`tests/test-summary.md`, `tests/4-1-qa-e2e-test-summary.md`) were changed/added but not listed; Task 6 requires the File List to match `git status --short`. *Fixed:* added to File List.
+- 🟡 **MEDIUM — Incomplete File List.** Two Story-4.1 test artifacts (`../../../test-summary.md`, `../../../../implementation-artifacts/tests/4-1-qa-e2e-test-summary.md`) were changed/added but not listed; Task 6 requires the File List to match `git status --short`. *Fixed:* added to File List.
 - 🟢 **LOW — Misleading assembly-marker doc comment.** `AgentsClientAssemblyMarker` still described the assembly as a "buildable-shell placeholder" after the full public client surface landed. *Fixed:* doc comment updated; marker retained to match the cross-module assembly-anchor convention.
 
 No CRITICAL or HIGH issues found: the implementation matches all acceptance criteria, every `[x]` task is genuinely done, build is clean, and the full regression passes.
+
+## v6 epic acceptance and dependencies
+
+As an Integration Developer,
+I want stable public API/client contracts for Agent operations,
+So that automation can manage and monitor governed Agent workflows without depending on internals.
+
+**Acceptance Criteria:**
+
+**Given** setup, invocation, and proposal workflows exist
+**When** public API/client contracts are published
+**Then** contracts cover Provider administration, Agent administration, Agent invocation, proposal workflow, status inspection, and audit inspection
+**And** consumers do not need raw EventStore stream names, aggregate mechanics, projection internals, provider SDK details, or workflow SDK types.
+
+**Given** an integration caller submits an operation
+**When** authorization or validation fails
+**Then** the contract returns structured success/error results suitable for automation
+**And** errors do not leak provider secrets, raw payloads, stack traces, or unrelated tenant records.
+
+**Given** public contract changes are made during V1
+**When** contract tests and public API baselines run
+**Then** changes are additive-first or explicitly versioned when breaking
+**And** admin UI and client contracts share the same authorization outcomes.
+
+**Given** the API/client contracts expose operation status
+**When** callers inspect setup, invocation, proposal, posting, audit, or launch readiness state
+**Then** status terms align with the UX canonical states
+**And** pending states are not promoted to success.

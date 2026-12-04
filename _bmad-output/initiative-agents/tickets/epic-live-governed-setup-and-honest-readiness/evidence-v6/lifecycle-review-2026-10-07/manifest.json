@@ -1,6 +1,6 @@
 {
   "status": "CompletedWithDeferredPrerequisites",
-  "spec": "/home/administrator/projects/hexalith/agents/_bmad-output/implementation-artifacts/spec-5-4-apply-365-day-lifecycle.md",
+  "spec": "_bmad-output/initiative-agents/archive-v6/spec-5-4-apply-365-day-lifecycle.md",
   "completeDiff": "/tmp/agents54-365-complete-review-20261007.patch",
   "completeDiffBytes": 441276,
   "completeDiffSha256": "121b28932f9286dc9be33cecc892bf766c784e230ac93fb90695cfca0e841a4f",
