@@ -151,14 +151,14 @@ Durable owner (AgentHost: Agent Framework / Dapr Workflow)   ← AD-18, replay/i
 ### Current Code State To Preserve
 
 Read these files completely before editing — they are the exact templates to mirror:
-- 24 — the orchestrator template: `InteractionDomain` const, `_reservedExtensionKeys` + `BuildTrustedExtensions`, `CommandEnvelope` construction, per-read fail-closed `try/catch when (ex is not OperationCanceledException)`, return status via shared `Decide`. Its doc (lines 25-27) explicitly says it must NOT call a provider adapter because "generation is Story 2.4" — this story is that follow-on.
-- 25 — `Handle(BuildAgentInteractionContext)`: the exact guard cascade (ThrowIfNull → positive bind → terminal NoOp → precondition rejection → policy Evaluate → fall-through rejection) to copy.
-- 26 — the `Evaluate`/`Decide`/`Compute` twin-policy template (internal, `InternalsVisibleTo` Server but not Server.Tests).
-- 27 — mutable `sealed class`, nullable evidence fields, `Apply` overloads guarded by `if (!IsRequested) return;`, `MarkReplayOnlyEventHandled()` no-op for rejections.
-- 28 and 29 — the success-event and recorded-negative-event templates (the latter carries `Decision` + evidence, which `AgentOutputGenerationFailed` mirrors).
-- 30 and 31 — safe-evidence value-object and safe-reason-enum templates.
-- 32, `AgentContentSafetyConfiguration.cs`, `ContentSafetyFailureHandling.cs`, `ContentSafetyAuditTreatment.cs` — the safety contracts to ENFORCE (already created by Story 1.7; do not redefine).
-- 33 + `ProviderModelTimeoutPolicy.cs` + `ProviderModelStatus.cs` — provider readiness/budget/timeout/retry source.
+- `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionContextOrchestrator.cs` — the orchestrator template: `InteractionDomain` const, `_reservedExtensionKeys` + `BuildTrustedExtensions`, `CommandEnvelope` construction, per-read fail-closed `try/catch when (ex is not OperationCanceledException)`, return status via shared `Decide`. Its doc (lines 25-27) explicitly says it must NOT call a provider adapter because "generation is Story 2.4" — this story is that follow-on.
+- `src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs:143-180` — `Handle(BuildAgentInteractionContext)`: the exact guard cascade (ThrowIfNull → positive bind → terminal NoOp → precondition rejection → policy Evaluate → fall-through rejection) to copy.
+- `src/Hexalith.Agents/AgentInteraction/AgentInteractionContextPolicy.cs` — the `Evaluate`/`Decide`/`Compute` twin-policy template (internal, `InternalsVisibleTo` Server but not Server.Tests).
+- `src/Hexalith.Agents/AgentInteraction/AgentInteractionState.cs` — mutable `sealed class`, nullable evidence fields, `Apply` overloads guarded by `if (!IsRequested) return;`, `MarkReplayOnlyEventHandled()` no-op for rejections.
+- `src/Hexalith.Agents.Contracts/AgentInteraction/Events/AgentInteractionContextReady.cs` and `…/AgentInteractionGateFailed.cs` — the success-event and recorded-negative-event templates (the latter carries `Decision` + evidence, which `AgentOutputGenerationFailed` mirrors).
+- `src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionContextEvidence.cs` and `…/AgentInteractionContextBlockReason.cs` — safe-evidence value-object and safe-reason-enum templates.
+- `src/Hexalith.Agents.Contracts/Agent/AgentContentSafetyPolicy.cs`, `AgentContentSafetyConfiguration.cs`, `ContentSafetyFailureHandling.cs`, `ContentSafetyAuditTreatment.cs` — the safety contracts to ENFORCE (already created by Story 1.7; do not redefine).
+- `src/Hexalith.Agents.Contracts/ProviderCatalog/ProviderCatalogEntryView.cs` + `ProviderModelTimeoutPolicy.cs` + `ProviderModelStatus.cs` — provider readiness/budget/timeout/retry source.
 
 What must be preserved:
 - `AgentInteractionStatus` ordinals 0–6 unchanged; append 7–9 only.
@@ -214,7 +214,7 @@ Wrong precondition (status ≠ `ContextReady`) → `AgentOutputNotGeneratableRej
 ### Project Structure Notes
 
 New/changed code (no new projects — extend existing module):
-- **Contracts** (35): modify `AgentInteractionStatus.cs`; add `AgentOutputGenerationFailureReason.cs`, `AgentGenerationKind.cs`, `AgentGeneratedVersion.cs`, `AgentGenerationAttemptEvidence.cs`, `AgentOutputGenerationResult.cs` (+ `AgentGenerationOutcome` enum), `AgentOutputNotGeneratableReason.cs`; 36; 37, 38; 39. (Optionally extend `AgentInteractionStatusView.cs` additively for generation status — keep it content-free.)
+- **Contracts** (`src/Hexalith.Agents.Contracts/AgentInteraction/`): modify `AgentInteractionStatus.cs`; add `AgentOutputGenerationFailureReason.cs`, `AgentGenerationKind.cs`, `AgentGeneratedVersion.cs`, `AgentGenerationAttemptEvidence.cs`, `AgentOutputGenerationResult.cs` (+ `AgentGenerationOutcome` enum), `AgentOutputNotGeneratableReason.cs`; `Commands/GenerateAgentOutput.cs`; `Events/AgentOutputGenerated.cs`, `Events/AgentOutputGenerationFailed.cs`; `Events/Rejections/AgentOutputNotGeneratableRejection.cs`. (Optionally extend `AgentInteractionStatusView.cs` additively for generation status — keep it content-free.)
 - **Domain** (`src/Hexalith.Agents/AgentInteraction/`): modify `AgentInteractionAggregate.cs` (+ `Handle`), `AgentInteractionState.cs` (+ fields/Apply); add `AgentOutputGenerationPolicy.cs`.
 - **Server** (`src/Hexalith.Agents.Server/`): `Ports/IAgentGenerationProvider.cs` + `DeferredAgentGenerationProvider.cs` + request/result types; `Ports/IContentSafetyEvaluator.cs` + `DeferredContentSafetyEvaluator.cs` + request/result types; `Ports/IAgentContentSafetyPolicyReader.cs` + `DeferredAgentContentSafetyPolicyReader.cs` + result type; `Application/AgentInteractions/AgentInteractionGenerationOrchestrator.cs` + `AgentInteractionGenerationRequest.cs`/`AgentInteractionGenerationOutcomeResult.cs`; modify `Program.cs`.
 - **Tests:** add `AgentInteractionGenerationAggregateTests.cs`, `AgentInteractionGenerationContractsTests.cs`, `AgentInteractionGenerationOrchestratorTests.cs`; extend `AgentInteractionTestData.cs` + `AgentInteractionStateReplayTests.cs`; write `../../../../implementation-artifacts/tests/2-4-test-summary.md`.
@@ -224,8 +224,8 @@ Discovery loaded: epics.md (Epic 2 full, Stories 2.4/2.5/3.1 boundaries, FR cove
 ### References
 
 - [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.4-Generate-And-Safety-Check-Agent-Output]
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-2.5] (downstream automatic posting — out of scope here)
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.1] (downstream confirmation-mode proposal — out of scope here)
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.5] (downstream automatic posting — out of scope here)
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-3.1] (downstream confirmation-mode proposal — out of scope here)
 - [Source: prd FR9, FR10, FR12, FR19, FR20, FR21, FR26, FR27; NFR3, NFR6, NFR7]
 - [Source: ARCHITECTURE-SPINE.md#AD-2 (AgentInteraction ownership), #AD-3 (aggregate purity), #AD-5 (append-only version history / nothing approvable on failure), #AD-9 (provider adapter boundary), #AD-11 (no partial output), #AD-12 (fail closed), #AD-13 (deterministic ids / idempotent retry), #AD-14 (redaction & secret safety), #AD-17 (test gates), #AD-18 (single durable owner)]
 - [Source: ARCHITECTURE-SPINE.md#Structural-Seed, #Stack, #sequence-diagram (RecordGeneratedVersion / GenerationFailed)]
@@ -280,12 +280,12 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 ### File List
 
 **Contracts** (`src/Hexalith.Agents.Contracts/`)
-- 49 (modified — appended `Generated`/`GenerationFailed`/`SafetyFailed`)
+- `AgentInteraction/AgentInteractionStatus.cs` (modified — appended `Generated`/`GenerationFailed`/`SafetyFailed`)
 - `AgentInteraction/AgentOutputGenerationFailureReason.cs` (new)
 - `AgentInteraction/AgentGenerationKind.cs` (new)
 - `AgentInteraction/AgentGeneratedVersion.cs` (new)
 - `AgentInteraction/AgentGenerationAttemptEvidence.cs` (new)
-- 54 (new — `AgentGenerationOutcome` enum + result record)
+- `AgentInteraction/AgentOutputGenerationResult.cs` (new — `AgentGenerationOutcome` enum + result record)
 - `AgentInteraction/AgentOutputNotGeneratableReason.cs` (new)
 - `AgentInteraction/Commands/GenerateAgentOutput.cs` (new)
 - `AgentInteraction/Events/AgentOutputGenerated.cs` (new)
@@ -293,8 +293,8 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 - `AgentInteraction/Events/Rejections/AgentOutputNotGeneratableRejection.cs` (new)
 
 **Domain** (`src/Hexalith.Agents/`)
-- 61 (modified — `Handle(GenerateAgentOutput)`)
-- 62 (modified — `GeneratedVersions`/`GenerationFailureReason` + 3 `Apply`)
+- `AgentInteraction/AgentInteractionAggregate.cs` (modified — `Handle(GenerateAgentOutput)`)
+- `AgentInteraction/AgentInteractionState.cs` (modified — `GeneratedVersions`/`GenerationFailureReason` + 3 `Apply`)
 - `AgentInteraction/AgentOutputGenerationPolicy.cs` (new)
 
 **Server** (`src/Hexalith.Agents.Server/`)
@@ -304,19 +304,19 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 - `Ports/DeferredAgentGenerationProvider.cs` (new)
 - `Ports/IContentSafetyEvaluator.cs` (new)
 - `Ports/ContentSafetyEvaluationRequest.cs` (new)
-- 71 (new — `ContentSafetyVerdict` enum + result record)
+- `Ports/ContentSafetyEvaluationResult.cs` (new — `ContentSafetyVerdict` enum + result record)
 - `Ports/DeferredContentSafetyEvaluator.cs` (new)
 - `Ports/IAgentContentSafetyPolicyReader.cs` (new)
 - `Ports/AgentContentSafetyPolicyReadResult.cs` (new)
 - `Ports/DeferredAgentContentSafetyPolicyReader.cs` (new)
 - `Application/AgentInteractions/AgentInteractionGenerationOrchestrator.cs` (new)
-- 77 (new — request + outcome-result records)
+- `Application/AgentInteractions/AgentInteractionGenerationRequest.cs` (new — request + outcome-result records)
 - `Program.cs` (modified — Story 2.4 DI block)
 
 **Tests**
-- 78 (modified — generation fixtures + `ApplyAll` cases)
+- `tests/Hexalith.Agents.Tests/AgentInteractionTestData.cs` (modified — generation fixtures + `ApplyAll` cases)
 - `tests/Hexalith.Agents.Tests/AgentInteractionGenerationAggregateTests.cs` (new)
-- 80 (modified — generation replay tests)
+- `tests/Hexalith.Agents.Tests/AgentInteractionStateReplayTests.cs` (modified — generation replay tests)
 - `tests/Hexalith.Agents.Contracts.Tests/AgentInteractionGenerationContractsTests.cs` (new)
 - `tests/Hexalith.Agents.Server.Tests/AgentInteractionGenerationOrchestratorTests.cs` (new)
 - `_bmad-output/implementation-artifacts/tests/2-4-test-summary.md` (new)
@@ -353,6 +353,12 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 **Observations (no change required):**
 - **[Low — accepted]** `ReadBudgetAsync` maps any non-`Enabled` catalog status (incl. the reserved `Degraded`/`Failed`) to `ProviderDisabled` rather than `ProviderUnavailable`. Both terminate at `GenerationFailed` and fail closed, so there is no behavioural/audit-status difference in V1; `Degraded`/`Failed` are explicitly reserved for a later runtime-health story. Left as-is.
 - Code quality is exemplary: faithful mirroring of the context-orchestrator/aggregate/policy templates, thorough fail-closed exception scoping (`when (ex is not OperationCanceledException)`), CA1062-safe positive guards, and high-signal tests (real assertions, cross-seam end-to-end into the live aggregate, AD-14 no-leak guards, idempotency, cancellation propagation).
+
+## v7 requirement trace
+
+- R3 (FR-10) — Handle Generation Failure; see the imported criteria and governing epic.
+- R5 (FR-12) — Prevent Automatic Posting When Policy Fails; see the imported criteria and governing epic.
+- R9 (FR-27) — Enforce Safety Before Provider And Conversation Side Effects; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

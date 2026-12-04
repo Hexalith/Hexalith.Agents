@@ -154,16 +154,16 @@ No provider model invocation, no Conversations post, no proposal anywhere in thi
 
 Read these files completely before editing; they are the exact templates to mirror (do not reinvent):
 
-- 26 — the Story-2.1 `Handle(RequestAgentInteraction, …)`: guard cascade order, `RequestMatchesExisting`/`SnapshotsEqual` idempotency, pure events-only shape. Add the second `Handle(EvaluateAgentInteractionGate, …)` beside it.
-- 27 — `IsRequested` flag, `Apply(InteractionRequested)`, the `MarkReplayOnlyEventHandled()` no-op pattern, the `if (!IsRequested) return;` guard. Extend additively with `Status` + `GateVerdicts` and the three new `Apply` overloads.
-- 28 — the internal-static pure-helper shape and the `DefaultContextPolicyReference` const re-export. `AgentInvocationGatePolicy.cs` is its sibling.
-- 29 — **the authoritative gate precedent**: `Handle(ActivateAgent)` at `:205-252` reads orchestration-supplied verdicts and calls `ComputeActivationBlockers(...)` returning a blocker list → `AgentActivationBlockedRejection(agentId, blockers)`; the hardened verdict readers `ReadPartyLinkValidation`/`ReadProviderSelectionValidation`/`ReadApproverPolicyValidation` at `:576-603` (case-sensitive enum parse, fail-closed to `Unknown`); the `Denied(...)`/`Invalid(...)` rejection factories at `:812-816`. The gate's verdict-driven, fail-closed-to-Unknown evaluation copies this exactly.
-- 30 — the exact additive-enum + safe-classification shape to copy for `AgentInteractionGateCheck`.
-- 31 + `AgentInspectionStatus.cs` — the exact "fail-closed inspection result with a `null` view on NotAuthorized/NotFound" shape to copy for `AgentInteractionGateEvidenceResult`/`…InspectionStatus`.
-- 32 — the thin orchestrator shape, reserved-extension stripping (`_reservedExtensionKeys`), envelope build, deferred dispatch. `AgentInteractionGateOrchestrator` mirrors it with more readers.
-- 33 — `IAgentConfigurationSnapshotReader` + `DeferredAgentConfigurationSnapshotReader` (return-not-available deferral shape to copy), and the EXISTING reuse ports `IAgentPartyDirectory` (`ValidateExistingPartyAsync`/`AgentPartyValidationResult`), `IProviderCatalogReader` (`GetEntryAsync`/`ProviderCatalogEntryReadResult`), `IApproverPolicyResolver`. Do NOT duplicate these.
-- 34 — canonical host; add the three new reader registrations + the gate orchestrator alongside the existing deferred ones. The new aggregate handler is auto-discovered (no host change for it).
-- 35 / `AgentInteractionAggregateTests.cs` / `AgentInteractionStateReplayTests.cs`, 36, 37 — fixture builders and the snake_case `[Fact]` Shouldly style to extend.
+- `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs` — the Story-2.1 `Handle(RequestAgentInteraction, …)`: guard cascade order, `RequestMatchesExisting`/`SnapshotsEqual` idempotency, pure events-only shape. Add the second `Handle(EvaluateAgentInteractionGate, …)` beside it.
+- `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionState.cs` — `IsRequested` flag, `Apply(InteractionRequested)`, the `MarkReplayOnlyEventHandled()` no-op pattern, the `if (!IsRequested) return;` guard. Extend additively with `Status` + `GateVerdicts` and the three new `Apply` overloads.
+- `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/AgentInteractionRequestPolicy.cs` — the internal-static pure-helper shape and the `DefaultContextPolicyReference` const re-export. `AgentInvocationGatePolicy.cs` is its sibling.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` — **the authoritative gate precedent**: `Handle(ActivateAgent)` at `:205-252` reads orchestration-supplied verdicts and calls `ComputeActivationBlockers(...)` returning a blocker list → `AgentActivationBlockedRejection(agentId, blockers)`; the hardened verdict readers `ReadPartyLinkValidation`/`ReadProviderSelectionValidation`/`ReadApproverPolicyValidation` at `:576-603` (case-sensitive enum parse, fail-closed to `Unknown`); the `Denied(...)`/`Invalid(...)` rejection factories at `:812-816`. The gate's verdict-driven, fail-closed-to-Unknown evaluation copies this exactly.
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentActivationBlocker.cs` — the exact additive-enum + safe-classification shape to copy for `AgentInteractionGateCheck`.
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentInspectionResult.cs` + `AgentInspectionStatus.cs` — the exact "fail-closed inspection result with a `null` view on NotAuthorized/NotFound" shape to copy for `AgentInteractionGateEvidenceResult`/`…InspectionStatus`.
+- `Hexalith.Agents/src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionRequestOrchestrator.cs` — the thin orchestrator shape, reserved-extension stripping (`_reservedExtensionKeys`), envelope build, deferred dispatch. `AgentInteractionGateOrchestrator` mirrors it with more readers.
+- `Hexalith.Agents/src/Hexalith.Agents.Server/Ports/` — `IAgentConfigurationSnapshotReader` + `DeferredAgentConfigurationSnapshotReader` (return-not-available deferral shape to copy), and the EXISTING reuse ports `IAgentPartyDirectory` (`ValidateExistingPartyAsync`/`AgentPartyValidationResult`), `IProviderCatalogReader` (`GetEntryAsync`/`ProviderCatalogEntryReadResult`), `IApproverPolicyResolver`. Do NOT duplicate these.
+- `Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs` — canonical host; add the three new reader registrations + the gate orchestrator alongside the existing deferred ones. The new aggregate handler is auto-discovered (no host change for it).
+- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentInteractionTestData.cs` / `AgentInteractionAggregateTests.cs` / `AgentInteractionStateReplayTests.cs`, `Hexalith.Agents.Contracts.Tests/AgentInteractionContractsTests.cs`, `Hexalith.Agents.Server.Tests/AgentInteractionRequestOrchestratorTests.cs` — fixture builders and the snake_case `[Fact]` Shouldly style to extend.
 
 What must be preserved:
 
@@ -208,7 +208,7 @@ Deferred convention (mandatory, mirrors Stories 1.2–2.1): live external bindin
 - **Tenants:** `TenantId` is a meaningful caller-supplied string on the envelope (not a ULID/GUID) — never parsed. AD-12 mandates tenant access from **Agents' own local Tenants projection**, which Agents builds by projecting Tenants events (the projection itself is deferred). Do NOT depend on `Hexalith.Conversations.Server.TenantAccess.IConversationTenantAccessService` — that is Conversations' private gate; Agents owns its own. Tenant roles (`TenantReader`/`TenantContributor`/`TenantOwner`) and `TenantStatus` (`Active`/`Disabled`) are the projection inputs the reader maps to `TenantAccess` outcomes. [Source: Hexalith.Tenants/_bmad-output/project-context.md; ARCHITECTURE-SPINE.md#AD-12]
 - **Conversations:** access is verified through the PUBLIC `IConversationClient.GetConversationAsync(...)` authorized read seam (returns conversation detail + participants + freshness); `ConversationId` is opaque on the Agents side (a `string`, not the Conversations `record ConversationId(string Value)`). The AI author participant is `ParticipantType.AiAgent` (wire `"AIAgent"`) and the V1 conversation authority is `ParticipantRole.Facilitator` — relevant when the access reader checks the caller's role, and reused by Story 2.5 posting. No live `GetConversationAsync` call in THIS story (the reader is deferred); Story 2.3 wires it. [Source: Hexalith.Conversations/src/Hexalith.Conversations.Client/IConversationClient.cs; Contracts/Participants/ParticipantType.cs, ParticipantRole.cs; ARCHITECTURE-SPINE.md#AD-6; #AD-8]
 - **Parties:** `PartyId` is GUID-validated in Parties but stored as an opaque `string` on the Agents side (never parsed, never carrying name/contact). Caller and Agent Party validity both go through `IAgentPartyDirectory.ValidateExistingPartyAsync`. Personal data is `[PersonalData]`/GDPR-protected and must NEVER appear on a gate verdict/event/view (AC4). [Source: Hexalith.Parties/_bmad-output/project-context.md; Hexalith.Parties/src/Hexalith.Parties.Contracts/PersonalDataAttribute.cs; ARCHITECTURE-SPINE.md#AD-7]
-- **EventStore:** `CommandEnvelope.ToString()`/`EventEnvelope.ToString()` redact payloads with `[REDACTED]`; the gate adds no content-bearing fields anyway (only safe enums). `AggregateId` regex `^[a-zA-Z0-90)?$`, ≤256, no colons — the gate command reuses the Story-2.1 deterministic `AgentInteractionId` as `AggregateId` (no new id derivation). `DomainResult.Success`/`Rejection`/`NoOp` are the only outcome shapes; a result cannot mix events and rejections. [Source: Hexalith.EventStore/src/Hexalith.EventStore.Contracts/Commands/CommandEnvelope.cs; Identity/AggregateIdentity.cs; Results/DomainResult.cs; Hexalith.EventStore/_bmad-output/project-context.md]
+- **EventStore:** `CommandEnvelope.ToString()`/`EventEnvelope.ToString()` redact payloads with `[REDACTED]`; the gate adds no content-bearing fields anyway (only safe enums). `AggregateId` regex `^[a-zA-Z0-9]([a-zA-Z0-9._-]*[a-zA-Z0-9])?$`, ≤256, no colons — the gate command reuses the Story-2.1 deterministic `AgentInteractionId` as `AggregateId` (no new id derivation). `DomainResult.Success`/`Rejection`/`NoOp` are the only outcome shapes; a result cannot mix events and rejections. [Source: Hexalith.EventStore/src/Hexalith.EventStore.Contracts/Commands/CommandEnvelope.cs; Identity/AggregateIdentity.cs; Results/DomainResult.cs; Hexalith.EventStore/_bmad-output/project-context.md]
 
 ### Latest Technical Information
 
@@ -220,18 +220,18 @@ Deferred convention (mandatory, mirrors Stories 1.2–2.1): live external bindin
 - **Aggregate** (`Hexalith.Agents.Tests`): all-satisfied → `AgentInteractionAuthorized`/state `Authorized`; per authorization-class blocker → `AgentInteractionGateFailed(Denied)`; per readiness-class blocker → `AgentInteractionGateFailed(Blocked)`; mixed → `Denied` precedence; not-requested → `AgentInteractionGateNotEvaluableRejection(InteractionNotRequested)`; empty verdicts → `…(NoVerdictsProvided)`; idempotent re-evaluation on a gated interaction → `NoOp` (no decision flip); replay determinism over request+gate streams; persisted rejection replay-safe no-op; full `ProcessAsync` reflection-dispatch + JSON round-trip.
 - **Contracts** (`Hexalith.Agents.Contracts.Tests`): round-trip all new types; marker conformance (outcome events `IEventPayload`, rejection `IRejectionEvent`); enum serialize-by-name + `Unknown` fallback; secret/PII guard stays green; explicit assertion that verdict/evidence types expose ONLY the safe enums and that the evidence result view is `null` on NotAuthorized/NotFound; `AgentInteractionStatus` additive extension does not perturb existing `Unknown`/`Requested` round-trips.
 - **Server** (`Hexalith.Agents.Server.Tests`): per-check verdict mapping; fail-closed on reader throw/not-available → `Unavailable`; client-supplied verdicts discarded; reserved extensions stripped; all-deferred → `Denied`; **no provider invocation, no Conversations post, no proposal**; safe outcome (no stream names/provider detail/raw error); structural guard tests remain green.
-- Build/test loop (run from 38): `dotnet restore Hexalith.Agents.slnx`; `dotnet build Hexalith.Agents.slnx --configuration Release` (0W/0E); then `dotnet test` each of `Hexalith.Agents.Tests`, `Hexalith.Agents.Contracts.Tests`, `Hexalith.Agents.Server.Tests` individually `--configuration Release`. Do not run solution-wide `dotnet test`. (Regression: `Hexalith.Agents.UI.Tests` consumes Contracts — confirm it still builds/passes after the additive enum change.)
+- Build/test loop (run from `Hexalith.Agents/`): `dotnet restore Hexalith.Agents.slnx`; `dotnet build Hexalith.Agents.slnx --configuration Release` (0W/0E); then `dotnet test` each of `Hexalith.Agents.Tests`, `Hexalith.Agents.Contracts.Tests`, `Hexalith.Agents.Server.Tests` individually `--configuration Release`. Do not run solution-wide `dotnet test`. (Regression: `Hexalith.Agents.UI.Tests` consumes Contracts — confirm it still builds/passes after the additive enum change.)
 
 ### Project Structure Notes
 
 New/changed code (no new projects — extend existing `Hexalith.Agents.Contracts`, `Hexalith.Agents`, `Hexalith.Agents.Server`, and the three test projects):
 
-- 39 — `AgentInteractionGateCheck`, `AgentInteractionGateOutcome`, `AgentInvocationGateVerdict`, `AgentInteractionGateNotEvaluableReason`, `AgentInteractionGateInspectionStatus` (value objects/enums); `Commands/EvaluateAgentInteractionGate`; `Events/AgentInteractionAuthorized`, `Events/AgentInteractionGateFailed`; `Events/Rejections/AgentInteractionGateNotEvaluableRejection`; `Queries/GetAgentInteractionGateEvidenceQuery`, `Queries/AgentInteractionGateEvidenceView`, `Queries/AgentInteractionGateEvidenceResult`; **modify** `AgentInteractionStatus` (append `Authorized`/`Denied`/`Blocked`).
-- 47 — **modify** `AgentInteractionAggregate` (add gate `Handle`), `AgentInteractionState` (add `Status`/`GateVerdicts` + 3 `Apply`); **new** `AgentInvocationGatePolicy`.
-- 48 — **new** `ITenantAccessReader`/`DeferredTenantAccessReader`/`TenantAccessReadResult`, `IConversationAccessReader`/`DeferredConversationAccessReader`/`ConversationAccessReadResult`, `IAgentInvocationReadinessReader`/`DeferredAgentInvocationReadinessReader`/`AgentInvocationReadiness`.
-- 49 — **new** `AgentInteractionGateOrchestrator`, `AgentInteractionGateRequest` (+ `AgentInteractionGateOutcomeResult`).
-- 50 — **modify** (register 3 readers + gate orchestrator).
-- 51 — 52 (+ extend `AgentInteractionTestData.cs`, `AgentInteractionStateReplayTests.cs`); `Hexalith.Agents.Contracts.Tests/AgentInteractionGateContractsTests.cs`; `Hexalith.Agents.Server.Tests/AgentInteractionGateOrchestratorTests.cs`; `_bmad-output/implementation-artifacts/tests/2-2-test-summary.md`.
+- `src/Hexalith.Agents.Contracts/AgentInteraction/` — `AgentInteractionGateCheck`, `AgentInteractionGateOutcome`, `AgentInvocationGateVerdict`, `AgentInteractionGateNotEvaluableReason`, `AgentInteractionGateInspectionStatus` (value objects/enums); `Commands/EvaluateAgentInteractionGate`; `Events/AgentInteractionAuthorized`, `Events/AgentInteractionGateFailed`; `Events/Rejections/AgentInteractionGateNotEvaluableRejection`; `Queries/GetAgentInteractionGateEvidenceQuery`, `Queries/AgentInteractionGateEvidenceView`, `Queries/AgentInteractionGateEvidenceResult`; **modify** `AgentInteractionStatus` (append `Authorized`/`Denied`/`Blocked`).
+- `src/Hexalith.Agents/AgentInteraction/` — **modify** `AgentInteractionAggregate` (add gate `Handle`), `AgentInteractionState` (add `Status`/`GateVerdicts` + 3 `Apply`); **new** `AgentInvocationGatePolicy`.
+- `src/Hexalith.Agents.Server/Ports/` — **new** `ITenantAccessReader`/`DeferredTenantAccessReader`/`TenantAccessReadResult`, `IConversationAccessReader`/`DeferredConversationAccessReader`/`ConversationAccessReadResult`, `IAgentInvocationReadinessReader`/`DeferredAgentInvocationReadinessReader`/`AgentInvocationReadiness`.
+- `src/Hexalith.Agents.Server/Application/AgentInteractions/` — **new** `AgentInteractionGateOrchestrator`, `AgentInteractionGateRequest` (+ `AgentInteractionGateOutcomeResult`).
+- `src/Hexalith.Agents.Server/Program.cs` — **modify** (register 3 readers + gate orchestrator).
+- `tests/` — 51 (+ extend `AgentInteractionTestData.cs`, `AgentInteractionStateReplayTests.cs`); `Hexalith.Agents.Contracts.Tests/AgentInteractionGateContractsTests.cs`; `Hexalith.Agents.Server.Tests/AgentInteractionGateOrchestratorTests.cs`; `_bmad-output/implementation-artifacts/tests/2-2-test-summary.md`.
 
 Discovery loaded: root epics + nested planning artifacts (PRD `prd-agents-2026-06-23` FR-2/8/9/12/19/20/21/24 + cross-cutting NFRs, architecture spine `architecture-agents-2026-06-23-2` AD-2/3/4/6/7/8/9/12/13/14/18 + the interaction-lifecycle sequence), the as-built Agents module source (the Story-2.1 `AgentInteraction` aggregate/state/policy/contracts/orchestrator/ports, the Agent activation-gate verdict pattern, the existing reuse ports), and sibling `project-context.md` for EventStore, Conversations, Parties, Tenants. This story was prepared with parallel research subagents analyzing the architecture spine, PRD, as-built code, and cross-module boundaries simultaneously.
 
@@ -323,8 +323,8 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 - `Queries/AgentInteractionGateEvidenceResult.cs` (new)
 
 **Domain — `src/Hexalith.Agents/`**
-- 67 (modified — added gate `Handle`)
-- 68 (modified — `Status`/`GateVerdicts` + 3 `Apply`)
+- `AgentInteraction/AgentInteractionAggregate.cs` (modified — added gate `Handle`)
+- `AgentInteraction/AgentInteractionState.cs` (modified — `Status`/`GateVerdicts` + 3 `Apply`)
 - `AgentInteraction/AgentInvocationGatePolicy.cs` (new)
 - `Hexalith.Agents.csproj` (modified — `InternalsVisibleTo("Hexalith.Agents.Server")`)
 
@@ -343,16 +343,16 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 - `Program.cs` (modified — register 3 readers + gate orchestrator)
 
 **Tests**
-- 82 (modified — gate fixtures + `ApplyAll`)
+- `tests/Hexalith.Agents.Tests/AgentInteractionTestData.cs` (modified — gate fixtures + `ApplyAll`)
 - `tests/Hexalith.Agents.Tests/AgentInteractionGateAggregateTests.cs` (new)
-- 84 (modified — gate replay)
+- `tests/Hexalith.Agents.Tests/AgentInteractionStateReplayTests.cs` (modified — gate replay)
 - `tests/Hexalith.Agents.Contracts.Tests/AgentInteractionGateContractsTests.cs` (new)
 - `tests/Hexalith.Agents.Server.Tests/AgentInteractionGateOrchestratorTests.cs` (new)
 - `_bmad-output/implementation-artifacts/tests/2-2-test-summary.md` (new)
-- 88 (new — QA-automation gap-coverage summary)
+- `_bmad-output/implementation-artifacts/tests/2-2-qa-e2e-test-summary.md` (new — QA-automation gap-coverage summary)
 
 **Tracking**
-- 89 (modified — story status set to `review`)
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` (modified — story status set to `review`)
 
 ## Change Log
 
@@ -379,6 +379,13 @@ _Reviewer: Administrator on 2026-06-24 — adversarial review via story-automato
 - **AC4** — `AgentInteractionGateFailed` records the safe blocker set as durable audit evidence; reflection guards (`Verdict_exposes_only_the_two_safe_gate_enums`, `Gate_evidence_and_outcome_types_carry_no_sensitive_members`) enforce no prompt/claims/tokens/PII/payload leakage.
 
 **Findings:** 0 critical, 0 high, 0 medium. Three low-severity observations — (1) stale test counts in the Dev Agent Record and (2) the QA gap-coverage summary missing from the File List were auto-corrected; (3) `DependencyFreshness` aggregates only the three freshness-exposing reads (tenant/conversation/readiness), a documented and defensible limitation because the reused Parties/Provider/Approver result types carry no freshness channel and fold staleness into their own verdicts — no in-scope code change, revisit when those live bindings are wired.
+
+## v7 requirement trace
+
+- R1 (FR-8) — Call Agent From Conversation; see the imported criteria and governing epic.
+- R6 (FR-19) — Enforce Tenant Isolation; see the imported criteria and governing epic.
+- R7 (FR-20) — Enforce Role And Policy Authorization; see the imported criteria and governing epic.
+- R8 (FR-21) — Fail Closed On Dependency Uncertainty; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

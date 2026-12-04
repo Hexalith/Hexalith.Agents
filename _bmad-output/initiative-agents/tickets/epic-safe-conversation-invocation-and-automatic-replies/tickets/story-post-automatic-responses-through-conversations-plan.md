@@ -187,18 +187,18 @@ Durable owner (AgentHost: Agent Framework / Dapr Workflow)        ← AD-18, rep
 ### Current Code State To Preserve
 
 Read these files completely before editing — they are the exact templates to mirror:
-- 29 — the orchestrator template: `InteractionDomain` const, `_reservedExtensionKeys` + `BuildTrustedExtensions`, `CommandEnvelope` construction, per-read fail-closed `try/catch when (ex is not OperationCanceledException)`, return status via shared `Decide`.
-- 30 — the deterministic-id template (length-prefixed SHA-256 lowercase-hex). `AgentResponsePostingIdentity` mirrors it for `MessageId`/idempotency key.
-- 31 + `ConversationClientContextReader.cs` + `DeferredConversationContextReader.cs` — the Conversations-client wrapping port + live (config-gated over `IConversationClient`) + deferred fail-closed templates. `IConversationResponsePoster` mirrors this shape, reusing the same `IConversationClient` (already referenced by `Hexalith.Agents.Server`).
-- 32 — `Handle(GenerateAgentOutput)`: the exact guard cascade (ThrowIfNull → positive bind → terminal NoOp → precondition rejection(s) → policy Evaluate → fall-through rejection) to copy.
-- 33 — the `Evaluate`/`Decide`/`Compute` twin-policy template (internal; `InternalsVisibleTo` Server but NOT Server.Tests).
-- 34 — mutable `sealed class`, nullable evidence fields, `Apply` overloads guarded by `if (!IsRequested) return;`, `MarkReplayOnlyEventHandled()` no-op for rejections.
-- 35 and 36 — success-event and recorded-negative-event templates (the latter carries `Decision`/`Reason` + evidence; `AgentResponsePostingFailed` mirrors it but with `Reason` + safe-id `Evidence`).
-- 37 and 38 — safe-evidence value-object and safe-reason-enum templates.
-- 39 — the version the reader returns (its `VersionId`/`GeneratedContent` drive the post; content is sensitive — AD-14).
-- 40 — carries `ResponseMode` (drives the automatic-mode precondition) but NOT the Agent's `PartyId` (hence `IAgentPartyReader`).
-- 41 — `string? PartyId` is the Agent's linked Party reference the live `IAgentPartyReader` returns.
-- 42 — the deferred-port + orchestrator DI pattern and the config-gated `Conversations` `if/else` block to extend.
+- `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionGenerationOrchestrator.cs` — the orchestrator template: `InteractionDomain` const, `_reservedExtensionKeys` + `BuildTrustedExtensions`, `CommandEnvelope` construction, per-read fail-closed `try/catch when (ex is not OperationCanceledException)`, return status via shared `Decide`.
+- `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionIdentity.cs` — the deterministic-id template (length-prefixed SHA-256 lowercase-hex). `AgentResponsePostingIdentity` mirrors it for `MessageId`/idempotency key.
+- `src/Hexalith.Agents.Server/Ports/IConversationContextReader.cs` + `ConversationClientContextReader.cs` + `DeferredConversationContextReader.cs` — the Conversations-client wrapping port + live (config-gated over `IConversationClient`) + deferred fail-closed templates. `IConversationResponsePoster` mirrors this shape, reusing the same `IConversationClient` (already referenced by `Hexalith.Agents.Server`).
+- `src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs` — `Handle(GenerateAgentOutput)`: the exact guard cascade (ThrowIfNull → positive bind → terminal NoOp → precondition rejection(s) → policy Evaluate → fall-through rejection) to copy.
+- `src/Hexalith.Agents/AgentInteraction/AgentOutputGenerationPolicy.cs` — the `Evaluate`/`Decide`/`Compute` twin-policy template (internal; `InternalsVisibleTo` Server but NOT Server.Tests).
+- `src/Hexalith.Agents/AgentInteraction/AgentInteractionState.cs` — mutable `sealed class`, nullable evidence fields, `Apply` overloads guarded by `if (!IsRequested) return;`, `MarkReplayOnlyEventHandled()` no-op for rejections.
+- `src/Hexalith.Agents.Contracts/AgentInteraction/Events/AgentOutputGenerated.cs` and `…/AgentOutputGenerationFailed.cs` — success-event and recorded-negative-event templates (the latter carries `Decision`/`Reason` + evidence; `AgentResponsePostingFailed` mirrors it but with `Reason` + safe-id `Evidence`).
+- `src/Hexalith.Agents.Contracts/AgentInteraction/AgentGenerationAttemptEvidence.cs` and `…/AgentOutputGenerationFailureReason.cs` — safe-evidence value-object and safe-reason-enum templates.
+- `src/Hexalith.Agents.Contracts/AgentInteraction/AgentGeneratedVersion.cs` — the version the reader returns (its `VersionId`/`GeneratedContent` drive the post; content is sensitive — AD-14).
+- `src/Hexalith.Agents.Contracts/AgentInteraction/AgentInteractionSnapshot.cs` — carries `ResponseMode` (drives the automatic-mode precondition) but NOT the Agent's `PartyId` (hence `IAgentPartyReader`).
+- `src/Hexalith.Agents/Agent/AgentState.cs` — `string? PartyId` is the Agent's linked Party reference the live `IAgentPartyReader` returns.
+- `src/Hexalith.Agents.Server/Program.cs` — the deferred-port + orchestrator DI pattern and the config-gated `Conversations` `if/else` block to extend.
 
 What must be preserved:
 - `AgentInteractionStatus` ordinals 0–9 unchanged; append `Posted` (10) / `PostingFailed` (11) only.
@@ -245,7 +245,7 @@ Wrong response mode (snapshot `ResponseMode != Automatic`) → `AgentResponseNot
 ### Project Structure Notes
 
 New/changed code (no new projects — extend existing module):
-- **Contracts** (45): modify `AgentInteractionStatus.cs`; add `AgentResponsePostingFailureReason.cs`, `AgentResponsePostingResult.cs` (+ `AgentResponsePostingOutcome` enum), `AgentPostedMessageEvidence.cs`, `AgentResponseNotPostableReason.cs`; 46; 47, 48; 49. (Optionally extend `AgentInteractionStatusView.cs` additively for posting status — keep it content-free.)
+- **Contracts** (`src/Hexalith.Agents.Contracts/AgentInteraction/`): modify `AgentInteractionStatus.cs`; add `AgentResponsePostingFailureReason.cs`, `AgentResponsePostingResult.cs` (+ `AgentResponsePostingOutcome` enum), `AgentPostedMessageEvidence.cs`, `AgentResponseNotPostableReason.cs`; `Commands/PostAgentResponse.cs`; `Events/AgentResponsePosted.cs`, `Events/AgentResponsePostingFailed.cs`; `Events/Rejections/AgentResponseNotPostableRejection.cs`. (Optionally extend `AgentInteractionStatusView.cs` additively for posting status — keep it content-free.)
 - **Domain** (`src/Hexalith.Agents/AgentInteraction/`): modify `AgentInteractionAggregate.cs` (+ `Handle`), `AgentInteractionState.cs` (+ posting fields/Apply); add `AgentResponsePostingPolicy.cs`.
 - **Server** (`src/Hexalith.Agents.Server/`): `Ports/IAgentPartyReader.cs` + `AgentPartyReadResult.cs` + `DeferredAgentPartyReader.cs`; `Ports/IAgentGeneratedVersionReader.cs` + `AgentGeneratedVersionReadResult.cs` + `DeferredAgentGeneratedVersionReader.cs`; `Ports/IConversationResponsePoster.cs` + request/result types + `ConversationClientResponsePoster.cs` + `DeferredConversationResponsePoster.cs`; `Application/AgentInteractions/AgentInteractionPostingOrchestrator.cs` + `AgentInteractionPostingRequest.cs`/`AgentInteractionPostingOutcomeResult.cs` + `AgentResponsePostingIdentity.cs`; modify `Program.cs`.
 - **Tests:** add `AgentInteractionPostingAggregateTests.cs`, `AgentInteractionPostingContractsTests.cs`, `AgentInteractionPostingOrchestratorTests.cs`; extend `AgentInteractionTestData.cs` + `AgentInteractionStateReplayTests.cs`; write `../../../../implementation-artifacts/tests/2-5-test-summary.md`.
@@ -255,7 +255,7 @@ Discovery loaded: epics.md (Epic 2 full, Stories 2.4/2.5/2.6/3.1/3.5 boundaries,
 ### References
 
 - [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.5-Post-Automatic-Responses-Through-Conversations]
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-2.4] (upstream `Generated` precondition) , [#Story-2.6] (call-status UX — out of scope), [#Story-3.1, #Story-3.5] (confirmation-mode proposal/approval posting — out of scope)
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-2.4] (upstream `Generated` precondition) , [#Story-2.6] (call-status UX — out of scope), [#Story-3.1, #Story-3.5] (confirmation-mode proposal/approval posting — out of scope)
 - [Source: prd FR2, FR11, FR12, FR19, FR20, FR21; NFR1, NFR3]
 - [Source: ARCHITECTURE-SPINE.md#AD-2 (AgentInteraction ownership / additive status), #AD-3 (aggregate purity), #AD-6 (Conversations boundary + AddParticipant prerequisite), #AD-7 (Agent Party identity + AiAgent membership + fail closed), #AD-12 (fail closed on dependency uncertainty), #AD-13 (deterministic MessageId/idempotency key), #AD-14 (sensitive content & secret safety), #AD-17 (test gates), #AD-18 (single durable owner)]
 - [Source: ARCHITECTURE-SPINE.md#sequence-diagram (automatic: "ensure AIAgent participant + AppendMessage" → "RecordPostingSucceeded/Failed"); #Deferred ("Public Conversations AddParticipant client/API seam if absent"); #Stack (Conversations commit 46df0cd)]
@@ -362,6 +362,13 @@ Adversarial review of AC1–AC4 against the implementation, with build + per-pro
 | 2026-06-24 | 0.1 | Initial story context created (ready-for-dev) | Administrator |
 | 2026-06-24 | 1.0 | Implemented automatic-mode posting (Tasks 1–10): status states, contracts, pure policy, aggregate handler + state, in-module readers, Conversations posting/membership port, orchestrator + deterministic ids, DI, tests. Build 0/0; 1075 tests pass. Status → review | Amelia (Dev Agent) |
 | 2026-06-24 | 1.1 | Senior Developer Review (AI): fixed live membership verify to fail closed on a stale/non-trust-bearing projection (AD-7) + regression test; corrected File List + test counts (1090 pass). Build 0/0. Status → done | Administrator |
+
+## v7 requirement trace
+
+- R4 (FR-11) — Post Automatic Response; see the imported criteria and governing epic.
+- R5 (FR-12) — Prevent Automatic Posting When Policy Fails; see the imported criteria and governing epic.
+- R7 (FR-20) — Enforce Role And Policy Authorization; see the imported criteria and governing epic.
+- R9 (FR-27) — Enforce Safety Before Provider And Conversation Side Effects; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

@@ -115,20 +115,20 @@ This is the first story to introduce sensitive Agent-authored content, so handle
 
 Read these files completely before editing — they are the exact patterns to mirror:
 
-- 6: the canonical in-module aggregate shape — `[EventStoreDomain(...)]`, static `Handle(...) -> DomainResult`, `ArgumentNullException.ThrowIfNull`, server-populated admin extension gate, typed rejections, `NoOp()` for exact duplicates, `[NotNullWhen(true)]` on `TryGet*` validation helpers, and **no `DateTimeOffset.UtcNow`**.
+- `Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs`: the canonical in-module aggregate shape — `[EventStoreDomain(...)]`, static `Handle(...) -> DomainResult`, `ArgumentNullException.ThrowIfNull`, server-populated admin extension gate, typed rejections, `NoOp()` for exact duplicates, `[NotNullWhen(true)]` on `TryGet*` validation helpers, and **no `DateTimeOffset.UtcNow`**.
 - `Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogState.cs` and `ProviderModelEntryState.cs`: replay state with `Apply(...)` per success event and no-op `Apply(...)` per rejection event; `MarkReplayOnlyEventHandled()` idiom.
-- 8: pure, dependency-free read path returning structured results (`NotAuthorized`/`NotFound`/`Success`) — model `AgentInspection`/status on this.
-- 9, 10, 11: contract record shapes — XML docs, `IEventPayload` / `IRejectionEvent` markers, no wall-clock fields.
+- `Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogInspection.cs`: pure, dependency-free read path returning structured results (`NotAuthorized`/`NotFound`/`Success`) — model `AgentInspection`/status on this.
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/ProviderCatalog/Commands/CreateProviderModelEntry.cs`, `Events/ProviderModelEntryCreated.cs`, `Events/Rejections/ProviderCatalogAdministrationDeniedRejection.cs`: contract record shapes — XML docs, `IEventPayload` / `IRejectionEvent` markers, no wall-clock fields.
 - `Hexalith.Agents/src/Hexalith.Agents.Contracts/Hexalith.Agents.Contracts.csproj`: inward boundary; the only outward ref is EventStore **contracts** with a global `Using Include="Hexalith.EventStore.Contracts.Events"`. Keep it that way.
-- 13: canonical `AddEventStoreDomainService(typeof(AgentsAssemblyMarker).Assembly, typeof(ServerAssemblyMarker).Assembly)` host — already scans the domain assembly where the new aggregate lands.
+- `Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs`: canonical `AddEventStoreDomainService(typeof(AgentsAssemblyMarker).Assembly, typeof(ServerAssemblyMarker).Assembly)` host — already scans the domain assembly where the new aggregate lands.
 - `Hexalith.Agents/tests/Hexalith.Agents.Contracts.Tests/ContractsSecretNonDisclosureTests.cs`: forbidden member-name tokens (`Secret`/`ApiKey`/`Credential`/`Password`/`ConnectionString`) and forbidden provider-SDK namespaces. Stays unweakened.
-- 15, `ProjectReferenceDirectionTests.cs`, `PublicContractPackageBoundaryTests.cs`, `ModuleLayout.cs`: structural/boundary guards. The required-projects/folders checks are subset checks, so adding 16 contracts and domain code does not break them — but do not remove or rename seeded projects/folders.
+- `Hexalith.Agents/tests/Hexalith.Agents.Server.Tests/StructuralSeedConformanceTests.cs`, `ProjectReferenceDirectionTests.cs`, `PublicContractPackageBoundaryTests.cs`, `ModuleLayout.cs`: structural/boundary guards. The required-projects/folders checks are subset checks, so adding `Agent/` contracts and domain code does not break them — but do not remove or rename seeded projects/folders.
 
 What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit usings, warnings as errors, Central Package Management, no inline package versions; provider-SDK-free and secret-value-free public contracts; pure replay-safe aggregates. [Source: 1-2-govern-provider-catalog-entries.md#Current-Code-State-To-Preserve; Hexalith.AI.Tools/CLAUDE.md]
 
 ### EventStore And Sibling Patterns
 
-- Lifecycle activate/disable + lifecycle-already-set rejection + authorization-gate ordering: follow 17 (`DisableTenant`/`EnableTenant`/`TenantLifecycleStateAlreadySetRejection`, `IsGlobalAdmin`, `GlobalAdminRequired`). **Exception:** Tenants passes `DateTimeOffset.UtcNow` into events; the Agents module does NOT — leave occurrence time to EventStore metadata (see ProviderCatalog). [Source: Hexalith.Tenants/src/Hexalith.Tenants.Server/Aggregates/TenantAggregate.cs; Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs]
+- Lifecycle activate/disable + lifecycle-already-set rejection + authorization-gate ordering: follow `Hexalith.Tenants/src/Hexalith.Tenants.Server/Aggregates/TenantAggregate.cs` (`DisableTenant`/`EnableTenant`/`TenantLifecycleStateAlreadySetRejection`, `IsGlobalAdmin`, `GlobalAdminRequired`). **Exception:** Tenants passes `DateTimeOffset.UtcNow` into events; the Agents module does NOT — leave occurrence time to EventStore metadata (see ProviderCatalog). [Source: Hexalith.Tenants/src/Hexalith.Tenants.Server/Aggregates/TenantAggregate.cs; Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs]
 - Replay state with no-op rejection `Apply` methods: follow `Hexalith.Tenants/src/Hexalith.Tenants.Server/Aggregates/TenantState.cs` and `ProviderCatalogState.cs`.
 - `DomainResult`: success events and rejection events are never mixed; a no-op is an empty event list (`DomainResult.NoOp()`). [Source: 1-2-govern-provider-catalog-entries.md#EventStore-And-Sibling-Patterns]
 - Use sibling **source** references for Hexalith modules, never NuGet packages. The `$(HexalithEventStoreRoot)` discovery block is already present in `Directory.Build.props`. [Source: 1-2-govern-provider-catalog-entries.md]
@@ -279,12 +279,12 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]` (BMAD dev-story workflow)
 - `tests/Hexalith.Agents.Contracts.Tests/AgentContractsTests.cs`
 
 **Added — tests (QA test-automation `bmad-qa-generate-e2e-tests`; see `../../../../implementation-artifacts/tests/test-summary-1-3.md`)**
-- 59 — full `ProcessAsync` pipeline + inspection journeys per AC, idempotency, and captured-stream replay determinism.
-- 60 — over-long-description (create/update), max-length boundaries accepted, whitespace-description normalization, instructions-validity band edges.
-- 61 — System.Text.Json round-trip for every event/rejection + the status view, and the lifecycle/blocker enum fail-safe `Unknown` defaults.
+- `tests/Hexalith.Agents.Tests/AgentLifecycleE2ETests.cs` — full `ProcessAsync` pipeline + inspection journeys per AC, idempotency, and captured-stream replay determinism.
+- `tests/Hexalith.Agents.Tests/AgentConfigurationValidationTests.cs` — over-long-description (create/update), max-length boundaries accepted, whitespace-description normalization, instructions-validity band edges.
+- `tests/Hexalith.Agents.Contracts.Tests/AgentContractsRoundTripTests.cs` — System.Text.Json round-trip for every event/rejection + the status view, and the lifecycle/blocker enum fail-safe `Unknown` defaults.
 
 **Added — tests (code review)**
-- 62 — added `Update_blanking_display_name_on_active_agent_keeps_active_lifecycle_but_surfaces_blocker` to lock the documented "lifecycle ≠ callability" invariant (an update that blanks a required field on an Active agent does not auto-demote lifecycle, but the status path independently surfaces the blocker).
+- `tests/Hexalith.Agents.Tests/AgentConfigurationValidationTests.cs` — added `Update_blanking_display_name_on_active_agent_keeps_active_lifecycle_but_surfaces_blocker` to lock the documented "lifecycle ≠ callability" invariant (an update that blanks a required field on an Active agent does not auto-demote lifecycle, but the status path independently surfaces the blocker).
 
 (Paths relative to `Hexalith.Agents/`. No production host/csproj files were modified — the aggregate is auto-discovered by the existing Story 1.2 host wiring.)
 
@@ -324,6 +324,11 @@ Adversarial review of the as-built `Agent` aggregate, its public contracts, and 
 | 2026-06-24 | 0.1     | Implemented Story 1.3: `Agent` aggregate (identity, instructions, lifecycle, configuration version), safe public Agent contracts, transitional `actor:agentsAdmin` authorization gate, and pure status/inspection read path. All tasks complete; 138 tests pass; build 0 warnings / 0 errors. Status → review. | Amelia (Dev Agent) |
 | 2026-06-24 | 0.2     | QA test-automation (`bmad-qa-generate-e2e-tests`): added `AgentLifecycleE2ETests`, `AgentConfigurationValidationTests`, `AgentContractsRoundTripTests` (+28 tests → 166). 0 warnings / 0 errors. | QA (Administrator) |
 | 2026-06-24 | 0.3     | Autonomous code review (auto-fix): verified build 0/0 and 167 tests passing; reconciled File List + verification metrics, corrected AC1 audit wording, added a lifecycle-≠-callability edge-case test. 0 critical issues. Status → done. | Administrator (AI Review) |
+
+## v7 requirement trace
+
+- R1 (FR-1) — Configure `hexa`; see the imported criteria and governing epic.
+- R3 (FR-3) — Manage Agent Lifecycle; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

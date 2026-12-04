@@ -131,15 +131,15 @@ Why no trusted envelope extension (unlike 1.4 `party:linkValidation` / 1.5 `prov
 
 Read these completely before editing — they are the exact patterns to extend (do not reshape 1.3–1.6 events or contracts):
 
-- 13 — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`; the guard cascade (`IsAgentAdmin`/`Denied`/not-found/`Invalid`); the `ValidateAndNormalizeApproverPolicy` helper is the exact template for `ValidateAndNormalizeContentSafety`; `Handle(ConfigureAgentApproverPolicy)` is the template for the new config handler; `Handle(ActivateAgent)` calls `ComputeActivationBlockers(...)` with the gate inputs — add `hasContentSafetyPolicy`. **Content safety needs NO new extension-key const and NO new `Read…Validation` helper** (no verdict).
-- 14 — replay state; `Apply(success)` mutates under `if (!IsCreated) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`; `ResponseMode`/`ApproverPolicySources`/`ApproverPolicyVersion` are the field template. Add `ContentSafety` + `ContentSafetyPolicyVersion` + one `Apply` overload.
-- 15 — `ComputeActivationBlockers(displayName, instructions, hasPartyIdentity, hasProviderSelection, selectedProviderReady, responseMode, hasApproverPolicy, approverPolicyResolved)`; centralizes the gate so the read path and the activation path stay in lock-step. Append `hasContentSafetyPolicy` + the `MissingContentSafetyPolicy` blocker last.
-- 16 — pure read → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`AgentNotFound`); `ToView` builds the view and calls `ComputeActivationBlockers` with `selectedProviderReady: true`/`approverPolicyResolved: true` (the purity boundary comment). Add the four new view fields + the `hasContentSafetyPolicy: state.ContentSafety is not null` input (note: content safety is surfaced *live/accurate* here — no trust assumption — because it is internal state).
-- 17 (`Unknown=0 … ApproverPolicyUnresolvable=9`) and `AgentStatusView.cs` (trailing `IReadOnlyList<AgentActivationBlocker> ActivationBlockers`) — the exact enum/record shapes to extend additively (preserve ordinals; append fields, keep `ActivationBlockers` last).
-- 18 — the `[JsonStringEnumConverter]` + `Unknown = 0` sentinel enum template to mirror for `ContentSafetyFailureHandling`/`ContentSafetyAuditTreatment`. `AgentApproverPolicy.cs`/`ApproverPolicySource.cs` are the value-object template for `AgentContentSafetyConfiguration`/`AgentContentSafetyPolicy`.
-- 19, 20 — bare-record + `IEventPayload` marker style, no wall-clock fields; the value-object-carrying command/event template to mirror.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`; the guard cascade (`IsAgentAdmin`/`Denied`/not-found/`Invalid`); the `ValidateAndNormalizeApproverPolicy` helper is the exact template for `ValidateAndNormalizeContentSafety`; `Handle(ConfigureAgentApproverPolicy)` is the template for the new config handler; `Handle(ActivateAgent)` calls `ComputeActivationBlockers(...)` with the gate inputs — add `hasContentSafetyPolicy`. **Content safety needs NO new extension-key const and NO new `Read…Validation` helper** (no verdict).
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs` — replay state; `Apply(success)` mutates under `if (!IsCreated) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`; `ResponseMode`/`ApproverPolicySources`/`ApproverPolicyVersion` are the field template. Add `ContentSafety` + `ContentSafetyPolicyVersion` + one `Apply` overload.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs` — `ComputeActivationBlockers(displayName, instructions, hasPartyIdentity, hasProviderSelection, selectedProviderReady, responseMode, hasApproverPolicy, approverPolicyResolved)`; centralizes the gate so the read path and the activation path stay in lock-step. Append `hasContentSafetyPolicy` + the `MissingContentSafetyPolicy` blocker last.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentInspection.cs` — pure read → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`AgentNotFound`); `ToView` builds the view and calls `ComputeActivationBlockers` with `selectedProviderReady: true`/`approverPolicyResolved: true` (the purity boundary comment). Add the four new view fields + the `hasContentSafetyPolicy: state.ContentSafety is not null` input (note: content safety is surfaced *live/accurate* here — no trust assumption — because it is internal state).
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentActivationBlocker.cs` (`Unknown=0 … ApproverPolicyUnresolvable=9`) and `AgentStatusView.cs` (trailing `IReadOnlyList<AgentActivationBlocker> ActivationBlockers`) — the exact enum/record shapes to extend additively (preserve ordinals; append fields, keep `ActivationBlockers` last).
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/{ApproverPolicyBasisDisclosure,ApproverPolicyValidationStatus}.cs` — the `[JsonStringEnumConverter]` + `Unknown = 0` sentinel enum template to mirror for `ContentSafetyFailureHandling`/`ContentSafetyAuditTreatment`. `AgentApproverPolicy.cs`/`ApproverPolicySource.cs` are the value-object template for `AgentContentSafetyConfiguration`/`AgentContentSafetyPolicy`.
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/Commands/ConfigureAgentApproverPolicy.cs`, `Events/AgentApproverPolicyConfigured.cs` — bare-record + `IEventPayload` marker style, no wall-clock fields; the value-object-carrying command/event template to mirror.
 - `Hexalith.Agents/src/Hexalith.Agents.Server/{Program.cs, Application/Agents/{AgentResponseModeOrchestrator,AgentResponseModeRequest}.cs}` — the host scans the two marker assemblies so the new aggregate `Handle` auto-registers (no wiring). `AgentResponseModeOrchestrator` (a config orchestration with **no dependency verdict**) is the exact template for `AgentContentSafetyPolicyOrchestrator`; `AgentActivationProviderRevalidation` is **untouched** by this story.
-- 21 — `Envelope<T>(...)`, `ActivateEnvelope(...)`, `StateWith*` builders (esp. `StateWithSelectedProvider`/`StateConfirmationReady` — the "readiness-cleared" states to extend with content safety), `ApplyAll` dispatch switch, `ProcessAndApplyAsync`. Extend with content-safety constants/helpers + the new `ApplyAll` case.
+- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentTestData.cs` — `Envelope<T>(...)`, `ActivateEnvelope(...)`, `StateWith*` builders (esp. `StateWithSelectedProvider`/`StateConfirmationReady` — the "readiness-cleared" states to extend with content safety), `ApplyAll` dispatch switch, `ProcessAndApplyAsync`. Extend with content-safety constants/helpers + the new `ApplyAll` case.
 
 What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit usings, warnings-as-errors, Central Package Management (no inline versions), provider-SDK-free + secret-value-free + Party-PII-free public contracts, pure replay-safe aggregates, and the **no-`UtcNow`-in-aggregates** convention (occurrence time from EventStore metadata; actor from `envelope.UserId`). [Source: ARCHITECTURE-SPINE.md#Stack; #Consistency-Conventions; 1-6-configure-response-mode-and-approver-policy.md#Current-Code-State-To-Preserve]
 
@@ -288,7 +288,7 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`
 - `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` (+`Handle(ConfigureAgentContentSafetyPolicy)`, +validation/normalization/equality helpers, +content-safety input to `Handle(ActivateAgent)`)
 - `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs` (+`hasContentSafetyPolicy` param + `MissingContentSafetyPolicy` blocker, appended last)
 - `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentInspection.cs` (+4 view fields + gate input)
-- 46 (register `AgentContentSafetyPolicyOrchestrator` — Story 1.7 block)
+- `Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs` (register `AgentContentSafetyPolicyOrchestrator` — Story 1.7 block)
 
 **Added (tests):**
 - `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentContentSafetyPolicyTests.cs`
@@ -336,6 +336,10 @@ Adversarial review of the implementation against story claims and the live codeb
 2. The generated `../../../../implementation-artifacts/tests/1-7-test-summary.md` artifact was missing from the File List — now listed.
 
 No Critical/High/Medium issues found; the regression-test updates were verified to strengthen (exact blocker-list assertions in documented order), not weaken, prior coverage.
+
+## v7 requirement trace
+
+- R8 (FR-26) — Configure Content Safety And Prompt Policy; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

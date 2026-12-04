@@ -572,10 +572,10 @@ error-prone, but this is not a coverage gap.
 
 UX documentation was found and read completely:
 
-- 9 — visual semantics, components, layout, state colors, typography,
+- `DESIGN.md` — visual semantics, components, layout, state colors, typography,
   and operational presentation; status `draft`, last document update
   2026-06-23.
-- 10 — behavior, information architecture, canonical states,
+- `EXPERIENCE.md` — behavior, information architecture, canonical states,
   accessibility, responsiveness, and four key journeys; status `draft`, last
   document update 2026-06-23.
 

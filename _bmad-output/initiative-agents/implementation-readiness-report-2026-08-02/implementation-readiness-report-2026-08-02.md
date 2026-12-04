@@ -60,7 +60,7 @@ created: "2026-08-02"
 
 ### Excluded Alternatives
 
-- 7 — explicitly superseded.
+- `_bmad-output/initiative-agents/epic-5-superseded-2026-08-01.md` — explicitly superseded.
 - PRD/addendum files prefixed `polish-prose-` or `polish-structure-` — alternate working variants.
 
 No required document category is missing and no whole-versus-sharded duplicate conflict remains. The PRD, architecture, and UX document sets do not contain conventional `index.md` files.

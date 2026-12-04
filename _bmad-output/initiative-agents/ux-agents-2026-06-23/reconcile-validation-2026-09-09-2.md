@@ -127,7 +127,7 @@ AD-30 is the naming authority for FrontComposer policy constants and states: "FR
 Three findings settle it:
 
 - `prd.md` FR-33 names the six roles and **no policy constant anywhere**. Constant naming is AD-30's alone, so this Update had no PRD basis for coining one.
-- `Agents.ComplianceInspector` occurs nowhere in the Architecture Spine, the PRD, the epics, the registers, or 10. Outside these UX files its only occurrence is a proposed fix in 11, which also proposes `Agents.ReleaseOperator` — a name neither AD-30 nor the shipped registration adopts. An unadopted review recommendation was promoted to authoritative.
+- `Agents.ComplianceInspector` occurs nowhere in the Architecture Spine, the PRD, the epics, the registers, or `src/`. Outside these UX files its only occurrence is a proposed fix in `prd-agents-2026-06-23/review-implementation-drift-2026-09-09-update-gate.md`, which also proposes `Agents.ReleaseOperator` — a name neither AD-30 nor the shipped registration adopts. An unadopted review recommendation was promoted to authoritative.
 - The shipped `AgentsFrontComposerRegistration.cs` declares Administrator, Approver, Operator, AuditOperator: **four of the five correct constants**, not four wrong ones.
 
 Applied: `Agents.AuditOperator` restored in § Authorization roles, the register-constants bullet, the Audit evidence and Audit governance IA rows, § Audit evidence rules, and § Shipped-code corrections; "Compliance Inspector" kept as the rendered role label throughout, with a note binding the identifier to AD-30. The § Shipped-code corrections row was inverted by the same error and now records the one real divergence — `Agents.PlatformOperator` is not registered, so every platform-scoped row falls back to `Agents.Administrator`.

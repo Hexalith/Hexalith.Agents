@@ -1,8 +1,8 @@
 # Polish — Structure Lens — addendum.md — 2026-09-09 (second update)
 
 - **Lens:** structure (bmad-review, `lenses=structure,prose`, structure first)
-- **Target:** 0 only; attention on the Source Inputs bullet and the "Options Considered — Second 2026-09-09 Update" section added today
-- **Purpose read:** this document exists to help downstream planning readers (humans and agents) understand the non-authoritative context behind 1 — its inputs, comparative research, and rejected alternatives — without mistaking any of it for a requirement.
+- **Target:** `addendum.md` only; attention on the Source Inputs bullet and the "Options Considered — Second 2026-09-09 Update" section added today
+- **Purpose read:** this document exists to help downstream planning readers (humans and agents) understand the non-authoritative context behind `prd-agents-2026-06-23.md` — its inputs, comparative research, and rejected alternatives — without mistaking any of it for a requirement.
 - **Audience / reader type:** humans (Product, Architecture, and downstream planning agents)
 - **Structure model:** Strategic/Context (Pyramid); authority statement first, supporting context grouped below, decision-record bullets last
 - **Length before:** 1,215 words (title 27; Source Inputs 42; Discovery Research Notes 190; Options Considered 2026-09-09 Reconciliation 361; Options Considered — Second 2026-09-09 Update 570). No length target given.

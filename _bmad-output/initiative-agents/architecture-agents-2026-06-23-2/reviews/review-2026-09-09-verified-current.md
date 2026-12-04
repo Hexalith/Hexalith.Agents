@@ -103,11 +103,11 @@ None.
 - **Disposition:** ignore.
 
 #### L-7 — Frontmatter URLs and local sources (informational)
-- **Verified:** all seven URLs resolve and support the claims the spine hangs on them (see table B). 33 last-modified note now reads "Merge pull request #5306 … workflow-instance-id-reuse" (2026-09-08) — the cited page changed the day before the re-distill and still supports AD-18. All 18 local relative `sources` and the `IMPLEMENTATION-CONVENTIONS.md` companion exist.
+- **Verified:** all seven URLs resolve and support the claims the spine hangs on them (see table B). `…/dotnet-workflow/` last-modified note now reads "Merge pull request #5306 … workflow-instance-id-reuse" (2026-09-08) — the cited page changed the day before the re-distill and still supports AD-18. All 18 local relative `sources` and the `IMPLEMENTATION-CONVENTIONS.md` companion exist.
 - **Disposition:** ignore.
 
 #### L-8 — Test-runner setting is the concrete Story 5.6 alignment item the spine leaves implicit
-- **Verified:** sibling 35 files (EventStore, Parties, Tenants, FrontComposer, Builds) carry `"test": {"runner": "Microsoft.Testing.Platform"}`; Agents' does not; 36 still references `Microsoft.NET.Test.Sdk` + `xunit.runner.visualstudio` (VSTest path). xunit.net 4.0.0 notes: "Testing with VSTest target is no longer supported by Microsoft.Testing.Platform on .NET 10 SDK and later — update `global.json`".
+- **Verified:** sibling `global.json` files (EventStore, Parties, Tenants, FrontComposer, Builds) carry `"test": {"runner": "Microsoft.Testing.Platform"}`; Agents' does not; `test/Directory.Build.props` still references `Microsoft.NET.Test.Sdk` + `xunit.runner.visualstudio` (VSTest path). xunit.net 4.0.0 notes: "Testing with VSTest target is no longer supported by Microsoft.Testing.Platform on .NET 10 SDK and later — update `global.json`".
 - **Disposition:** autofix — fold into H-1's corrected rationale.
 
 ## Regression against review-2026-09-08-verified-current

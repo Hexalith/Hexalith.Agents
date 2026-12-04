@@ -51,9 +51,9 @@ so that I can make safe approval decisions with full context and without hidden 
 ## Scope & Boundaries (read first)
 
 - **This is a UI + read-contract + tests story.** It builds the proposal **detail workspace** that hosts the action controls Stories 3.3–3.6 already shipped. Do **not** add new commands, aggregates, events, orchestrators, or write paths.
-- **The live server read path stays deferred to Epic 4**, exactly like every prior 3.x story (0 remains `.gitkeep`-only). Ship a stable read **contract** plus a fail-closed UI **gateway**; the EventStore projection / `IDomainQueryHandler` binding is Epic 4's job. Against the default DI graph the detail view renders `PermissionDenied`/`Unavailable` (deferred gateway) — that is the expected, tested state.
+- **The live server read path stays deferred to Epic 4**, exactly like every prior 3.x story (`src/Hexalith.Agents.Server/Projections/` remains `.gitkeep`-only). Ship a stable read **contract** plus a fail-closed UI **gateway**; the EventStore projection / `IDomainQueryHandler` binding is Epic 4's job. Against the default DI graph the detail view renders `PermissionDenied`/`Unavailable` (deferred gateway) — that is the expected, tested state.
 - **Host, do not duplicate.** `ProposalEditor`, `ProposalRegenerator`, `ProposalApprover`, `ProposalRejector`, `ProposalAbandoner` already exist and are host-ready (`[Parameter]` ids, `CanX` gate, `OnX`/`OnCancel` `EventCallback`, `TestId`, status region, Esc-cancel). 3.7 wires them into the detail workspace and completes the **cross-cutting** keyboard/focus/Esc/live-region contract those stories explicitly deferred to 3.7.
-- **Module is 1**, not 2. All paths below are under 3. The Conversations submodule's own "epic 3" is unrelated — ignore it.
+- **Module is `Hexalith.Agents/`**, not `Hexalith.Conversations/`. All paths below are under `/home/administrator/projects/hexalith/agents/Hexalith.Agents/`. The Conversations submodule's own "epic 3" is unrelated — ignore it.
 - This is the **last functional story of Epic 3** (`epic-3-retrospective` is optional after it).
 
 ## Tasks / Subtasks
@@ -149,7 +149,7 @@ so that I can make safe approval decisions with full context and without hidden 
 ### Data model (read-side facts)
 
 - `AgentInteractionState` (`src/Hexalith.Agents/AgentInteraction/AgentInteractionState.cs`) owns `GeneratedVersions` (append-only `IReadOnlyList<AgentGeneratedVersion>`), `ProposalState` (`ProposedAgentReplyState`), `ApprovedVersionId`, approver/posting markers, and per-action evidence objects.
-- Enums (34): `ProposedAgentReplyState { Unknown=0, Pending, Edited, Regenerated, Approved, PostingPending, Posted, PostingFailed, Rejected, Abandoned, Expired }`; `AgentGenerationKind { Unknown=0, Generated, Edited, Regenerated }`; `AgentInteractionStatus` (coarse, append-only ordinals — has the `Proposal*` variants).
+- Enums (`src/Hexalith.Agents.Contracts/AgentInteraction/`): `ProposedAgentReplyState { Unknown=0, Pending, Edited, Regenerated, Approved, PostingPending, Posted, PostingFailed, Rejected, Abandoned, Expired }`; `AgentGenerationKind { Unknown=0, Generated, Edited, Regenerated }`; `AgentInteractionStatus` (coarse, append-only ordinals — has the `Proposal*` variants).
 - Timestamps are **never** event/version fields — they are EventStore event metadata, surfaced as nullable ISO-8601 strings (`CreatedAt`, `ApprovedAt`, `PostedAt`). [Source: AD-3]
 
 ### Known traps / carry-forward (from 3.1–3.6 Dev Agent Records)
@@ -164,7 +164,7 @@ so that I can make safe approval decisions with full context and without hidden 
 
 ### Conventions (carry forward, build-breaking if violated)
 
-- **Fluent v5 only** (`Microsoft.FluentUI.AspNetCore.Components` `5.0.0-rc.3-26138.1`, pinned in 35 — **not** the shared Builds props): never raw `<button>/<input>/<select>/<textarea>`. RC realities: `FluentSearch`/`FluentTextField` do **not** exist → use `FluentTextInput` (`TextInputType.Search`); multi-line = `FluentTextArea`; pinned `FluentDataGrid` columns need explicit `Width`. Verify every Fluent component + icon glyph against the pinned RC; icons come only from the curated `FcFluentIcons` factory; badge colors bind to a `BadgeColor` **role, never a hex** (`BadgeConformanceTests` enforces no-raw-hex + color+icon+text).
+- **Fluent v5 only** (`Microsoft.FluentUI.AspNetCore.Components` `5.0.0-rc.3-26138.1`, pinned in `Hexalith.Agents/Directory.Packages.props` — **not** the shared Builds props): never raw `<button>/<input>/<select>/<textarea>`. RC realities: `FluentSearch`/`FluentTextField` do **not** exist → use `FluentTextInput` (`TextInputType.Search`); multi-line = `FluentTextArea`; pinned `FluentDataGrid` columns need explicit `Width`. Verify every Fluent component + icon glyph against the pinned RC; icons come only from the curated `FcFluentIcons` factory; badge colors bind to a `BadgeColor` **role, never a hex** (`BadgeConformanceTests` enforces no-raw-hex + color+icon+text).
 - Skip links/landmarks (`#fc-main-content` role=main) are owned by the FrontComposer shell — do **not** re-add them.
 - Inject `TimeProvider`; pass `GetUtcNow()` into pure helpers; never inline `DateTimeOffset.UtcNow` (tests use `FixedTimeProvider`).
 - Localization: whole-string keys, dotted, **exact en/fr parity** (`LocalizationResourceTests` auto-scans every enum value in both cultures); never assemble sentences from fragments; never echo content/ids/PII into accessible names or test-ids.
@@ -172,7 +172,7 @@ so that I can make safe approval decisions with full context and without hidden 
 
 ### Testing
 
-- Project: 37 — bUnit 2.8.4-preview + xUnit v3 3.2.2 + Shouldly 4.3.0 + NSubstitute 5.3.0 + AngleSharp. Base: `AgentsTestContext` (extends `FrontComposerTestBase`; all gateways NSubstitute fail-closed; `FixedTimeProvider`; `RenderInShellWithNavigation<T>()`/`RenderInShell<T>()`/`RenderPage<T>()`). Naming: `Subject_scenario_expectation`. No raw `Assert.*`.
+- Project: `tests/Hexalith.Agents.UI.Tests` — bUnit 2.8.4-preview + xUnit v3 3.2.2 + Shouldly 4.3.0 + NSubstitute 5.3.0 + AngleSharp. Base: `AgentsTestContext` (extends `FrontComposerTestBase`; all gateways NSubstitute fail-closed; `FixedTimeProvider`; `RenderInShellWithNavigation<T>()`/`RenderInShell<T>()`/`RenderPage<T>()`). Naming: `Subject_scenario_expectation`. No raw `Assert.*`.
 - New/extended tests: `ProposalDetailTests.cs`, `ProposalVersionHistoryTests.cs`, extend `AccessibilityTests.cs` (focus order, focusable heading, Esc-return, politeness `[Theory]`, safe-text no-leak), `DeferredGatewayTests.cs` (new detail gateway fails closed), `LocalizationResourceTests.cs` (new keys, en/fr parity auto-checked), and Contracts tests for the detail read contract (round-trip, ordinal stability, no-leak).
 - **Test obligations inherited from AD-17:** proposal version immutability rendering, authorization fail-closed paths, tenant isolation (no other-tenant disclosure via empty/denied/not-found states), provider-secret non-disclosure, FrontComposer UI/contract conformance.
 - Build serialized with `-m:1`; run touched test projects individually; 0 warnings / 0 errors required.
@@ -187,14 +187,14 @@ so that I can make safe approval decisions with full context and without hidden 
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-3.7] (lines 878–905) — story + acceptance criteria
-- [Source: _bmad-output/planning-artifacts/epics.md#Epic-3] (lines 283–287, 706–708) — Epic 3 scope, FR13–FR18
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md] — AD-2, AD-3, AD-4, AD-5, AD-6, AD-9, AD-12, AD-14, AD-15, AD-17; Structural Seed; class diagram; Consistency Conventions
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md] — IA line 47, UJ-3 (lines 255–269), Accessibility Floor (lines 176–187), Interaction Primitives (lines 165–174), State Patterns (lines 152–154)
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md] — `proposal-editor`, `version-history`, `proposal-state-badge`, `audit-evidence-panel`; Colors line 131; Typography lines 134–139
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/review-accessibility.md] — version-selection model [high], focus-return fallback [high], live-region matrix [medium], disabled-action reason [medium], safe-text residual risk
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/review-governance.md] — dual authorization [critical], stable version id + selected-version lock [medium]
-- [Source: _bmad-output/implementation-artifacts/3-3-edit-proposed-reply-versions.md], [3-4], [3-5], [3-6] — host-ready action controls, gateway/deferred pattern, conventions, carry-forward traps
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-3.7] (lines 878–905) — story + acceptance criteria
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Epic-3] (lines 283–287, 706–708) — Epic 3 scope, FR13–FR18
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md] — AD-2, AD-3, AD-4, AD-5, AD-6, AD-9, AD-12, AD-14, AD-15, AD-17; Structural Seed; class diagram; Consistency Conventions
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md] — IA line 47, UJ-3 (lines 255–269), Accessibility Floor (lines 176–187), Interaction Primitives (lines 165–174), State Patterns (lines 152–154)
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md] — `proposal-editor`, `version-history`, `proposal-state-badge`, `audit-evidence-panel`; Colors line 131; Typography lines 134–139
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/review-accessibility.md] — version-selection model [high], focus-return fallback [high], live-region matrix [medium], disabled-action reason [medium], safe-text residual risk
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/review-governance.md] — dual authorization [critical], stable version id + selected-version lock [medium]
+- [Source: _bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-edit-proposed-reply-versions-plan.md], [3-4], [3-5], [3-6] — host-ready action controls, gateway/deferred pattern, conventions, carry-forward traps
 
 ## Dev Agent Record
 
@@ -286,6 +286,12 @@ GPT-5 Codex
 - 2026-06-25 — Implemented the proposal detail contract, fail-closed gateway, detail workspace, version history, accessibility/live-region behavior, localization, and regression coverage for Story 3.7. Validation is blocked only on `dotnet restore Hexalith.Agents.slnx` failing with no surfaced MSBuild errors in the Razor UI restore path.
 - 2026-06-25 — Completed Task 8: re-ran restore (now succeeds), Release build (0 warnings / 0 errors), and the touched + regression test executables (Contracts 297, UI 637, Agents 651, Server 335 — all passing). Verified File List against `git status`. Story status set to review.
 - 2026-06-25 — Senior Developer Review (AI): adversarial review of all File List files. Build 0/0; tests Contracts 297 / UI 682 / Agents 651 / Server 335 — all green. Auto-fixed two MEDIUM documentation findings (stale UI count 637→682; File List omissions of the two transition test files + the qa-e2e summary, plus retraction of the false "exact match" claim). 0 critical issues. Status → done.
+
+## v7 requirement trace
+
+- R1 (FR-13) — Create Proposed Agent Reply; see the imported criteria and governing epic.
+- R2 (FR-14) — Preserve All Proposal Versions; see the imported criteria and governing epic.
+- R6 (FR-18) — Resolve Proposed Reply Through Its Lifecycle States; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

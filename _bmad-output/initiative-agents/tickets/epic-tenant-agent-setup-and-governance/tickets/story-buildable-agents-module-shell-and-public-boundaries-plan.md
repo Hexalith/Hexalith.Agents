@@ -23,7 +23,7 @@ so that governed Agent setup can be implemented through stable Hexalith conventi
 **AC1 — Buildable structural seed**
 **Given** the agents workspace has no completed `Hexalith.Agents` module
 **When** the story is implemented
-**Then** the solution contains a buildable `Hexalith.Agents.slnx`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, and initial `src/` and `../../../../implementation-artifacts/tests` projects matching the architecture Structural Seed
+**Then** the solution contains a buildable `Hexalith.Agents.slnx`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, and initial `src/` and `tests/` projects matching the architecture Structural Seed
 **And** projects target `net10.0`, use Central Package Management, nullable, implicit usings, and warnings as errors.
 
 **AC2 — Enforced dependency direction**
@@ -188,7 +188,7 @@ Test `.csproj` shape (minimal because `tests/Directory.Build.props` supplies the
 
 ### Project Structure Notes
 
-**Alignment:** The architecture Structural Seed is the **authoritative** layout for `Hexalith.Agents`. No single sibling matches the seed 1:1 (Tenants ships `.UI`/`.Testing` but no `.ServiceDefaults`; Memories ships `.ServiceDefaults`/`.Web` but no `.UI` or bare main lib, plus extras like `.Cli`/`.Mcp`/`.Redis`) — so follow the seed, not any one sibling. The seed is nonetheless consistent with the ecosystem's conventions: `.Contracts / .Client / .Server / main library / .UI / .AppHost / .Aspire / .ServiceDefaults / .Testing`, `src/` + `../../../../implementation-artifacts/tests`, `.slnx`, `global.json`, root `Directory.Build.props` + `Directory.Packages.props`, hardened `NuGet.config`, and the `Hexalith*Root` sibling-source resolution with a `CheckSubmodules` guard.
+**Alignment:** The architecture Structural Seed is the **authoritative** layout for `Hexalith.Agents`. No single sibling matches the seed 1:1 (Tenants ships `.UI`/`.Testing` but no `.ServiceDefaults`; Memories ships `.ServiceDefaults`/`.Web` but no `.UI` or bare main lib, plus extras like `.Cli`/`.Mcp`/`.Redis`) — so follow the seed, not any one sibling. The seed is nonetheless consistent with the ecosystem's conventions: `.Contracts / .Client / .Server / main library / .UI / .AppHost / .Aspire / .ServiceDefaults / .Testing`, `src/` + `tests/`, `.slnx`, `global.json`, root `Directory.Build.props` + `Directory.Packages.props`, hardened `NuGet.config`, and the `Hexalith*Root` sibling-source resolution with a `CheckSubmodules` guard.
 
 **Variance 1 — AppHost/Aspire/ServiceDefaults in a domain module.** `Hexalith.AI.Tools/CLAUDE.md` (and `hexalith-state-instructions.md`) state a *pure* domain module "must not ship its own `*.AppHost`, `*.Aspire`, or `*.ServiceDefaults`." The Agents architecture **deliberately overrides this**: AD-16 ("Hexalith.Agents owns its own AppHost/local orchestration and deployable workloads") and AD-18 (hybrid agent-runtime: .NET AgentHost + Dapr Workflow + optional Python Dapr Agents worker) make Agents a *hybrid agent-runtime* module, not a pure event-sourced domain. These project types each appear across the sibling ecosystem (AppHost in Tenants/Conversations/Memories; Aspire in Tenants/Memories; ServiceDefaults in Conversations/Memories/Parties) — no single sibling ships all three, but each is sanctioned and in use — so following the Structural Seed is both architecture-compliant and consistent with real practice. **Resolution:** include `.AppHost`/`.Aspire`/`.ServiceDefaults` per the Structural Seed (AppHost not yet a runnable topology — see Scope Guardrails). [Source: AD-16, AD-18; sibling `.slnx` files]
 
@@ -200,7 +200,7 @@ Test `.csproj` shape (minimal because `tests/Directory.Build.props` supplies the
 
 ### References
 - [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-1.1-Buildable-Agents-Module-Shell-And-Public-Boundaries]
-- [Source: _bmad-output/planning-artifacts/epics.md#Additional-Requirements] — scaffold from the Structural Seed using `.slnx`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `src/`+`../../../../implementation-artifacts/tests`.
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Additional-Requirements] — scaffold from the Structural Seed using `.slnx`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `src/`+`tests/`.
 - [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#Structural-Seed]
 - [Source: ARCHITECTURE-SPINE.md#Stack] — pinned versions and local Hexalith baseline.
 - [Source: ARCHITECTURE-SPINE.md] AD-15 (Public Surface & UI Parity), AD-16 (Module-Local Operational Topology), AD-17 (Contract & Test Gates), AD-18 (Hybrid Agent Runtime Ownership), AD-9/AD-14 (provider/secret non-disclosure).
@@ -209,7 +209,7 @@ Test `.csproj` shape (minimal because `tests/Directory.Build.props` supplies the
 - [Source: Hexalith.Memories/{Directory.Build.props, Directory.Packages.props, NuGet.config, global.json, .slnx, src/*, tests/*}] — verbatim build-file precedents.
 - [Source: Hexalith.Tenants/{Directory.Build.props, Directory.Packages.props, .slnx, tests/Directory.Build.props}] — domain-module precedents.
 - [Source: Hexalith.Conversations/{Directory.Build.props, src/*/*.csproj}] — conditional cross-module source-reference precedents.
-- [Source: _bmad-output/planning-artifacts/implementation-readiness-report-2026-06-23.md#Story-1.1] — foundation-story scope and the deferred AppHost/CI gap.
+- [Source: _bmad-output/initiative-agents/implementation-readiness-report-2026-06-23/implementation-readiness-report-2026-06-23.md#Story-1.1] — foundation-story scope and the deferred AppHost/CI gap.
 
 ## Dev Agent Record
 
@@ -228,8 +228,8 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]` (dev-story workflow).
 ### Completion Notes List
 
 - Story context created by exhaustive create-story analysis: epics Story 1.1, architecture spine (Structural Seed + AD-9/14/15/16/17/18 + Stack), implementation-readiness report, and verbatim build/domain conventions extracted from sibling modules Memories, Tenants, and Conversations plus the authoritative `Hexalith.AI.Tools` instruction set. Three architectural variances (AppHost-in-domain-module, consolidated layout, Hexalith.Builds import) and the module-placement decision are documented in Project Structure Notes to prevent implementation drift.
-- **Module placement (decision applied):** 59 was scaffolded as a regular top-level directory in the `agents` workspace (next to the sibling submodules), per the Project Structure Notes recommendation — promotion to its own submodule/repo is deferred until the module stabilizes. The workspace root has no `Directory.Build.props`/`.editorconfig`, so the module is fully self-contained (its own root build files + `root=true` `.editorconfig`, copied from the Tenants precedent).
-- **Build files (Task 1):** 60 pins SDK `10.0.301`/`latestPatch` (Tenants precedent). Root `Directory.Build.props` sets `net10.0` / `LangVersion 14` / nullable / implicit usings / warnings-as-errors and carries the `Hexalith*Root` sibling-source resolution blocks (EventStore, Conversations, Parties, Tenants, FrontComposer, Commons) plus the Memories `RequiredRootSubmodule`/`CheckSubmodules` guard. `Directory.Packages.props` enables CPM + transitive pinning and lists **only** the six test packages consumed today (no premature provider/Aspire pre-listing — AC4). `NuGet.config` adopts the Memories supply-chain hardening (signature `require`, single `nuget.org` source with `<clear/>`, source mapping, three repository `trustedSigners` fingerprints). `tests/Directory.Build.props` imports the root props and supplies the shared xUnit v3 + Shouldly + coverlet stack.
+- **Module placement (decision applied):** `Hexalith.Agents/` was scaffolded as a regular top-level directory in the `agents` workspace (next to the sibling submodules), per the Project Structure Notes recommendation — promotion to its own submodule/repo is deferred until the module stabilizes. The workspace root has no `Directory.Build.props`/`.editorconfig`, so the module is fully self-contained (its own root build files + `root=true` `.editorconfig`, copied from the Tenants precedent).
+- **Build files (Task 1):** `global.json` pins SDK `10.0.301`/`latestPatch` (Tenants precedent). Root `Directory.Build.props` sets `net10.0` / `LangVersion 14` / nullable / implicit usings / warnings-as-errors and carries the `Hexalith*Root` sibling-source resolution blocks (EventStore, Conversations, Parties, Tenants, FrontComposer, Commons) plus the Memories `RequiredRootSubmodule`/`CheckSubmodules` guard. `Directory.Packages.props` enables CPM + transitive pinning and lists **only** the six test packages consumed today (no premature provider/Aspire pre-listing — AC4). `NuGet.config` adopts the Memories supply-chain hardening (signature `require`, single `nuget.org` source with `<clear/>`, source mapping, three repository `trustedSigners` fingerprints). `tests/Directory.Build.props` imports the root props and supplies the shared xUnit v3 + Shouldly + coverlet stack.
 - **Boundary correctness (AC2):** the shell wires **no cross-module references** — it needs none to build — so the `Hexalith*Root` properties are scaffolding for Stories 1.2–1.8. In-module direction follows AD-15: Client→Contracts; Server→Contracts(+Client); UI→Contracts(+Client); Testing→Contracts(+Server); AppHost→Server(+UI, `IsAspireProjectResource="false"`); domain lib→Contracts; **Contracts references nothing outward.**
 - **Scope guardrails honored:** no aggregates/events/commands/projections/provider adapters/UI pages/FrontComposer registration created. `Hexalith.Agents.Server` is a minimal buildable `WebApplication` host (the canonical `AddEventStoreDomainService(...)` shape is documented in `Program.cs` for Story 1.2). The AppHost compiles but is **not** a runnable topology (AD-16; readiness Concern #5). `Aspire`/`ServiceDefaults` are intentionally empty named extension points.
 - **Extension points (AC4):** named project set (Contracts/Client/Server/domain/UI/AppHost/Aspire/ServiceDefaults/Testing) + Server folders `Aggregates/`, `Application/{Agents,Workflows,Activities,Tools}/`, `Ports/`, `Projections/` (each with a `.gitkeep`/`README`). `Aggregates/README.md` names the three future aggregates (Agent, ProviderCatalog, AgentInteraction) without pre-creating them.
@@ -285,7 +285,7 @@ All paths relative to the `agents` workspace repository root. All files are **ne
 - `Hexalith.Agents/src/Hexalith.Agents.Testing/Hexalith.Agents.Testing.csproj`
 - `Hexalith.Agents/src/Hexalith.Agents.Testing/AgentsTestingAssemblyMarker.cs`
 
-**`../../../../implementation-artifacts/tests` projects**
+**`tests/` projects**
 - `Hexalith.Agents/tests/Hexalith.Agents.Contracts.Tests/Hexalith.Agents.Contracts.Tests.csproj`
 - `Hexalith.Agents/tests/Hexalith.Agents.Contracts.Tests/ContractsBoundaryTests.cs`
 - `Hexalith.Agents/tests/Hexalith.Agents.Contracts.Tests/ContractsSecretNonDisclosureTests.cs`
@@ -325,6 +325,11 @@ Adversarial review per `bmad-story-automator-review`: cross-referenced the story
 
 ### Conclusion
 Implementation is correct, boundary-clean, and verified by a zero-warning build and 15 passing guard tests. The only discrepancies were a stale Dev Agent Record (the QA test-expansion was never written back to the story); these were auto-fixed by syncing the record to reality. **0 CRITICAL remaining → status `done`.**
+
+## v7 requirement trace
+
+- R1 (FR-1) — Configure `hexa`; see the imported criteria and governing epic.
+- R3 (FR-3) — Manage Agent Lifecycle; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

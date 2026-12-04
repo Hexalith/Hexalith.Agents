@@ -171,8 +171,8 @@ Not hidden assumptions. Each with owner + what it blocks + current fail-closed p
 
 ### Project Structure Notes
 
-- **Module root:** 18; solution `Hexalith.Agents.slnx`. Stack: `net10.0`, C# `14`, nullable, implicit usings, `TreatWarningsAsErrors=true`, Central Package Management (`Directory.Packages.props` — **no new packages needed**; this is a test-and-docs story). [Source: Directory.Build.props; ARCHITECTURE-SPINE.md#Stack]
-- **Test projects (5):** 19 + 20 (domain). xUnit v3 `3.2.2`, Shouldly `4.3.0`, NSubstitute `5.3.0`; UI adds bUnit `2.8.4-preview` + AngleSharp. 21 provides global `using Xunit;` and `NoWarn IDE1006;CA2007;xUnit1051`. There is **no** `Hexalith.Agents.IntegrationTests` project yet (the spine seed names it, but live Dapr/AppHost integration is deferred — do **not** create a Dapr-runtime integration project in this story; in-process xUnit conformance is the V1 verification mode).
+- **Module root:** `Hexalith.Agents/`; solution `Hexalith.Agents.slnx`. Stack: `net10.0`, C# `14`, nullable, implicit usings, `TreatWarningsAsErrors=true`, Central Package Management (`Directory.Packages.props` — **no new packages needed**; this is a test-and-docs story). [Source: Directory.Build.props; ARCHITECTURE-SPINE.md#Stack]
+- **Test projects (5):** `tests/Hexalith.Agents.{Contracts,Server,Client,UI}.Tests` + `tests/Hexalith.Agents.Tests` (domain). xUnit v3 `3.2.2`, Shouldly `4.3.0`, NSubstitute `5.3.0`; UI adds bUnit `2.8.4-preview` + AngleSharp. `tests/Directory.Build.props` provides global `using Xunit;` and `NoWarn IDE1006;CA2007;xUnit1051`. There is **no** `Hexalith.Agents.IntegrationTests` project yet (the spine seed names it, but live Dapr/AppHost integration is deferred — do **not** create a Dapr-runtime integration project in this story; in-process xUnit conformance is the V1 verification mode).
 - **Assembly markers** for reflection scans: domain `typeof(AgentsAssemblyMarker).Assembly` (`Hexalith.Agents`), contracts `typeof(AgentsContractsAssemblyMarker).Assembly`, server `typeof(ServerAssemblyMarker).Assembly`, UI `typeof(AgentsUIAssemblyMarker).Assembly`. `Hexalith.Agents.Server.Tests` has `InternalsVisibleTo` into Server (reuse internal pure types where needed); `Hexalith.Agents.Tests` sees the domain internals.
 - **New files land under** `tests/Hexalith.Agents.Tests/Conformance/` (taxonomy + `GovernanceConformanceTests`), `tests/Hexalith.Agents.Server.Tests/` (`RuntimeOwnershipConformanceTests`, `TraceabilityManifestTests` + `Conformance/traceability-manifest.json`), `tests/Hexalith.Agents.UI.Tests/` (`UiFloorCoverageTests` + constrained-viewport test), and the report at `_bmad-output/implementation-artifacts/4-5-governance-conformance-report.md`.
 
@@ -272,6 +272,14 @@ This is the Epic-4 verification/evidence story — it consolidates existing AD-1
 - AC4: machine-checkable manifest enforces id-completeness (FR-1..28/NFR-1..10/AD-1..19/UX-DR1..41 each exactly once), file-existence honesty, and blocker-set equality; report §5 enumerates every unresolved governance decision with owner + what-it-blocks + fail-closed posture.
 
 _Reviewer: Jérôme Piquot on 2026-06-25_
+
+## v7 requirement trace
+
+- R1 (FR-22) — Provide Admin UI; see the imported criteria and governing epic.
+- R2 (FR-23) — Provide API And Client Contracts; see the imported criteria and governing epic.
+- R3 (FR-24) — Capture Agent Audit Evidence; see the imported criteria and governing epic.
+- R4 (FR-25) — Expose Operational Status; see the imported criteria and governing epic.
+- R5 (FR-28) — Define Launch Readiness Controls; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

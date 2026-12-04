@@ -3,7 +3,7 @@
 - **PRD:** `prd-agents-2026-06-23.md` (879 → 1000 lines after polish; `status: final`, `updated: 2026-09-09`)
 - **Change signal:** `validation-report.md` (validate run 2026-09-09T07:17Z, grade Poor: 4 critical / 9 high / 26 medium / 30 low)
 - **Scope given:** apply every critical and high finding whose fix targets the PRD; fold mediums and lows only where co-located; list register-, epics-, and Spine-targeted findings for correct-course; re-run the reviewer gate before finalize.
-- **Reconciliation of the signal:** 2 — 38 applied, 2 partial, 3 diverged, 7 out of scope, 19 deferred.
+- **Reconciliation of the signal:** `reconcile-validation-2026-09-09-2.md` — 38 applied, 2 partial, 3 diverged, 7 out of scope, 19 deferred.
 - **Reviewer gate (post-update):** `review-rubric.md` (Good, 0C/0H/13M/9L), `review-adversarial-general.md` (2C/6H/11M/10L new; 15 prior findings resolved), `review-consistency.md` (internal 0C/1H/2M/7L; cross-artifact 1C/3H/9M/4L). Every gate critical and high was applied in a second batch; the prior gate's files are archived with the `-2026-09-09-validate` suffix.
 
 ## Applied from the change signal

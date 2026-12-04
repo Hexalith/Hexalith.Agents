@@ -39,14 +39,14 @@ created: "2026-08-01"
 
 Primary document set: `../prd-agents-2026-06-23`
 
-- 1 — 48,765 bytes; modified 2026-08-01
-- 2 — 1,912 bytes; modified 2026-06-23
-- 3 — 1,710 bytes; modified 2026-06-23
+- `prd.md` — 48,765 bytes; modified 2026-08-01
+- `addendum.md` — 1,912 bytes; modified 2026-06-23
+- `reconcile-brief.md` — 1,710 bytes; modified 2026-06-23
 
 Supporting files found but excluded from the canonical assessment input:
 
-- 4 — 4,938 bytes; modified 2026-06-23
-- 5 — 1,944 bytes; modified 2026-06-23
+- `review-rubric.md` — 4,938 bytes; modified 2026-06-23
+- `validation-report.md` — 1,944 bytes; modified 2026-06-23
 
 No top-level whole document or indexed shard set was found.
 
@@ -54,14 +54,14 @@ No top-level whole document or indexed shard set was found.
 
 Primary document set: `../architecture-agents-2026-06-23-2`
 
-- 7 — 34,152 bytes; modified 2026-08-01
-- 8 — 6,176 bytes; modified 2026-07-31
+- `ARCHITECTURE-SPINE.md` — 34,152 bytes; modified 2026-08-01
+- `IMPLEMENTATION-CONVENTIONS.md` — 6,176 bytes; modified 2026-07-31
 
 Seven review documents under `reviews/` were found but excluded from the canonical assessment input. No top-level whole document or indexed shard set was found.
 
 ### Epics and Stories
 
-- 10 — 108,178 bytes; modified 2026-08-01
+- `../archive-v6/epics.md` — 108,178 bytes; modified 2026-08-01
 
 No sharded version was found.
 
@@ -69,8 +69,8 @@ No sharded version was found.
 
 Primary document set: `../ux-agents-2026-06-23`
 
-- 12 — 18,908 bytes; modified 2026-08-01
-- 13 — 28,451 bytes; modified 2026-08-01
+- `DESIGN.md` — 18,908 bytes; modified 2026-08-01
+- `EXPERIENCE.md` — 28,451 bytes; modified 2026-08-01
 
 Five Markdown review and validation documents were found but excluded from the canonical assessment input. No top-level whole document or indexed shard set was found.
 
@@ -631,8 +631,8 @@ The document's Course Correction Authority states that Epics 1–4 are historica
 
 **Found and final.** The assessment used:
 
-- 17 — final, updated 2026-08-01.
-- 18 — final, updated 2026-08-01.
+- `../ux-agents-2026-06-23/DESIGN.md` — final, updated 2026-08-01.
+- `../ux-agents-2026-06-23/EXPERIENCE.md` — final, updated 2026-08-01.
 
 The two documents have an explicit ownership split: `DESIGN.md` owns visual semantics and components; `EXPERIENCE.md` owns behavior, surfaces, states, accessibility, responsive behavior, and flows.
 

@@ -301,6 +301,11 @@ GPT-5 Codex
 
 No CRITICAL or HIGH issues found: the implementation matches all acceptance criteria, every `[x]` task is genuinely done, build is clean, and the full regression passes.
 
+## v7 requirement trace
+
+- R1 (FR-22) — Provide Admin UI; see the imported criteria and governing epic.
+- R2 (FR-23) — Provide API And Client Contracts; see the imported criteria and governing epic.
+
 ## v6 epic acceptance and dependencies
 
 As an Integration Developer,

@@ -93,4 +93,3 @@ after = ["5.8", 2, 3, 6]
 hitl = false
 risk = "low"
 v6_key = "6-8-add-missing-fail-closed-runtime-contract-members"
-

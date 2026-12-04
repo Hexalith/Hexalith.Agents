@@ -148,7 +148,7 @@ If the reviewer or product owner wants the automatic firing trigger inside this 
 
 ### Project Structure Notes
 
-- Contracts under 37 with commands/events/rejections/queries in the established subfolders. `IEventPayload`/`IRejectionEvent` are global usings — no per-file using, no polymorphic JSON attributes, no manual registration.
+- Contracts under `Hexalith.Agents/src/Hexalith.Agents.Contracts/AgentInteraction/` with commands/events/rejections/queries in the established subfolders. `IEventPayload`/`IRejectionEvent` are global usings — no per-file using, no polymorphic JSON attributes, no manual registration.
 - Domain policy + aggregate/state logic under `Hexalith.Agents/src/Hexalith.Agents/AgentInteraction/`.
 - Server orchestrators/request DTOs under `Hexalith.Agents/src/Hexalith.Agents.Server/Application/AgentInteractions/`; DI in `Program.cs`.
 - UI gateways/controls/presentation/localization under `.../UI/Services/Gateways/`, `Components/Shared/`, `Components/Pages/`, and both `AgentsResources.resx` files.
@@ -291,7 +291,7 @@ Adversarial validation of every File-List file against git reality, all four ACs
 **Verified strengths**
 - **AC1/AC2 (reject/abandon):** Pure aggregate handlers + twin `Evaluate`/`Decide` policies require BOTH a success outcome AND `ApproverPolicyValidationStatus.Valid` (defense-in-depth); orchestrators fail closed (non-`Valid` verdict still dispatches a `...Failed` audit command, never a success) with the canonical pipeline order (structural guard → authorization → assemble → dispatch) and `catch ... when (ex is not OperationCanceledException)` cancellation propagation.
 - **AC3 (expire):** Deterministic — the aggregate never reads the clock; "now" is a trusted request timestamp (`EvaluationTimestamp`) compared to the recorded `ExpiresAt`; `now < expiry → ExpiryNotReached`, null/unparseable → `NoExpiryPolicy`, both no-dispatch. Deferred reader/dispatcher boundary documented per AD-18 (Epic-4 firing trigger correctly out of scope).
-- **AC4 (terminal guards):** Structurally enforced — 118 excluded from the approve/edit/regenerate eligibility sets; the cross-terminal guard test proves a *different* terminal command on an already-terminal proposal returns `ProposalNotPending` (NOT a silent NoOp) with versions preserved.
+- **AC4 (terminal guards):** Structurally enforced — 119 excluded from the approve/edit/regenerate eligibility sets; the cross-terminal guard test proves a *different* terminal command on an already-terminal proposal returns `ProposalNotPending` (NOT a silent NoOp) with versions preserved.
 - **Version preservation (FR-14/AD-5):** Every terminal `Apply(...)` sets only `Status` + `ProposalState` + evidence and never touches `GeneratedVersions`; verified by tests.
 - **Content confinement (AD-14):** Evidence/results/UI carry ids + coarse reasons + whole localized strings only; reject rationale is a bounded policy CODE, not free text. Enum ordinals stable (`Rejected=8/Abandoned=9/Expired=10`; status tail 23–27). Presentation switches total, no raw hex. resx EN/FR parity exact (340/340).
 
@@ -300,6 +300,10 @@ Adversarial validation of every File-List file against git reality, all four ACs
 2. *File List omitted* `../../../../implementation-artifacts/tests/3-6-qa-e2e-test-summary.md` (the QA-automation artifact). Added.
 
 No security, performance, or correctness defects found. The implementation matches the Story 3.3/3.4/3.5 additive precedent exactly.
+
+## v7 requirement trace
+
+- R6 (FR-18) — Resolve Proposed Reply Through Its Lifecycle States; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

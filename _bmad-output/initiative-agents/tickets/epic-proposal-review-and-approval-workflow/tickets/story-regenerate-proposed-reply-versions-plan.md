@@ -212,7 +212,7 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`.
 
 **Production — Server (`src/Hexalith.Agents.Server/`):**
 - `Application/AgentInteractions/AgentInteractionProposalRegenerationOrchestrator.cs` (new)
-- 43 (new — request + outcome result)
+- `Application/AgentInteractions/AgentInteractionProposalRegenerationRequest.cs` (new — request + outcome result)
 - `Application/AgentInteractions/AgentProposalRegenerationIdentity.cs` (new)
 - `Program.cs` (modified — Story 3.4 orchestrator registration)
 
@@ -221,26 +221,26 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`.
 - `Services/Gateways/DeferredProposalRegenerationGateway.cs` (new)
 - `Services/Gateways/ProposalRegenerationRequest.cs` (new)
 - `Services/Gateways/ProposalRegenerationResult.cs` (new)
-- 50 (modified — DI registration)
+- `Services/Gateways/AgentsUiServiceCollectionExtensions.cs` (modified — DI registration)
 - `Components/Shared/ProposalRegenerator.razor` (new)
-- 52 (modified — `Regenerated` label)
-- 53 (modified — `Regenerated` color/icon)
-- 54 (modified — new en keys)
-- 55 (modified — new fr keys)
+- `Components/Shared/AgentGenerationKindPresentation.cs` (modified — `Regenerated` label)
+- `Components/Shared/ProposedAgentReplyStatePresentation.cs` (modified — `Regenerated` color/icon)
+- `Resources/AgentsResources.resx` (modified — new en keys)
+- `Resources/AgentsResources.fr.resx` (modified — new fr keys)
 
 **Tests:**
 - `tests/Hexalith.Agents.Contracts.Tests/AgentInteractionProposalRegenerationContractsTests.cs` (new)
 - `tests/Hexalith.Agents.Tests/AgentInteractionProposalRegenerationAggregateTests.cs` (new)
-- 58 (modified — review fix regression test: editing a regenerated proposal is allowed and appends an edited version)
-- 59 (modified — regeneration fixtures + `ApplyAll` cases)
+- `tests/Hexalith.Agents.Tests/AgentInteractionProposalEditAggregateTests.cs` (modified — review fix regression test: editing a regenerated proposal is allowed and appends an edited version)
+- `tests/Hexalith.Agents.Tests/AgentInteractionTestData.cs` (modified — regeneration fixtures + `ApplyAll` cases)
 - `tests/Hexalith.Agents.Server.Tests/AgentInteractionProposalRegenerationOrchestratorTests.cs` (new)
 - `tests/Hexalith.Agents.Server.Tests/AgentProposalRegenerationIdentityTests.cs` (new)
 - `tests/Hexalith.Agents.UI.Tests/ProposalRegeneratorTests.cs` (new)
-- 63 (modified — regeneration gateway substitute)
-- 64 (modified — deferred regeneration gateway test)
-- 65 (modified — `Regenerated` cases)
-- 66 (modified — `Regenerated` color)
-- 67 (modified — regenerator keys)
+- `tests/Hexalith.Agents.UI.Tests/AgentsTestContext.cs` (modified — regeneration gateway substitute)
+- `tests/Hexalith.Agents.UI.Tests/DeferredGatewayTests.cs` (modified — deferred regeneration gateway test)
+- `tests/Hexalith.Agents.UI.Tests/AgentGenerationKindPresentationTests.cs` (modified — `Regenerated` cases)
+- `tests/Hexalith.Agents.UI.Tests/ProposedAgentReplyStatePresentationTests.cs` (modified — `Regenerated` color)
+- `tests/Hexalith.Agents.UI.Tests/LocalizationResourceTests.cs` (modified — regenerator keys)
 
 **Artifacts:**
 - `_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-regenerate-proposed-reply-versions-plan.md` (this story)
@@ -248,9 +248,9 @@ Claude Opus 4.8 (1M context) — `claude-opus-4-8[1m]`.
 - `_bmad-output/initiative-agents/test-summary.md` (QA E2E gap-analysis summary)
 
 **QA E2E gap tests (2026-06-24 — tests only, no production change):**
-- 71 (modified — +1 failure-shaped result round-trip)
-- 72 (modified — +`using System;`, +2 no-drift/failure-round-trip tests)
-- 73 (modified — +4 fail-closed edge tests, `Request` helper extended)
+- `tests/Hexalith.Agents.Contracts.Tests/AgentInteractionProposalRegenerationContractsTests.cs` (modified — +1 failure-shaped result round-trip)
+- `tests/Hexalith.Agents.Tests/AgentInteractionProposalRegenerationAggregateTests.cs` (modified — +`using System;`, +2 no-drift/failure-round-trip tests)
+- `tests/Hexalith.Agents.Server.Tests/AgentInteractionProposalRegenerationOrchestratorTests.cs` (modified — +4 fail-closed edge tests, `Request` helper extended)
 
 ## Senior Developer Review (AI)
 
@@ -280,6 +280,11 @@ Adversarial review of every File-List file against the four ACs and Tasks 1–6.
 | 2026-06-24 | 0.1     | Implemented Story 3.4 (regenerate proposed reply versions) across Contracts, Domain, Server, UI, and tests. Release build clean (0/0); Contracts 273, Domain 601, Server 311, UI 484 passing. Status → review. |
 | 2026-06-24 | 0.2     | QA `bmad-qa-generate-e2e-tests` pass: +7 focused gap tests (tests only, no production change). Release build clean (0/0); Contracts 274, Domain 603, Server 315, UI 484 passing (1676 total). |
 | 2026-06-24 | 0.3     | Senior Developer Review (AI): 0 Critical. Auto-fixed 1 Medium — widened the edit handler's eligibility so a regenerated proposal stays editable (edit/regenerate symmetry, FR-14) + domain regression test. Release build clean (0/0); Domain 604, others unchanged (Contracts 274, Server 315, UI 484; 1677 total). Status → done. |
+
+## v7 requirement trace
+
+- R2 (FR-14) — Preserve All Proposal Versions; see the imported criteria and governing epic.
+- R4 (FR-16) — Regenerate Proposed Reply; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

@@ -1,7 +1,7 @@
 # Polish — Prose Lens — addendum.md — 2026-09-09 (second update)
 
 - **Lens:** prose (bmad-review, run after the structure lens; its applied findings were honored — no CUT passages, the intro rewrite carries the structure lens's scaffolding request)
-- **Target:** 0 only; attention on the Source Inputs bullet and the "Options Considered — Second 2026-09-09 Update" section added today
+- **Target:** `addendum.md` only; attention on the Source Inputs bullet and the "Options Considered — Second 2026-09-09 Update" section added today
 - **Style guide:** Microsoft Writing Style Guide (baseline), US spelling
 - **Voice noted and preserved:** clinical decision-record voice; terse "Rejected; …" / "Rejected in favor of …" openers; backticked code identifiers, plain register identifiers (OQ, FR, SM, A); PRD-defined terms capitalized (Conversation, Party, Provider, Platform); spaced em dashes; straight quotes for quoted rule text.
 

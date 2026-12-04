@@ -103,7 +103,7 @@ Use **direct adjustment plus synchronization of the already approved major remed
 
 ### 4.1 Approved Proposal Provenance
 
-**Artifact:** `../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md`  
+**Artifact:** `../sprint-change-proposal-2026-08-03/sprint-change-proposal-2026-08-03.md`<br>
 **Section:** Frontmatter and Issue Summary
 
 **OLD:**
@@ -125,7 +125,7 @@ Add a short note that the unsuffixed rerun reduced the assessment from 14 issue 
 
 ### 4.2 Story 7.4 Posting Dependency
 
-**Artifact:** `../archive-v6/epics.md`  
+**Artifact:** `../archive-v6/epics.md`<br>
 **Story:** 7.4, `Dependencies`
 
 **CURRENT OLD:**
@@ -144,7 +144,7 @@ Add a short note that the unsuffixed rerun reduced the assessment from 14 issue 
 
 ### 4.3 Story 8.1 Retention Scope
 
-**Artifact:** `../archive-v6/epics.md`  
+**Artifact:** `../archive-v6/epics.md`<br>
 **Story:** 8.1, Dependencies and Primary Demonstrable Outcome
 
 **OLD:**

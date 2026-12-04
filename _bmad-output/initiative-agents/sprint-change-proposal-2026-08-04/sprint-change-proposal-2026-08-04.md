@@ -120,7 +120,7 @@ Use **direct adjustment by materializing the already approved plan, followed by 
 
 ### 4.1 Canonical Epic And Story Authority
 
-**Artifact:** `../archive-v6/epics.md`  
+**Artifact:** `../archive-v6/epics.md`<br>
 **Section:** Replacement Authority, Epic List, active Epics 5-8
 
 **OLD:**
@@ -137,7 +137,7 @@ Materialize the story IDs, titles, outcomes, and dependencies exactly from §4.5
 
 ### 4.2 Story 5.6 Decomposition
 
-**Artifact:** `../archive-v6/epics.md`  
+**Artifact:** `../archive-v6/epics.md`<br>
 **Story:** Current 5.6, platform-hosted production-like composition
 
 **OLD:**
@@ -156,7 +156,7 @@ Each story carries its own acceptance criteria, evidence manifest, negative isol
 
 ### 4.3 Story 6.4 Forward Dependency And Stories 6.4/6.5 Decomposition
 
-**Artifact:** `../archive-v6/epics.md`  
+**Artifact:** `../archive-v6/epics.md`<br>
 **Stories:** Current 6.4 and 6.5; Epic 6 dependency topology
 
 **OLD:**
@@ -184,7 +184,7 @@ Provider invocation acceptance must state that Stories 6.5-6.7 are completed and
 
 ### 4.4 Story 8.3 Decomposition
 
-**Artifact:** `../archive-v6/epics.md`  
+**Artifact:** `../archive-v6/epics.md`<br>
 **Story:** Current 8.3, protected-content deletion
 
 **OLD:**
@@ -202,7 +202,7 @@ Provider invocation acceptance must state that Stories 6.5-6.7 are completed and
 
 ### 4.5 Story 8.6 Decomposition And Epic Separation
 
-**Artifact:** `../archive-v6/epics.md`  
+**Artifact:** `../archive-v6/epics.md`<br>
 **Story:** Current 8.6, combined NFR-13/NFR-14 qualification
 
 **OLD:**
@@ -223,7 +223,7 @@ Move measurement contracts/runtime-product calculators to Stories 9.1-9.3 and la
 
 ### 4.6 External Dependency Commitments
 
-**Artifact:** `../external-dependency-register.md`  
+**Artifact:** `../external-dependency-register.md`<br>
 **Section:** Critical Dependency Records and Current Blocking Summary
 
 **OLD:**

@@ -262,6 +262,11 @@ Codex fallback dev session (`model_reasoning_effort=high`) after the primary Cla
 
 No CRITICAL/HIGH/MEDIUM issues found. Both fixes are documentation-only (no behavioral change); solution rebuilds clean (0 warnings/0 errors) and all four suites remain green after the fix.
 
+## v7 requirement trace
+
+- R5 (FR-17) — Approve Proposed Reply; see the imported criteria and governing epic.
+- R6 (FR-18) — Resolve Proposed Reply Through Its Lifecycle States; see the imported criteria and governing epic.
+
 ## v6 epic acceptance and dependencies
 
 As an Approver,

@@ -88,7 +88,7 @@ regeneration paths use several incompatible derivation helpers") and is unresolv
 ### Finding 4 (High) — Structural seed mismatches are still present exactly as flagged; not narrowed
 
 Spine "Structural Seed" section (lines ~495-528) declares:
-- 17 should contain a 18 folder alongside 19 — **absent**
+- `Hexalith.Agents/` should contain a `TenantProviderEnablement/` folder alongside `ProviderCatalog/` — **absent**
   (`ls src/Hexalith.Agents` shows only `Agent/`, `AgentInteraction/`, `ProviderCatalog/`; none of the other
   eleven listed AD-2 aggregate folders exist either, e.g. `BudgetLedger/`, `TenantGovernancePolicy/`,
   `ContentSafetyPolicy/`, `LaunchReadinessGate/`, `ConversationAgentState/`, `AuditInspection/`,

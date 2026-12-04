@@ -44,7 +44,7 @@ baseline_revision: "1b0a65b62df5ee9dca2326d448c4bf56144f9967"
 - `eng/verify-story.ps1`, `eng/release-packages.json`, and `scripts/validate-*.py` -- existing canonical verifier and six-package consumer proof; do not create a parallel gate.
 - `Directory.{Build,Packages}.props`, `.github/workflows/ci.yml`, and `test/Hexalith.Agents.Server.Tests/` -- existing boundary implementation; patch only after a reproduced failure.
 - `_bmad-output/implementation-artifacts/spec-5-1-{correct-platform-hosting-boundary-and-quality-gates,adopt-hexalith-builds-as-the-sole-package-version-authority}.md` -- historical and correction evidence to date-scope and append, never overwrite.
-- `_bmad-output/planning-artifacts/{epics.md,architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md}` -- current catalog, host-gate, and delivery claims.
+- `_bmad-output/initiative-agents/{archive-v6/epics.md,architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md}` -- current catalog, host-gate, and delivery claims.
 - `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` -- promote the exact `5-1-establish-build-package-boundary-and-basic-ci-gates` key only after all gates pass.
 
 ## Tasks & Acceptance
@@ -52,7 +52,7 @@ baseline_revision: "1b0a65b62df5ee9dca2326d448c4bf56144f9967"
 **Execution:**
 - [x] `eng/verify-story.ps1` -- run the complete gate at HEAD; fix only reproduced Story 5.1 regressions and rerun after any patch.
 - [x] `_bmad-output/implementation-artifacts/spec-5-1-{adopt-hexalith-builds-as-the-sole-package-version-authority,correct-platform-hosting-boundary-and-quality-gates}.md` -- append current six-package/test/gitlink evidence and label earlier five-package evidence as historical.
-- [x] `_bmad-output/planning-artifacts/{epics.md,architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md}` -- refresh catalog facts and assign the expanded host contract to Story 5.6 without retroactively reopening Story 5.1.
+- [x] `_bmad-output/initiative-agents/{archive-v6/epics.md,architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md}` -- refresh catalog facts and assign the expanded host contract to Story 5.6 without retroactively reopening Story 5.1.
 - [x] `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml` -- set the exact Story 5.1 key to `done` and remove wording that says review remains pending or separate, but only after green verification.
 
 **Acceptance Criteria:**
@@ -110,6 +110,11 @@ baseline_revision: "1b0a65b62df5ee9dca2326d448c4bf56144f9967"
 - Debug/source and Release/package builds succeeded warning-free. Debug/source tests passed 2,968/2,968; Release/package tests passed 2,944/2,944; no tests were skipped.
 - Release-source, pack-source, and missing-source-root probes each failed closed with the expected exit code 1.
 - Exact validation passed for all six packages at `0.0.0-story-5-1`, and the isolated consumer restored and built all six references successfully.
+
+## v7 requirement trace
+
+- R10 (FR-21) — Fail Closed On Dependency Uncertainty; see the imported criteria and governing epic.
+- R12 (FR-23) — Provide API And Client Contracts; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 
@@ -259,7 +264,7 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 - false: CI cannot fetch gitlink `000abf867abc3a99cfa74d39b6e73af05c78a602` from origin — 12 in Hexalith.Builds contains that commit, and Agents commit `01ead38`, published on `origin/main`, records it.
 - false (spec edit): Spec YAML `status: done` versus changelog `in-progress` — fixing that edits the spec under review; sprint-status already records `review`.
 - low: `RunDotNet` / pwsh `WaitForExit()` with no timeout — a hung SDK child is uncommon, and a safe timeout needs kill plus stream-drain branches beyond a direct correction.
-- low: `PackageInventoryTests` does not require the CI file to contain 14 — the step exists on `package-build`, and pinning every new CI line in that string test is not a defect developers hit in everyday use.
+- low: `PackageInventoryTests` does not require the CI file to contain `validate-consumer-package-authority.ps1` — the step exists on `package-build`, and pinning every new CI line in that string test is not a defect developers hit in everyday use.
 - false: Directory.Build.props source roots omit the Hexalith4 nested-parent path — wrapper ACs and layout tests cover catalog import only; Debug/source still requires the Agents root-declared or sibling EventStore checkout and fails closed when it is missing.
 - false: CheckBuildCatalog treats `HexalithVersionsLoaded=true` as catalog proof — that is the spec's loaded-catalog contract; a marker-only stub still fails CPM restore without `PackageVersion` rows.
 - false: EventStore floor prefix-matches extra family packages, has a dead unsuffixed id, and tests hardcode `3.106.0` — evaluated `PackageVersion` rows are the restore source, the family shares `3.106.0`, and that pin is the frozen matrix's current selection.
@@ -275,11 +280,11 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-1-adopt-hexali
 - false: Architecture Assumptions preamble still treats ARCH-A-4 as a live scoping rule — the table marks it **RETIRED 2026-09-16**; the leftover sentence restates the Stack Windows/graph security observation, it does not emit `UnretiredAssumption`.
 - false: ARCH-A-8 still says Fluent UI is "pinned" — that row is the RC-versus-GA production risk; Stack already records catalog ownership and "Agents owns no local pin."
 - false: `OD-SPRINT-5.1-5.2-1` remaining Open blocks dependent-story authorization — that is the recorded safe state until Delivery owner + Platform Maintainer choose; this change does not authorize closing it.
-- false: EXPERIENCE.md still cites 16 after a 2026-09-17 pass — the banner states the 2026-09-17 work is dependency-ownership only; 2026-09-12 remains the last UX-behavior reconciliation, and DESIGN.md is not a currency denominator in that banner.
+- false: EXPERIENCE.md still cites `reconcile-validation-2026-09-12.md` after a 2026-09-17 pass — the banner states the 2026-09-17 work is dependency-ownership only; 2026-09-12 remains the last UX-behavior reconciliation, and DESIGN.md is not a currency denominator in that banner.
 - false: Floor tests assert `HexalithEventStoreVersion` while the gate reads `PackageVersion` rows, with no mixed-row case — CI and `PackageFloorOnly` already fail closed on evaluated EventStore family items; the catalog binds that family to one property at `3.106.0`.
 - false: Hexalith4 nested-parent catalog resolution has no matching Debug source roots — wrapper ACs and layout tests cover catalog import; missing EventStore source still fails closed.
 - false: `validate-nuget-packages.py` requires a flattened EventStore host graph and skips catalog-version compare — pack emits the restore graph; this story's authority AC is consumer-declaration absence, not Gateway graph reshaping.
-- low: 17 and CI always pass 18 — everyday GitHub and root-submodule checkouts use that path; a sibling/parent resolver would add layout branches this repo's CI never runs.
+- low: `eng/verify-story.ps1` and CI always pass `references/Hexalith.Builds/Props/Directory.Packages.props` — everyday GitHub and root-submodule checkouts use that path; a sibling/parent resolver would add layout branches this repo's CI never runs.
 - false: The approved proposal still tells implementers to retain an MSBuild-property floor check — §4.9 is the pre-implementation handoff; the implementation-evidence section records the landed `PackageVersion`/gitlink facts.
 - false: Story 5.2's verification section still records the 2026-09-15 suite after the floor rewrite — Story 5.1 cites 2026-09-17 evidence and dedicated floor tests; the 5.2 spec already cross-links that later floor result.
 - false: `AssertSharedValidatorRejects` always passes an empty `buildDeclaration`, and the Agents wrapper never sets `CentralPackageVersionOverrideEnabled=false` — 19 and CI invoke the shared validator on the real tree, and the imported catalog already evaluates the override to `false`.

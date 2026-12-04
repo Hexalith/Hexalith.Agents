@@ -53,8 +53,8 @@ So that I can prove who called, generated, edited, approved, rejected, posted, o
 - **There are ZERO `IDomainQueryHandler` / `IDomainProjectionHandler` / `IReadModelStore` implementations in `Hexalith.Agents` today.** This story introduces the first ones. The reference implementation to mirror is the **Tenants** module (`Hexalith.Tenants/src/Hexalith.Tenants/Queries/Handlers/`) and the EventStore **Sample** domain; the pure-read pattern to copy is `AgentInspection.GetStatus`.
 - **Metadata-only this story. Content-bearing audit (`RedactedExcerpt`) stays BLOCKED.** Retention / legal-hold / export / deletion governance is **UNRESOLVED** (spine `#Deferred`; UX OQ-8; 4.1 carry-forward). Per AC4 + AD-14, ship the safe metadata evidence (the existing `*Evidence`/`*View` records carry **no** prompt/generated/edited/context content) and enforce the block on any content-bearing path. The `ContentSafetyAuditTreatment.RedactedExcerpt` doc says enforcement is *"enforced in Story 4.2"* — enforcement here means **keep it blocked** and surface the blocker, not enable it.
 - **No new UI in this story.** Per the epic split, **Story 4.3** owns the consolidated operational + audit UI surface and navigation entry points ("status, and audit entry points are coherent through the Agents domain navigation" [Source: epics.md#Story-4.3]). 4.2 delivers the **API/read-model/query behavior + tests**, mirroring how 4.1 was a contracts/client/API story. AC3's "API or UI" is satisfied via the API/read path. The `audit-evidence-panel` UX (§ UX requirements) is documented here for 4.3's benefit, not built here.
-- **The live public BFF client binding stays deferred and fail-closed.** The cross-process transport / AppHost topology and `DeferredAgentCommandDispatcher` (which still throws) are the operational-topology story's job. 4.2 lands the server read handlers reachable via the SDK 1 endpoint; the deferred `AgentsClient.Unavailable()` / `UnavailableAgentAuditOperations` default must **stay fail-closed (no regression)** — do not wire a live `IAgentsClient` in this story unless the topology trivially permits it.
-- **Module is 2** — all `src/`/`../../../../implementation-artifacts/tests` paths below are under `/home/administrator/projects/hexalith/agents/Hexalith.Agents/`. The `Hexalith.Conversations` submodule's own epics are unrelated — ignore them.
+- **The live public BFF client binding stays deferred and fail-closed.** The cross-process transport / AppHost topology and `DeferredAgentCommandDispatcher` (which still throws) are the operational-topology story's job. 4.2 lands the server read handlers reachable via the SDK `/query` endpoint; the deferred `AgentsClient.Unavailable()` / `UnavailableAgentAuditOperations` default must **stay fail-closed (no regression)** — do not wire a live `IAgentsClient` in this story unless the topology trivially permits it.
+- **Module is `Hexalith.Agents/`** — all `src/`/`tests/` paths below are under `/home/administrator/projects/hexalith/agents/Hexalith.Agents/`. The `Hexalith.Conversations` submodule's own epics are unrelated — ignore them.
 
 ## Tasks / Subtasks
 
@@ -197,7 +197,7 @@ So that I can prove who called, generated, edited, approved, rejected, posted, o
 
 ### Testing
 
-- Frameworks: **xUnit v3 3.2.2 + Shouldly 4.3.0 + NSubstitute 5.3.0** (coverlet 10.0.1). 43 provides global `using Xunit;` and `NoWarn` for `IDE1006;CA2007;xUnit1051`. `sealed` test classes, file-scoped namespaces, naming `XShouldY` (or `Subject_scenario_expectation`); no raw `Assert.*` — use Shouldly.
+- Frameworks: **xUnit v3 3.2.2 + Shouldly 4.3.0 + NSubstitute 5.3.0** (coverlet 10.0.1). `tests/Directory.Build.props` provides global `using Xunit;` and `NoWarn` for `IDE1006;CA2007;xUnit1051`. `sealed` test classes, file-scoped namespaces, naming `XShouldY` (or `Subject_scenario_expectation`); no raw `Assert.*` — use Shouldly.
 - **Where tests live:** pure helpers + traceability/lifecycle E2E → `tests/Hexalith.Agents.Tests` (domain `InternalsVisibleTo`); query handlers + auth/tenant-isolation + endpoint behavior → `tests/Hexalith.Agents.Server.Tests`; contract round-trip/ordinal/no-leak for any additive contract change → `tests/Hexalith.Agents.Contracts.Tests`.
 - **AD-17 required coverage for this story:** audit completeness for every posted response (Task 6); provider-secret non-disclosure (auto-scan + explicit no-leak); tenant isolation (no cross-tenant disclosure via `NotFound`/`NotAuthorized`); authorization fail-closed paths; additive-contract conformance.
 - **Integration-test rule:** if any Tier-2/3 test is added, assert read-model/state end-state, not just return codes. [Source: EventStore/CLAUDE.md]
@@ -206,25 +206,25 @@ So that I can prove who called, generated, edited, approved, rejected, posted, o
 ### Project Structure Notes
 
 - **New (Domain):** `src/Hexalith.Agents/AgentInteraction/AgentInteractionAuditInspection.cs` (+ audit-availability derivation).
-- **New (Server):** 48 — a query-handler base + one `IDomainQueryHandler` per audit/status/availability query (mirror Tenants `Queries/Handlers/`). If a projection-backed read model is chosen, add it under `src/Hexalith.Agents.Server/Projections/` (currently `.gitkeep`-only) + an `IDomainProjectionHandler`.
+- **New (Server):** `src/Hexalith.Agents.Server/Application/Queries/` — a query-handler base + one `IDomainQueryHandler` per audit/status/availability query (mirror Tenants `Queries/Handlers/`). If a projection-backed read model is chosen, add it under `src/Hexalith.Agents.Server/Projections/` (currently `.gitkeep`-only) + an `IDomainProjectionHandler`.
 - **Edited (additive only, if required):** existing `Get*EvidenceQuery` records in `src/Hexalith.Agents.Contracts/AgentInteraction/Queries/` (add `Domain`/`QueryType` discriminators); the named launch-readiness blocker surfacing in Server/status.
-- **No new UI** (52 untouched — 4.3 owns the audit panel). **No new client methods** (`IAgentAuditOperations` already complete; keep `UnavailableOperations` fail-closed). `Program.cs` host shape stays as-is (handlers auto-discovered) unless a new `IReadModelStore`/projection registration is genuinely required.
+- **No new UI** (`src/Hexalith.Agents.UI/` untouched — 4.3 owns the audit panel). **No new client methods** (`IAgentAuditOperations` already complete; keep `UnavailableOperations` fail-closed). `Program.cs` host shape stays as-is (handlers auto-discovered) unless a new `IReadModelStore`/projection registration is genuinely required.
 - Dependency direction enforced by `ProjectReferenceDirectionTests` / `StructuralSeedConformanceTests` / `PublicContractPackageBoundaryTests` — keep contracts free of server/provider/runtime types.
 
 ### References
 
-- [Source: _bmad-output/planning-artifacts/epics.md#Story-4.2] (lines 938–964) — story + acceptance criteria
-- [Source: _bmad-output/planning-artifacts/epics.md#Epic-4] (lines 289–295, 906–908) — Epic 4 scope; FR22–FR25, FR28; [#Story-4.1] (910–936) and [#Story-4.3] (966–992) for the contract/UI division; [#Story-4.4] (994–1020) consumes the readiness blocker
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/ARCHITECTURE-SPINE.md] — AD-1, AD-2, AD-3, AD-4, AD-5, AD-9, AD-10, AD-12, AD-13, AD-14, AD-15, AD-16, AD-17; #Structural Seed; #Consistency Conventions; #Capability To Architecture Map; **#Deferred** (retention/legal-hold/export/deletion → AC4); #Stack
-- [Source: _bmad-output/planning-artifacts/architecture/architecture-agents-2026-06-23-2/reviews/review-adversarial-boundaries.md] — denial-audit must avoid cross-tenant leakage (test under AD-17)
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/EXPERIENCE.md] — #State Patterns > Audit Availability (four canonical states), #Information Architecture (audit surface), #Component Patterns, #Open Questions (OQ-8)
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/DESIGN.md] — #audit-evidence-panel, #Colors (status roles), #Do's and Don'ts (never pending-as-success), #Typography (mono ids)
-- [Source: _bmad-output/planning-artifacts/ux-designs/ux-agents-2026-06-23/review-governance.md] — audit-as-display-state [high], dual-gate before generated content [critical], OQ-8 residual
-- [Source: _bmad-output/implementation-artifacts/4-1-stable-api-and-client-contracts-for-agent-operations.md] — published audit/status contract surface; "Story 4.2 owns safe Audit Evidence query behavior"; retention carry-forward; test baselines
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Story-4.2] (lines 938–964) — story + acceptance criteria
+- [Source: _bmad-output/initiative-agents/archive-v6/epics.md#Epic-4] (lines 289–295, 906–908) — Epic 4 scope; FR22–FR25, FR28; [#Story-4.1] (910–936) and [#Story-4.3] (966–992) for the contract/UI division; [#Story-4.4] (994–1020) consumes the readiness blocker
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md] — AD-1, AD-2, AD-3, AD-4, AD-5, AD-9, AD-10, AD-12, AD-13, AD-14, AD-15, AD-16, AD-17; #Structural Seed; #Consistency Conventions; #Capability To Architecture Map; **#Deferred** (retention/legal-hold/export/deletion → AC4); #Stack
+- [Source: _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/reviews/review-adversarial-boundaries.md] — denial-audit must avoid cross-tenant leakage (test under AD-17)
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md] — #State Patterns > Audit Availability (four canonical states), #Information Architecture (audit surface), #Component Patterns, #Open Questions (OQ-8)
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md] — #audit-evidence-panel, #Colors (status roles), #Do's and Don'ts (never pending-as-success), #Typography (mono ids)
+- [Source: _bmad-output/initiative-agents/ux-agents-2026-06-23/review-governance.md] — audit-as-display-state [high], dual-gate before generated content [critical], OQ-8 residual
+- [Source: _bmad-output/initiative-agents/tickets/epic-operational-visibility-audit-integration-and-launch-readiness/tickets/story-stable-api-and-client-contracts-for-agent-operations-plan.md] — published audit/status contract surface; "Story 4.2 owns safe Audit Evidence query behavior"; retention carry-forward; test baselines
 - [Source: Hexalith.EventStore/CLAUDE.md#Domain-Module Authoring] — `IDomainQueryHandler`/`IDomainProjectionHandler`/`IReadModelStore`/`IQueryCursorCodec` rules; two-line host; reflection discovery
 - [Source: Hexalith.Tenants/src/Hexalith.Tenants/Queries/Handlers/] — concrete `IDomainQueryHandler` reference (base + per-query, auth gate, read-model store, cursor protection)
 - [Source: Hexalith.Conversations/_bmad-output/project-context.md, Hexalith.EventStore/_bmad-output/project-context.md, Hexalith.Tenants/_bmad-output/project-context.md] — audit pairing / redaction-preserves-auditability / fail-closed tenant isolation / support-safety / ULID ids
-- [Source: _bmad-output/implementation-artifacts/epic-2-retro-2026-06-24.md] — AD-4 `ContentSafetyPolicyVersion` reconciliation; deferred live-binding backlog
+- [Source: _bmad-output/initiative-agents/tickets/epic-safe-conversation-invocation-and-automatic-replies/epic-safe-conversation-invocation-and-automatic-replies-retrospective.md] — AD-4 `ContentSafetyPolicyVersion` reconciliation; deferred live-binding backlog
 
 ## Dev Agent Record
 
@@ -322,6 +322,10 @@ Adversarial review of the story-claimed implementation against the four ACs, the
 No CRITICAL or HIGH findings. After fixes: build 0/0; Contracts 309, Server 351, Agents domain 680 — all green.
 
 _Reviewer: Administrator on 2026-06-25_
+
+## v7 requirement trace
+
+- R3 (FR-24) — Capture Agent Audit Evidence; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

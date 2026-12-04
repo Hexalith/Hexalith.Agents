@@ -315,6 +315,10 @@ Adversarial validation of every AC and every `[x]` task against the real impleme
 
 Authorization trusts the server-populated `actor:agentsProviderAdmin` envelope extension and relies on the command entry point / EventStore SDK to strip any client-supplied copy. This is the story-sanctioned transitional gate; binding to the real Agents authorization model and the DAPR-backed read path remain deferred to their dedicated later stories, as the dev notes state.
 
+## v7 requirement trace
+
+- R4 (FR-4) — Manage Global Providers Aggregate; see the imported criteria and governing epic.
+
 ## v6 epic acceptance and dependencies
 
 As an Agent Administrator,

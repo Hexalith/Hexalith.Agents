@@ -697,8 +697,8 @@ The addendum is explicitly contextual: it supplies competitive positioning and r
 
 **Found and complete.** The assessment used both final UX spines:
 
-- 13 — final, updated 2026-08-02.
-- 14 — final, updated 2026-08-02.
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/DESIGN.md` — final, updated 2026-08-02.
+- `_bmad-output/initiative-agents/ux-agents-2026-06-23/EXPERIENCE.md` — final, updated 2026-08-02.
 
 Both documents were read completely. They explicitly make the UX spines authoritative over mockups, wireframes, imports, and source-derived sketches.
 

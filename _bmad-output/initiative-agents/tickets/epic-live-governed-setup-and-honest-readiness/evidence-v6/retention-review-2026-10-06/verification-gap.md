@@ -1217,7 +1217,7 @@ index 925ec667..3ec1059c 100644
 +    [string]$EvidenceDirectory = (Join-Path ([System.IO.Path]::GetTempPath()) ('ext-parties-1-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmss'))),
 +    [string]$ArtifactsDirectory,
 +    [string]$MemoriesRoot,
-+    [string]$DependencyRegisterPath = (Join-Path $PSScriptRoot '../../agents/_bmad-output/planning-artifacts/external-dependency-register.md')
++    [string]$DependencyRegisterPath = (Join-Path $PSScriptRoot '../../agents/_bmad-output/initiative-agents/external-dependency-register.md')
  )
  $ErrorActionPreference = 'Stop'
  $PartiesRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -3009,7 +3009,7 @@ index e652060d..203a7272 100644
 +
 +## Reuse assessment and selected approach
 +
-+No located approved policy explicitly covers the tenant/Party-to-stable-human-actor relationship after profile erasure. Agents' 365-day rule starts at interaction terminal state and covers sensitive interaction content ([Agents specification](../../../agents/_bmad-output/specs/spec-agents/SPEC.md)). Parties' crypto/projection “retention” proposals retain implementation code during migration, rather than defining a data lifetime. The invoice retention examples in [integration guidance](../../docs/event-handler-patterns.md) do not authorize actor-history retention. None supplies this record's exact scope, duration, expiry, cleanup and restore rules.
++No located approved policy explicitly covers the tenant/Party-to-stable-human-actor relationship after profile erasure. Agents' 365-day rule starts at interaction terminal state and covers sensitive interaction content ([Agents specification](../../../agents/_bmad-output/initiative-agents/spec-agents/spec-agents.md)). Parties' crypto/projection “retention” proposals retain implementation code during migration, rather than defining a data lifetime. The invoice retention examples in [integration guidance](../../docs/event-handler-patterns.md) do not authorize actor-history retention. None supplies this record's exact scope, duration, expiry, cleanup and restore rules.
 +
 +Use one narrow policy through the existing Party aggregate, EventStore `IdentityHistoryPolicy` and purpose-specific custody seam. Reuse an existing policy later only when its recorded approval explicitly covers these same requirements. Keep current configuration unset until approval; no new database, service or general policy engine is needed.
 +

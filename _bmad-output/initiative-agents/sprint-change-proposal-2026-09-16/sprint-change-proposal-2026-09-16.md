@@ -217,7 +217,7 @@ The current worktree attempts to satisfy the floor with an Agents-local `Hexalit
 
 ### 4.5 Epics — Active Stack Baseline
 
-**Artifact:** `../archive-v6/epics.md`  
+**Artifact:** `../archive-v6/epics.md`<br>
 **Section:** Additional Requirements / active stack baseline
 
 **OLD**
@@ -232,7 +232,7 @@ The current worktree attempts to satisfy the floor with an Agents-local `Hexalit
 
 ### 4.6 Architecture — Package Management Rule
 
-**Artifact:** `ARCHITECTURE-SPINE.md`  
+**Artifact:** `ARCHITECTURE-SPINE.md`<br>
 **Section:** Stack / Package management
 
 **OLD**
@@ -247,7 +247,7 @@ The current worktree attempts to satisfy the floor with an Agents-local `Hexalit
 
 ### 4.7 Architecture — Builds And Package Observations
 
-**Artifact:** `ARCHITECTURE-SPINE.md`  
+**Artifact:** `ARCHITECTURE-SPINE.md`<br>
 **Sections:** Stack and Architecture Assumptions
 
 **OLD**
@@ -262,7 +262,7 @@ The current worktree attempts to satisfy the floor with an Agents-local `Hexalit
 
 ### 4.8 UX Design — Fluent Package Ownership
 
-**Artifact:** `DESIGN.md`  
+**Artifact:** `DESIGN.md`<br>
 **Section:** Foundations
 
 **OLD**

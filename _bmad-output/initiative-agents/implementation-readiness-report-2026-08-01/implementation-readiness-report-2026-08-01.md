@@ -39,26 +39,26 @@ created: "2026-08-01"
 
 ### PRD Files Selected
 
-- 0 — 54,600 bytes; modified 2026-08-01
-- 1 — 1,950 bytes; modified 2026-08-01
+- `../prd-agents-2026-06-23/prd-agents-2026-06-23.md` — 54,600 bytes; modified 2026-08-01
+- `../prd-agents-2026-06-23/addendum.md` — 1,950 bytes; modified 2026-08-01
 
 Potential PRD variants (`polish-prose-prd.md`, `polish-structure-prd.md`) and reconciliation, review, validation, and memory-log files are classified as supporting evidence rather than primary inputs.
 
 ### Architecture Files Selected
 
-- 4 — 34,152 bytes; modified 2026-08-01
-- 5 — 6,176 bytes; modified 2026-07-31
+- `../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md` — 34,152 bytes; modified 2026-08-01
+- `../architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md` — 6,176 bytes; modified 2026-07-31
 
 Architecture review and memory-log files are classified as supporting evidence.
 
 ### Epics and Stories File Selected
 
-- 6 — 108,178 bytes; modified 2026-08-01
+- `../archive-v6/epics.md` — 108,178 bytes; modified 2026-08-01
 
 ### UX Files Selected
 
-- 7 — 18,908 bytes; modified 2026-08-01
-- 8 — 28,451 bytes; modified 2026-08-01
+- `../ux-agents-2026-06-23/DESIGN.md` — 18,908 bytes; modified 2026-08-01
+- `../ux-agents-2026-06-23/EXPERIENCE.md` — 28,451 bytes; modified 2026-08-01
 
 UX review, validation, and memory-log files are classified as supporting evidence.
 

@@ -56,7 +56,7 @@ created: "2026-08-02"
 
 ### Excluded
 
-- 7 — explicitly superseded.
+- `_bmad-output/initiative-agents/epic-5-superseded-2026-08-01.md` — explicitly superseded.
 
 No required document category is missing and no whole-versus-sharded duplicate conflict was found. The PRD, architecture, and UX document sets do not contain conventional `index.md` files.
 

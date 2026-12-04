@@ -220,14 +220,14 @@ Bare `record`s; events implement `IEventPayload`, rejections implement `IRejecti
 
 ### References
 
-- [Source: `_bmad-output/planning-artifacts/epics.md#Story 3.3: Edit Proposed Reply Versions`] — story + AC.
-- [Source: `_bmad-output/planning-artifacts/epics.md#Requirements Inventory`] — FR14, FR15, FR19, FR20, NFR3, NFR5; stack versions (Additional Requirements).
+- [Source: `_bmad-output/initiative-agents/archive-v6/epics.md#Story 3.3: Edit Proposed Reply Versions`] — story + AC.
+- [Source: `_bmad-output/initiative-agents/archive-v6/epics.md#Requirements Inventory`] — FR14, FR15, FR19, FR20, NFR3, NFR5; stack versions (Additional Requirements).
 - [Source: `ARCHITECTURE-SPINE.md#AD-2 - Aggregate Boundaries`], [`#AD-3 - Pure Aggregates, Side Effects Outside`], [`#AD-4 - Interaction Snapshot`], [`#AD-5 - Proposal Lifecycle`], [`#AD-8 - Approver Policy Resolution`], [`#AD-12 - Authorization And Dependency Uncertainty`], [`#AD-13 - Idempotent External Effects`], [`#AD-14 - Sensitive Content And Secret Safety`], [`#AD-17 - Contract And Test Gates`], [`#Consistency Conventions`], [`#Structural Seed`] (path: `_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md`).
 - [Source: `ux-designs/ux-agents-2026-06-23/DESIGN.md#Components → proposal-editor / version-history / proposal-state-badge / audit-evidence-panel`, `#Colors`, `#Typography`, `#Layout & Spacing`, `#Do's and Don'ts`].
 - [Source: `ux-designs/ux-agents-2026-06-23/EXPERIENCE.md#Component Patterns`, `#State Patterns → Proposal Lifecycle`, `#Interaction Primitives`, `#Accessibility Floor`, `#Voice and Tone`, `#Responsive & Platform`, `#FrontComposer Readiness`, `#Key Flows → UJ-3`].
-- [Source: 54] — the create slice to mirror (commands/events/policy/orchestrator/identity/state/Apply, content-discard pattern, reserved `Edited` enum values).
-- [Source: 55] — read contracts + UI gateway + badge/presentation + Fluent v5 RC realities + `AgentsApproverPolicy` + row-actions-deferred-to-3.3.
-- [Source: 56] — step-pattern convention, CA1062 idiom, Dev Agent Record drift action item, fail-open-on-stale-projection bug class.
+- [Source: `_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-create-proposed-agent-replies-in-confirmation-mode-plan.md`] — the create slice to mirror (commands/events/policy/orchestrator/identity/state/Apply, content-discard pattern, reserved `Edited` enum values).
+- [Source: `_bmad-output/initiative-agents/tickets/epic-proposal-review-and-approval-workflow/tickets/story-discover-pending-proposals-in-product-plan.md`] — read contracts + UI gateway + badge/presentation + Fluent v5 RC realities + `AgentsApproverPolicy` + row-actions-deferred-to-3.3.
+- [Source: `_bmad-output/initiative-agents/tickets/epic-safe-conversation-invocation-and-automatic-replies/epic-safe-conversation-invocation-and-automatic-replies-retrospective.md`] — step-pattern convention, CA1062 idiom, Dev Agent Record drift action item, fail-open-on-stale-projection bug class.
 - Code anchors: `src/Hexalith.Agents/AgentInteraction/AgentInteractionAggregate.cs`, `.../AgentInteractionState.cs`, `.../AgentProposalCreationPolicy.cs`; `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionProposalOrchestrator.cs`, `.../AgentProposalIdentity.cs`; `src/Hexalith.Agents.Server/Ports/IApproverPolicyResolver.cs`; `src/Hexalith.Agents.Server/Application/Agents/ApproverPolicyVerdict.cs`; `src/Hexalith.Agents.Contracts/AgentInteraction/{AgentGeneratedVersion,AgentGenerationKind,ProposedAgentReplyState,AgentProposedReplyEvidence,AgentInteractionSnapshot,AgentInteractionStatus}.cs`; `src/Hexalith.Agents.UI/Services/Gateways/IProposalQueueGateway.cs`, `Components/Shared/ProposedAgentReplyStatePresentation.cs`.
 
 ## Dev Agent Record
@@ -298,7 +298,7 @@ Key decisions resolved during dev:
 
 **Production — new/modified (Server):**
 - `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionProposalEditOrchestrator.cs` (new)
-- 87 (new — request + outcome)
+- `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionProposalEditRequest.cs` (new — request + outcome)
 - `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentProposalEditIdentity.cs` (new)
 - `src/Hexalith.Agents.Server/Program.cs` (Story 3.3 DI block)
 
@@ -306,7 +306,7 @@ Key decisions resolved during dev:
 - `src/Hexalith.Agents.UI/Services/Gateways/IProposalEditGateway.cs` (new)
 - `src/Hexalith.Agents.UI/Services/Gateways/DeferredProposalEditGateway.cs` (new)
 - `src/Hexalith.Agents.UI/Services/Gateways/ProposalEditRequest.cs` (new)
-- 93 (new — result + status enum)
+- `src/Hexalith.Agents.UI/Services/Gateways/ProposalEditResult.cs` (new — result + status enum)
 - `src/Hexalith.Agents.UI/Components/Shared/AgentGenerationKindPresentation.cs` (new)
 - `src/Hexalith.Agents.UI/Components/Shared/ProposalEditor.razor` (new)
 - `src/Hexalith.Agents.UI/Components/Shared/ProposedAgentReplyStatePresentation.cs` (`Edited` color/icon)
@@ -359,6 +359,11 @@ _Note: the story file (`_bmad-output/initiative-agents/tickets/epic-proposal-rev
 No CRITICAL or HIGH findings. The slice mirrors the Story 3.1 create slice faithfully (orchestrator → single command → twin `Evaluate`/`Decide` policy) and the implementation quality is high.
 
 _Reviewer: Administrator on 2026-06-24_
+
+## v7 requirement trace
+
+- R2 (FR-14) — Preserve All Proposal Versions; see the imported criteria and governing epic.
+- R3 (FR-15) — Edit Proposed Reply; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

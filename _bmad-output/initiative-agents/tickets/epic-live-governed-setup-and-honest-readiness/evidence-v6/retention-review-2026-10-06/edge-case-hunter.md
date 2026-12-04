@@ -160,15 +160,15 @@ context:
 
 ## Code Map
 
-- 30 — current and purpose-limited retained reads; currently lacks policy configuration dependency.
-- 31 — nullable finite policy; registration already supplies options monitoring.
-- 32 and `IdentityHistoryCustodyEvidence.cs` — exact version/purpose/expiry matching; reuse.
-- 33 — existing synthetic custody/source fixture and cancellation/boundary regression cases. Rebind fixtures must derive each successor's custody expiry from its own ValidFrom rather than inheriting the predecessor expiry.
-- 34 — opaque actor extension; distinguish UI issuer/subject routing from attribution history.
+- `../parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs` — current and purpose-limited retained reads; currently lacks policy configuration dependency.
+- `../parties/src/Hexalith.Parties/Authorization/PartyIdentityOptions.cs` — nullable finite policy; registration already supplies options monitoring.
+- `../eventstore/src/Hexalith.EventStore.Contracts/Security/IdentityHistoryPolicy.cs` and `IdentityHistoryCustodyEvidence.cs` — exact version/purpose/expiry matching; reuse.
+- `../parties/tests/Hexalith.Parties.Tests/Gateway/PartyIdentityQueryHandlerTests.cs` — existing synthetic custody/source fixture and cancellation/boundary regression cases. Rebind fixtures must derive each successor's custody expiry from its own ValidFrom rather than inheriting the predecessor expiry.
+- `../parties/_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md` — opaque actor extension; distinguish UI issuer/subject routing from attribution history.
 
 ## Tasks & Acceptance
 
-- [x] 35 — concrete minimal proposal: versioned policy reference, purpose, allowed fields, required finite duration, immutable effective-at expiry, independent profile erasure, source/derived-copy cleanup and nonrollback restore rules, approval/qualification gate. Explain why Agents 365-day terminal-content and generic Party audit/implementation-retention rules cannot be reused without explicit coverage. No runnable production defaults.
+- [x] `../parties/_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md` — concrete minimal proposal: versioned policy reference, purpose, allowed fields, required finite duration, immutable effective-at expiry, independent profile erasure, source/derived-copy cleanup and nonrollback restore rules, approval/qualification gate. Explain why Agents 365-day terminal-content and generic Party audit/implementation-retention rules cannot be reused without explicit coverage. No runnable production defaults.
 - [x] Query/options/tests — matching explicit policy and freshness guards for current human binding and historical reads; meaningful matrix tests plus existing query/admission regression suite. Keep Organization classification and existing historical outcomes intact under valid configuration.
 - [x] ADR and separate owner evidence — record applied engineering decision, exact source hashes and test artifacts/commands, pending duration/provider qualification, and prior broad replay blocker separately.
 
@@ -1296,7 +1296,7 @@ index 925ec667..3ec1059c 100644
 +    [string]$EvidenceDirectory = (Join-Path ([System.IO.Path]::GetTempPath()) ('ext-parties-1-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmss'))),
 +    [string]$ArtifactsDirectory,
 +    [string]$MemoriesRoot,
-+    [string]$DependencyRegisterPath = (Join-Path $PSScriptRoot '../../agents/_bmad-output/planning-artifacts/external-dependency-register.md')
++    [string]$DependencyRegisterPath = (Join-Path $PSScriptRoot '../../agents/_bmad-output/initiative-agents/external-dependency-register.md')
  )
  $ErrorActionPreference = 'Stop'
  $PartiesRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -3088,7 +3088,7 @@ index e652060d..203a7272 100644
 +
 +## Reuse assessment and selected approach
 +
-+No located approved policy explicitly covers the tenant/Party-to-stable-human-actor relationship after profile erasure. Agents' 365-day rule starts at interaction terminal state and covers sensitive interaction content ([Agents specification](../../../agents/_bmad-output/specs/spec-agents/SPEC.md)). Parties' crypto/projection “retention” proposals retain implementation code during migration, rather than defining a data lifetime. The invoice retention examples in [integration guidance](../../docs/event-handler-patterns.md) do not authorize actor-history retention. None supplies this record's exact scope, duration, expiry, cleanup and restore rules.
++No located approved policy explicitly covers the tenant/Party-to-stable-human-actor relationship after profile erasure. Agents' 365-day rule starts at interaction terminal state and covers sensitive interaction content ([Agents specification](../../../agents/_bmad-output/initiative-agents/spec-agents/spec-agents.md)). Parties' crypto/projection “retention” proposals retain implementation code during migration, rather than defining a data lifetime. The invoice retention examples in [integration guidance](../../docs/event-handler-patterns.md) do not authorize actor-history retention. None supplies this record's exact scope, duration, expiry, cleanup and restore rules.
 +
 +Use one narrow policy through the existing Party aggregate, EventStore `IdentityHistoryPolicy` and purpose-specific custody seam. Reuse an existing policy later only when its recorded approval explicitly covers these same requirements. Keep current configuration unset until approval; no new database, service or general policy engine is needed.
 +

@@ -29,9 +29,9 @@ per (`ProviderId`, `ModelId`); a separate `TenantProviderEnablement` (`TenantId`
 platform entries a tenant may see/select.
 
 **Code reality:**
-- 8 — doc comment: *"Pure, replay-safe aggregate for the **tenant-scoped** governed provider/model catalog (AD-2, AD-3, AD-9, AD-10)."* Authorization gate at lines 297-299 (`IsProviderAdmin`) is a raw string check on `envelope.Extensions["actor:agentsProviderAdmin"] == "true"` with no tenant/system split.
+- `/home/administrator/projects/hexalith/agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs:17` — doc comment: *"Pure, replay-safe aggregate for the **tenant-scoped** governed provider/model catalog (AD-2, AD-3, AD-9, AD-10)."* Authorization gate at lines 297-299 (`IsProviderAdmin`) is a raw string check on `envelope.Extensions["actor:agentsProviderAdmin"] == "true"` with no tenant/system split.
 - `grep -rn "TenantProviderEnablement" src/ test/` → **zero hits**. The aggregate, commands, events, and projection do not exist anywhere in the tree.
-- 9 contains only 10, 11, 12 — none of the other eleven AD-2 aggregate folders exist (expected, their stories are backlog, but `TenantProviderEnablement` specifically is Story 5.3's twin and is the one the spine text repeatedly pairs with `ProviderCatalog`).
+- `src/Hexalith.Agents/` contains only `Agent/`, `AgentInteraction/`, `ProviderCatalog/` — none of the other eleven AD-2 aggregate folders exist (expected, their stories are backlog, but `TenantProviderEnablement` specifically is Story 5.3's twin and is the one the spine text repeatedly pairs with `ProviderCatalog`).
 
 **Tracking:** `_bmad-output/initiative-agents/sprint-change-proposal-2026-09-09/sprint-change-proposal-2026-09-09.md` (approved 2026-09-09) explicitly reopens Story 5.3 for this ("platform catalog migration plus `TenantProviderEnablement`"). `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml:89` — `5-3-govern-provider-models-and-pricing-through-live-operations: backlog`. No commit has touched `src/Hexalith.Agents/ProviderCatalog/` since `a191d24` (2026-09-08 16:37), which predates the spine amendment/proposal. **Unchanged since `review-2026-09-09-brownfield-drift-v2.md` Finding 1.**
 
@@ -46,8 +46,8 @@ or lifecycle event."*
 
 **Code reality:** `/home/administrator/projects/hexalith/agents/src/Hexalith.Agents/Agent/AgentAggregate.cs:267` — `DomainResult.Success([new AgentActivated(agentId)])`; line 298 — `DomainResult.Success([new AgentDisabled(agentId)])`. Neither event carries a `ConfigurationVersion` argument (contrast line 346 `AgentPartyIdentityLinked(agentId, command.PartyId, state.ConfigurationVersion + 1)`, which does). `AgentState.Apply(AgentActivated)`/`Apply(AgentDisabled)` likewise never touch `ConfigurationVersion`.
 
-**What's new since v2:** `_bmad-output/planning-artifacts/epics.md:1247-1248` — Story 5.2's *current, approved* acceptance criteria (amended by `sprint-change-proposal-2026-09-09.md`, `execution_status: complete` in that proposal's own frontmatter) now explicitly require: *"`ConfigurationVersion` increments exactly once and the evolved `AgentActivated`/`AgentDisabled` schemas carry the new version... This closes DW-4"*, and name `AgentLifecycleConfigurationVersionTests` as required evidence (`epics.md:1263`). Yet:
-- 21 — `5-2-configure-hexa-through-live-eventstore-operations: done`.
+**What's new since v2:** `_bmad-output/initiative-agents/archive-v6/epics.md:1247-1248` — Story 5.2's *current, approved* acceptance criteria (amended by `sprint-change-proposal-2026-09-09.md`, `execution_status: complete` in that proposal's own frontmatter) now explicitly require: *"`ConfigurationVersion` increments exactly once and the evolved `AgentActivated`/`AgentDisabled` schemas carry the new version... This closes DW-4"*, and name `AgentLifecycleConfigurationVersionTests` as required evidence (`epics.md:1263`). Yet:
+- `_bmad-output/initiative-agents/archive-v6/sprint-status.yaml:88` — `5-2-configure-hexa-through-live-eventstore-operations: done`.
 - `find test -iname "*LifecycleConfigurationVersion*"` → **no hits**; `grep -rl "AgentLifecycleConfigurationVersionTests" test/` → **no hits**.
 - The code gap above is unchanged.
 

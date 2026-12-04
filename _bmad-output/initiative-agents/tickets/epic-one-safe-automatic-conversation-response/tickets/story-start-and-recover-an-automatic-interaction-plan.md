@@ -264,6 +264,18 @@ The following mapping is Level 2 only. Executed xUnit XML is retained in `/tmp/a
 - Final `pwsh ./eng/verify-story-6.1.ps1 -Mode Live -ArtifactsPath /tmp/agents-story-6-1-final-validation` exited 1 as required. `live-result.json` and `live.log` name EXT-HOST-1, EXT-PROTECTION-1, EXT-TOPOLOGY-1, EXT-SECRETS-1, EXT-PARTIES-1, EXT-CONV-AI-1, EXT-PROVIDER-1, EXT-SAFETY-1, EXT-TOKEN-1, OD-DAPR-SECURITY-1, OD-INITIAL-OUTPUT-SAFETY-STATUS-1, and OD-RATE-CONCURRENCY-CONSUMPTION-1. External calls: zero; Level 4/5 remain Blocked.
 - Final `pwsh ./eng/verify-story.ps1 -Story 5.1` exited 0 on the patched implementation, including shared package authority, source/package builds and tests, executable negative dependency-mode gates, exact inventory, and isolated consumers for all six packages. Log: `/tmp/agents-story-6-1-final-validation/verify-story-5.1.log`.
 
+## v7 requirement trace
+
+- R4 (FR-8) — Call Agent From Conversation; see the imported criteria and governing epic.
+- R6 (FR-10) — Handle Generation Failure; see the imported criteria and governing epic.
+- R9 (FR-19) — Enforce Tenant Isolation; see the imported criteria and governing epic.
+- R10 (FR-20) — Enforce Role And Policy Authorization; see the imported criteria and governing epic.
+- R11 (FR-21) — Fail Closed On Dependency Uncertainty; see the imported criteria and governing epic.
+- R14 (FR-24) — Capture Agent Audit Evidence; see the imported criteria and governing epic.
+- R15 (FR-25) — Expose Operational Status; see the imported criteria and governing epic.
+- R18 (FR-28) — Define Launch Readiness Controls; see the imported criteria and governing epic.
+- R23 (FR-34) — Gate Content-Bearing Execution On Payload Protection Availability; see the imported criteria and governing epic.
+
 ## v6 epic acceptance and dependencies
 
 As a Runtime Operator,

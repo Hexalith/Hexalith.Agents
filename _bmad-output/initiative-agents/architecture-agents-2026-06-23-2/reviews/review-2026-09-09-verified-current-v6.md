@@ -36,7 +36,7 @@ Current Stack table text: "the `10.0.3xx` feature band's last patch
 
 Independently re-fetched live today:
 - [`10.0.11.md`](https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.11/10.0.11.md) (2026-08-11): SDKs `10.0.400`, **`10.0.303`**, `10.0.111`.
-- [191) (2026-09-08): SDKs `10.0.401`, `10.0.112` — no `10.0.3xx` member.
+- [`10.0.12.md`](https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.12/10.0.12.md) (2026-09-08): SDKs `10.0.401`, `10.0.112` — no `10.0.3xx` member.
 
 The spine's revised sentence now matches these sources exactly. **Closed, no finding.**
 

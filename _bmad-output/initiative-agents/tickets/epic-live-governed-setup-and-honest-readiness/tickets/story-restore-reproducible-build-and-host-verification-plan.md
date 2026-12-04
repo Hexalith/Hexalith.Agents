@@ -63,6 +63,9 @@ The November 20 handoff recorded a mismatched Builds revision and obsolete verif
 
 The Platform integration remains a separate Story 5.6 dependency. The four committed external qualification records retain their exact owner targets. [Acceptance criteria](../../../archive-v6/epics.md) · [Course correction and ownership](../../../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md)
 
+## v7 requirement trace
+
+
 ## v6 epic acceptance and dependencies
 
 As a module maintainer, I can build the recorded dependency set, install the shipped packages and start the server from a fresh checkout. Contributors and release operators can see which checks passed for each configuration.

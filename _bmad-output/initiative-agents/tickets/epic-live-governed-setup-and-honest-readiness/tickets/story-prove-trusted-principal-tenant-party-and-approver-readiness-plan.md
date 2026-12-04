@@ -50,30 +50,30 @@ The owner approved the [pragmatic MVP custody amendment](../../../sprint-change-
 
 ## Code Map
 
-- 59 and `IAgentAdministrationContextProvider.cs` — synchronous identity extraction grants no roles; asynchronous operation-specific authority requires current human binding and exact Tenants evidence. Legacy async defaults clear both authority flags.
-- 60, `TenantAuthorityEvidence.cs`, and `CurrentHumanActorEvidence.cs` — validate subject/actor/Party correspondence before tenant lookup, contiguous `system/tenants/{managed-tenant}` or `system/global-administrators/global-administrators` source evidence, request-time UTC observation, revocation, and completion-time expiry. The HTTP administration context applies the same binding checks before either authority lookup and after its await. Production sources remain closed behind `UnavailableCurrent*` defaults and the dependency availability port.
-- 63 — Debug/source builds use public `IPartiesIdentityClient` with explicit tenant/id and current observation checks after the availability gate. Validation is purpose-specific: `ValidateExistingPartyAsync` (Agent link and the gate's Agent Party check) accepts an Organization or Agent Party and returns Unauthorized for a Human one; `ValidateCallerPartyAsync` (the gate's caller check) accepts only a Human Party. Organization is never rejected for the Agent, so Branch B holds. Package/legacy construction and legacy general provisioning remain closed. Full create-only immutable provisioning and installed owner qualification are pending.
-- 64, `IApproverPolicyResolver.cs`, and 65 — exact source, human actor/binding, participation/read-access and current-source confirmation; multiple role members remain eligible while an action requires an exact actor/Party match in at least one configured source, and any uncertain source still blocks. One actor listed under two Parties is deliberately not flagged here: an action still needs an exact actor-and-Party match, and one binding per actor is the Parties invariant covered by its binding ambiguity/mismatch verification lane. The resolver now retains every confirmed candidate's earliest exclusive deadline and checked clock as a transient bound. Shared verdicts and setup basis refuse an expired bound; activation and the interaction gate preserve it alongside the original administrator/tenant/caller intervals through final admission. Production source implementation remains pending.
-- 66, 67, the setup query handlers, 68, and 69 — validate returned setup tenant/Agent scope before inspection or approver lookup and share safe per-source basis and fail-closed statuses. Same-kind source substitution cannot confirm the configured Party or role. Caller is historical-only.
-- 70 and 71 — reject Caller configuration and Party replacement; preserve historical folds and the same-id domain no-op. Replacement orchestration rejects before lookup/provision/dispatch.
-- 72, 73, and 74 — block unavailable public paths, ignore unsigned global-admin bypasses, and stop downstream reads/dispatch after tenant denial. Audit queries match the authenticated originating caller's tenant and subject before requesting a host grant or tenant authority. The HTTP context uses the EventStore-verified originating caller for forwarded queries. The installed gateway profile must enroll these queries for caller-authority binding. Before rendering, audit queries also require exact returned tenant/aggregate provenance through `Ports/AgentInteractionAuditStateReadResult.cs` and matching state interaction identity.
-- 76 and the server-side ProposalWorkflow/AgentInteractions operations (still `Unavailable*Operations` behind the availability filter; the 77 classes have no runtime caller) — when wired, check current tenant authority before reading proposal or Agent state or calling an orchestrator, following the setup-write pattern. A caller without tenant access gets a content-free NotAuthorized with no read, dispatch or recorded denial in the claimed tenant. A same-tenant caller who is not an eligible approver keeps Story 3.6's recorded approval/rejection/abandonment failure. The orchestrators stay authorization-agnostic decision logic. When these proposal operations are wired, they must also retain the resolver's returned approver bound through later work and final dispatch; this run does not complete those action spans.
-- 78 and 79 — closed host admission/proof boundaries. All orchestration paths now pass copied immutable intent bytes and metadata to admission; only a completed admission can construct the EventStore `CommandEnvelope` and gateway `SubmitCommandRequest`. Logical command identity remains separate from host delivery-nonce metadata: the dispatcher refuses an admitted intent that changes anything except added non-blank `trust:` entries, and the EventStore policy accepts those entries only with admitted proof, outside AD-29 idempotency. `LinkAgentPartyIdentity`, `SelectAgentProviderModel`, `ConfigureAgentApproverPolicy`, `ConfigureAgentContentSafetyPolicy` and `RecordAgentLaunchReadiness` stay unclaimed while their operations in `EventStoreAgentAdministrationOperations` answer `OutOfScope`. Because EventStore rejects any command carrying an unclaimed `prefix:key` extension, the change that wires one of them must also claim its `actor:agentsAdmin` key and its own verdict key (`party:linkValidation`, `provider:selectionValidation`). `ReplaceAgentPartyIdentity` stays unclaimed. Real AD-30 signature verification, private replay registration and durable denial capture remain pending owner bindings.
-- 80 and 81 — pure issuer-wide reserved-system first-seen and daily observation folds with exact retry, conflict rejection, and serialized end-state tests. Platform must bind private exact-target conditional append, spool, worker, and credentials; no backend durability or ACL qualification is claimed.
-- 82 — explicitly replaces deferred reader/resolver registrations when called by `AgentDomainHostComposition`; unavailable source/admission/availability defaults remain closed. Raw registrar/spool/worker capabilities are not registered here.
-- 83 and domain/Server/tooling tests — five local owning-project builds and strict full test execution, plus a consuming Live refusal with named unavailable records and zero external calls. Local verification runs `prepare-build` with the published Builds CLI version from the committed CI configuration in a fresh artifact directory, validates its structured result/imports, and applies the returned source mapping only during builds, restoring the prior environment before tests and after failures. Producer identity diagnostics and all source-selection checks remain enforced; nested submodules are not initialized. Only each pinned owner command can establish availability for a Committed seam.
+- `src/Hexalith.Agents.Server/Ports/HttpAgentAdministrationContextProvider.cs` and `IAgentAdministrationContextProvider.cs` — synchronous identity extraction grants no roles; asynchronous operation-specific authority requires current human binding and exact Tenants evidence. Legacy async defaults clear both authority flags.
+- `src/Hexalith.Agents.Server/Ports/ProjectedTenantAccessReader.cs`, `TenantAuthorityEvidence.cs`, and `CurrentHumanActorEvidence.cs` — validate subject/actor/Party correspondence before tenant lookup, contiguous `system/tenants/{managed-tenant}` or `system/global-administrators/global-administrators` source evidence, request-time UTC observation, revocation, and completion-time expiry. The HTTP administration context applies the same binding checks before either authority lookup and after its await. Production sources remain closed behind `UnavailableCurrent*` defaults and the dependency availability port.
+- `src/Hexalith.Agents.Server/Ports/PartiesAgentPartyDirectory.cs` — Debug/source builds use public `IPartiesIdentityClient` with explicit tenant/id and current observation checks after the availability gate. Validation is purpose-specific: `ValidateExistingPartyAsync` (Agent link and the gate's Agent Party check) accepts an Organization or Agent Party and returns Unauthorized for a Human one; `ValidateCallerPartyAsync` (the gate's caller check) accepts only a Human Party. Organization is never rejected for the Agent, so Branch B holds. Package/legacy construction and legacy general provisioning remain closed. Full create-only immutable provisioning and installed owner qualification are pending.
+- `src/Hexalith.Agents.Server/Ports/ProjectedApproverPolicyResolver.cs`, `IApproverPolicyResolver.cs`, and `Application/Agents/ApproverPolicyVerdict.cs` — exact source, human actor/binding, participation/read-access and current-source confirmation; multiple role members remain eligible while an action requires an exact actor/Party match in at least one configured source, and any uncertain source still blocks. One actor listed under two Parties is deliberately not flagged here: an action still needs an exact actor-and-Party match, and one binding per actor is the Parties invariant covered by its binding ambiguity/mismatch verification lane. The resolver now retains every confirmed candidate's earliest exclusive deadline and checked clock as a transient bound. Shared verdicts and setup basis refuse an expired bound; activation and the interaction gate preserve it alongside the original administrator/tenant/caller intervals through final admission. Production source implementation remains pending.
+- `src/Hexalith.Agents.Server/Projections/AgentSetupViewFactory.cs`, `Application/Agents/AgentSetupBasisEnricher.cs`, the setup query handlers, `src/Hexalith.Agents.Contracts/Agent/ApproverPolicyBasisEntry.cs`, and `src/Hexalith.Agents.UI/Components/Pages/ApproverPolicy.razor` — validate returned setup tenant/Agent scope before inspection or approver lookup and share safe per-source basis and fail-closed statuses. Same-kind source substitution cannot confirm the configured Party or role. Caller is historical-only.
+- `src/Hexalith.Agents/Agent/AgentAggregate.cs` and `src/Hexalith.Agents.Server/Application/Agents/AgentPartyIdentityOrchestrator.cs` — reject Caller configuration and Party replacement; preserve historical folds and the same-id domain no-op. Replacement orchestration rejects before lookup/provision/dispatch.
+- `src/Hexalith.Agents.Server/Api/AgentDependencyAvailabilityFilter.cs`, `Application/Queries/{AgentSetupQueryHandlerBase,AgentInteractionAuditQueryHandlerBase}.cs`, and `Application/AgentInteractions/AgentInteractionGateOrchestrator.cs` — block unavailable public paths, ignore unsigned global-admin bypasses, and stop downstream reads/dispatch after tenant denial. Audit queries match the authenticated originating caller's tenant and subject before requesting a host grant or tenant authority. The HTTP context uses the EventStore-verified originating caller for forwarded queries. The installed gateway profile must enroll these queries for caller-authority binding. Before rendering, audit queries also require exact returned tenant/aggregate provenance through `Ports/AgentInteractionAuditStateReadResult.cs` and matching state interaction identity.
+- `src/Hexalith.Agents.Server/Api/AgentsOperationEndpoints.cs` and the server-side ProposalWorkflow/AgentInteractions operations (still `Unavailable*Operations` behind the availability filter; the `Application/AgentInteractions/AgentInteraction{Request,Proposal*}Orchestrator.cs` classes have no runtime caller) — when wired, check current tenant authority before reading proposal or Agent state or calling an orchestrator, following the setup-write pattern. A caller without tenant access gets a content-free NotAuthorized with no read, dispatch or recorded denial in the claimed tenant. A same-tenant caller who is not an eligible approver keeps Story 3.6's recorded approval/rejection/abandonment failure. The orchestrators stay authorization-agnostic decision logic. When these proposal operations are wired, they must also retain the resolver's returned approver bound through later work and final dispatch; this run does not complete those action spans.
+- `src/Hexalith.Agents.EventStore/{AgentsTrustedCommandExtensionPolicy,IAgentsTrustedCommandProofReader}.cs` and `src/Hexalith.Agents.Server/Ports/{AgentCommandIntent,EventStoreAgentCommandDispatcher,IAgentTrustedCommandAdmission}.cs` — closed host admission/proof boundaries. All orchestration paths now pass copied immutable intent bytes and metadata to admission; only a completed admission can construct the EventStore `CommandEnvelope` and gateway `SubmitCommandRequest`. Logical command identity remains separate from host delivery-nonce metadata: the dispatcher refuses an admitted intent that changes anything except added non-blank `trust:` entries, and the EventStore policy accepts those entries only with admitted proof, outside AD-29 idempotency. `LinkAgentPartyIdentity`, `SelectAgentProviderModel`, `ConfigureAgentApproverPolicy`, `ConfigureAgentContentSafetyPolicy` and `RecordAgentLaunchReadiness` stay unclaimed while their operations in `EventStoreAgentAdministrationOperations` answer `OutOfScope`. Because EventStore rejects any command carrying an unclaimed `prefix:key` extension, the change that wires one of them must also claim its `actor:agentsAdmin` key and its own verdict key (`party:linkValidation`, `provider:selectionValidation`). `ReplaceAgentPartyIdentity` stays unclaimed. Real AD-30 signature verification, private replay registration and durable denial capture remain pending owner bindings.
+- `src/Hexalith.Agents/TrustedEnvelopeReplay` and `src/Hexalith.Agents/SecurityEventLog` — pure issuer-wide reserved-system first-seen and daily observation folds with exact retry, conflict rejection, and serialized end-state tests. Platform must bind private exact-target conditional append, spool, worker, and credentials; no backend durability or ACL qualification is claimed.
+- `src/Hexalith.Agents.Server/Composition/AgentSetupServiceCollectionExtensions.cs` — explicitly replaces deferred reader/resolver registrations when called by `AgentDomainHostComposition`; unavailable source/admission/availability defaults remain closed. Raw registrar/spool/worker capabilities are not registered here.
+- `eng/verify-story-5.4.ps1` and domain/Server/tooling tests — five local owning-project builds and strict full test execution, plus a consuming Live refusal with named unavailable records and zero external calls. Local verification runs `prepare-build` with the published Builds CLI version from the committed CI configuration in a fresh artifact directory, validates its structured result/imports, and applies the returned source mapping only during builds, restoring the prior environment before tests and after failures. Producer identity diagnostics and all source-selection checks remain enforced; nested submodules are not initialized. Only each pinned owner command can establish availability for a Committed seam.
 
 - Updated EventStore source builds require declared catalog enrollment and the exact authenticated host/gateway binding. The protocol tests now supply finite test-only declarations around the unchanged Agents canonical-intent adapters, exercise the SDK bound-workload proof verifier/operation policies, and prove workloads cannot enter the SDK Human command surface. These fixtures grant no production enrollment, AD-30 admission or SDK runtime compatibility claim. The original published 3.128.4 fixture API path is retained in package mode.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] 84, `PartiesAgentPartyDirectory.cs`, `ProjectedApproverPolicyResolver.cs`, and 85 — bind contiguous tenant events and current Party, actor, and approver sources.
-- [x] 86 and 87 — reject Caller and render exact safe basis.
-- [ ] 88, 89, and 90 — authorize before protected reads or effects.
-- [ ] 91 and 92 — verify signed operation/principal/scope and separate logical/delivery ids.
-- [ ] 93 and 94 — implement pure folds; bind private exact-target replay/spool/worker ports in `src/Hexalith.Agents.Server/Composition/AgentDomainHostComposition.cs`.
-- [ ] 96, 97, and 98 — cover matrix edge cases, persisted replay, ACL, isolation, and UI; execute external seams only at `Available`.
+- [ ] `src/Hexalith.Agents.Server/Ports/ProjectedTenantAccessReader.cs`, `PartiesAgentPartyDirectory.cs`, `ProjectedApproverPolicyResolver.cs`, and `src/Hexalith.Agents.Server/Composition/AgentDomainHostComposition.cs` — bind contiguous tenant events and current Party, actor, and approver sources.
+- [x] `src/Hexalith.Agents/Agent/AgentAggregate.cs` and `src/Hexalith.Agents.UI/Components/Pages/ApproverPolicy.razor` — reject Caller and render exact safe basis.
+- [ ] `src/Hexalith.Agents.Server/Api/AgentsOperationEndpoints.cs`, `src/Hexalith.Agents.Server/Application/Queries/AgentSetupQueryHandlerBase.cs`, and `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionGateOrchestrator.cs` — authorize before protected reads or effects.
+- [ ] `src/Hexalith.Agents.EventStore/AgentsTrustedCommandExtensionPolicy.cs` and `src/Hexalith.Agents.Server/Ports/EventStoreAgentCommandDispatcher.cs` — verify signed operation/principal/scope and separate logical/delivery ids.
+- [ ] `src/Hexalith.Agents/TrustedEnvelopeReplay/TrustedEnvelopeReplayAggregate.cs` and `src/Hexalith.Agents/SecurityEventLog/SecurityEventLogAggregate.cs` — implement pure folds; bind private exact-target replay/spool/worker ports in `src/Hexalith.Agents.Server/Composition/AgentDomainHostComposition.cs`.
+- [ ] `test/Hexalith.Agents.Tests/AgentApproverPolicyTests.cs`, `test/Hexalith.Agents.UI.Tests/ApproverPolicyTests.cs`, and `eng/verify-story-5.4.ps1` — cover matrix edge cases, persisted replay, ACL, isolation, and UI; execute external seams only at `Available`.
 
 **Acceptance Criteria:**
 - Given active tenant/Party/approver evidence, when setup is queried, then API/UI expose the same safe basis; revocation or uncertainty blocks before downstream effects.
@@ -332,7 +332,7 @@ Use the prompts below in the named repositories, in dependency order. The [exter
 ### 1. Hexalith.Platform — custody and signing
 
 ```text
-$bmad-build Complete EXT-SECRETS-1 for Hexalith.Agents Story 5.4. Read ../agents/_bmad-output/planning-artifacts/external-dependency-register.md, its full EXT-SECRETS-1 contract, and ../agents/_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/owner-inputs.md. Continue the approved owner-prerequisite work and preserve unrelated work in progress.
+$bmad-build Complete EXT-SECRETS-1 for Hexalith.Agents Story 5.4. Read ../agents/_bmad-output/initiative-agents/external-dependency-register.md, its full EXT-SECRETS-1 contract, and ../agents/_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/owner-inputs.md. Continue the approved owner-prerequisite work and preserve unrelated work in progress.
 
 Reuse src/Hexalith.Platform.Custody. Bind the actual custody provider, tenant key inventory, current issuer/audience/versioned envelope profile, independent signer and public trust/revocation authority, and restricted replay credentials. Preserve all accepted policy/timing decisions. Locate real runtime references for 192.168.1.30; where missing, prepare concrete configuration/provisioning artifacts and identify the exact inputs. Record credential references only.
 
@@ -342,7 +342,7 @@ Implement the complete S1-S4/v23 Live qualification in eng/verify-ext-secrets-1.
 ### 2. Hexalith.Platform — shared Agents host
 
 ```text
-$bmad-build Complete EXT-HOST-1 for Hexalith.Agents Story 5.4. Read ../agents/_bmad-output/planning-artifacts/external-dependency-register.md, its full EXT-HOST-1 contract, and ../agents/_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/owner-inputs.md. Continue the approved owner work, using the current src/Hexalith.Platform.Composition/PlatformAppModel.cs and declaration system.
+$bmad-build Complete EXT-HOST-1 for Hexalith.Agents Story 5.4. Read ../agents/_bmad-output/initiative-agents/external-dependency-register.md, its full EXT-HOST-1 contract, and ../agents/_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/owner-inputs.md. Continue the approved owner work, using the current src/Hexalith.Platform.Composition/PlatformAppModel.cs and declaration system.
 
 Enroll Agents DomainService and FrontComposer UI with the accepted EventStore, Parties, Conversations, Tenants, Workflow and applicable provider/safety/protection resources. Prepare a deployable version/resource/credential/health/telemetry profile for the selected environment. Bind Agents' current-authority ports, exact installed-target availability, and immutable provisioning.
 
@@ -354,7 +354,7 @@ Implement eng/verify-agents-host.sh --mode Full with authenticated persisted ACL
 ### 3. Hexalith.Parties — complete live identity delivery
 
 ```text
-$bmad-build Complete EXT-PARTIES-1 Live qualification for Agents Story 5.4 after the required Platform custody/host bindings exist. Read the full record in ../agents/_bmad-output/planning-artifacts/external-dependency-register.md and the runtime handoff at ../agents/_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/owner-inputs.md.
+$bmad-build Complete EXT-PARTIES-1 Live qualification for Agents Story 5.4 after the required Platform custody/host bindings exist. Read the full record in ../agents/_bmad-output/initiative-agents/external-dependency-register.md and the runtime handoff at ../agents/_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/owner-inputs.md.
 
 Preserve Branch B, immutable tenant/id provisioning, historical folds and the accepted 365-day policy. Bind current authenticated actor/Party authority, custody, retained history, cleanup and nonrollback restore. Implement the complete authenticated persisted P-01-P-10 lanes in eng/verify-ext-parties-1.ps1, including idempotency, cross-tenant denial, binding ambiguity/mismatch, expiry, all-copy destruction, successor continuity, restart, lost acknowledgement and failure injection. Return reviewed implementation, exact remaining runtime references, live evidence and any replacement target/command packet. Only passing the complete accepted exact-target command can establish Available.
 ```
@@ -362,12 +362,24 @@ Preserve Branch B, immutable tenant/id provisioning, historical folds and the ac
 ### 4. Hexalith.Conversations — complete six-seam delivery
 
 ```text
-$bmad-build Complete EXT-CONV-AI-1 Live qualification for Agents Story 5.4 after the required Platform and Parties bindings exist. Read its complete six-seam contract in ../agents/_bmad-output/planning-artifacts/external-dependency-register.md and the runtime handoff at ../agents/_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/owner-inputs.md.
+$bmad-build Complete EXT-CONV-AI-1 Live qualification for Agents Story 5.4 after the required Platform and Parties bindings exist. Read its complete six-seam contract in ../agents/_bmad-output/initiative-agents/external-dependency-register.md and the runtime handoff at ../agents/_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/owner-inputs.md.
 
 Enroll the accepted dedicated Conversations service Party and authenticated worker/tenant binding. Bind production source authority/conditional append, Facilitator and tenant-scoped content/roster/existence reads, creation-window count, exact MessageId posting retry/lookup, and approved-deletion source publication/backfill/poison/target-rollover delivery with an authenticated receiver and independent receipt lookup. Implement all C1-C4 persisted Live lanes in eng/verify-ext-conv-ai-1.ps1; preserve the separately gated Agents 8.3 receiver boundary and optional-retraction separation. Return reviewed code, exact missing references, complete live evidence and any replacement target/command packet. Keep unavailable until the full accepted exact-target command passes.
 ```
 
 After all relevant owner records are Available with exact installed-target evidence, resume `$bmad-build 5.4` to finish production bindings, AD-30 pre-command integration, persisted matrix coverage and full-story review.
+
+## v7 requirement trace
+
+- R2 (FR-2) — Link Agent To Party Identity; see the imported criteria and governing epic.
+- R7 (FR-7) — Configure Approver Policy; see the imported criteria and governing epic.
+- R8 (FR-19) — Enforce Tenant Isolation; see the imported criteria and governing epic.
+- R9 (FR-20) — Enforce Role And Policy Authorization; see the imported criteria and governing epic.
+- R10 (FR-21) — Fail Closed On Dependency Uncertainty; see the imported criteria and governing epic.
+- R12 (FR-23) — Provide API And Client Contracts; see the imported criteria and governing epic.
+- R13 (FR-24) — Capture Agent Audit Evidence; see the imported criteria and governing epic.
+- R14 (FR-25) — Expose Operational Status; see the imported criteria and governing epic.
+- R19 (FR-33) — Define Authorization Roles And Scopes; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 
@@ -483,12 +495,12 @@ Provider-confirmed cleanup is not independent production qualification. No provi
 
 ## Code Map
 
-- Parties 5, 6, 7 — existing policy configuration and guards. No new enable flag is required: absent custody denies binding admission/read.
-- Parties 8 — record concrete approval and duration; keep independent qualification pending.
-- Platform 9 and `PlatformCustodyServiceCollectionExtensions.cs` — add source/package Contracts references consistent with existing build switch; register cleanup helper with optional provider, no provider implementation/default key material.
+- Parties `src/Hexalith.Parties/appsettings.json`, `Authorization/PartyIdentityOptions.cs`, `Extensions/PartiesServiceCollectionExtensions.cs` — existing policy configuration and guards. No new enable flag is required: absent custody denies binding admission/read.
+- Parties `_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md` — record concrete approval and duration; keep independent qualification pending.
+- Platform `src/Hexalith.Platform.Custody/Hexalith.Platform.Custody.csproj` and `PlatformCustodyServiceCollectionExtensions.cs` — add source/package Contracts references consistent with existing build switch; register cleanup helper with optional provider, no provider implementation/default key material.
 - Platform new `IdentityHistoryCleanup.cs` and `IdentityHistoryCleanupOutcome.cs` — bounded single-unit operation with a fixed five-second bound per provider await, caller cancellation, safe late-fault observation and typed outcomes.
-- Platform 10 — behavior tests with synthetic SDK custody implementation and clock; one C# type per file.
-- Parties 11 — real host JSON/options binding and withdrawal tests; copy the host JSON into test output deliberately through the test project.
+- Platform `tests/Hexalith.Platform.Custody.Tests/` — behavior tests with synthetic SDK custody implementation and clock; one C# type per file.
+- Parties `tests/Hexalith.Parties.Tests/Gateway/PartyIdentityRetentionConfigurationTests.cs` — real host JSON/options binding and withdrawal tests; copy the host JSON into test output deliberately through the test project.
 
 ## Tasks & Acceptance
 
@@ -612,15 +624,15 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-apply-retent
 
 ## Code Map
 
-- 2 — current and purpose-limited retained reads; currently lacks policy configuration dependency.
-- 3 — nullable finite policy; registration already supplies options monitoring.
-- 4 and `IdentityHistoryCustodyEvidence.cs` — exact version/purpose/expiry matching; reuse.
-- 5 — existing synthetic custody/source fixture and cancellation/boundary regression cases. Rebind fixtures must derive each successor's custody expiry from its own ValidFrom rather than inheriting the predecessor expiry.
-- 6 — opaque actor extension; distinguish UI issuer/subject routing from attribution history.
+- `../parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs` — current and purpose-limited retained reads; currently lacks policy configuration dependency.
+- `../parties/src/Hexalith.Parties/Authorization/PartyIdentityOptions.cs` — nullable finite policy; registration already supplies options monitoring.
+- `../eventstore/src/Hexalith.EventStore.Contracts/Security/IdentityHistoryPolicy.cs` and `IdentityHistoryCustodyEvidence.cs` — exact version/purpose/expiry matching; reuse.
+- `../parties/tests/Hexalith.Parties.Tests/Gateway/PartyIdentityQueryHandlerTests.cs` — existing synthetic custody/source fixture and cancellation/boundary regression cases. Rebind fixtures must derive each successor's custody expiry from its own ValidFrom rather than inheriting the predecessor expiry.
+- `../parties/_bmad-output/planning-artifacts/adr-consumer-party-id-binding.md` — opaque actor extension; distinguish UI issuer/subject routing from attribution history.
 
 ## Tasks & Acceptance
 
-- [x] 7 — concrete minimal proposal: versioned policy reference, purpose, allowed fields, required finite duration, immutable effective-at expiry, independent profile erasure, source/derived-copy cleanup and nonrollback restore rules, approval/qualification gate. Explain why Agents 365-day terminal-content and generic Party audit/implementation-retention rules cannot be reused without explicit coverage. No runnable production defaults.
+- [x] `../parties/_bmad-output/planning-artifacts/actor-history-retention-policy-v1.md` — concrete minimal proposal: versioned policy reference, purpose, allowed fields, required finite duration, immutable effective-at expiry, independent profile erasure, source/derived-copy cleanup and nonrollback restore rules, approval/qualification gate. Explain why Agents 365-day terminal-content and generic Party audit/implementation-retention rules cannot be reused without explicit coverage. No runnable production defaults.
 - [x] Query/options/tests — matching explicit policy and freshness guards for current human binding and historical reads; meaningful matrix tests plus existing query/admission regression suite. Keep Organization classification and existing historical outcomes intact under valid configuration.
 - [x] ADR and separate owner evidence — record applied engineering decision, exact source hashes and test artifacts/commands, pending duration/provider qualification, and prior broad replay blocker separately.
 
@@ -686,16 +698,16 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-bind-caller-
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] 9 and `ProjectedTenantAccessReader.cs` — add optional current-actor evidence, populated only after successful completion-time tenant authorization.
-- [x] 10 — add an actor-bearing caller-validation overload with a closed default. Preserve the legacy signature as closed; never delegate the new overload to it.
-- [x] 11 — query verified `ExpectedActorId`; require matching Human binding scope/actor/version, current interval, positive actor revision, provenance and valid finite custody evidence through completion. Preserve non-Human behavior.
-- [x] 12 — use the registered clock; bind the tenant-result actor to the request and pass it onward. Recheck the original evaluation interval after awaits before protected reads/dispatch; missing evidence stops before Party lookup.
-- [x] 13, `Story54CurrentEvidenceTests.cs`, `AgentInteractionGateAdmissionTests.cs` and `AuthorityCancellationAdmissionTests.cs` — cover the matrix, exact query, invalid binding/custody, exclusive boundaries and cancellation using contract-valid fixtures.
-- [x] 14 and `ProjectedProviderCatalogReaderTests.cs` — update successful gate fixtures to supply verified evidence and use the new overload; retain existing readiness/provider assertions.
-- [x] 15 — require the executed caller-directory suite. Record bounded results in the parent spec; preserve full tasks and sprint/dependency status.
-- [x] 16 — bound the released actor's validity by the earlier actor/tenant-authority expiry; preserve the original subject, actor and observation.
-- [x] 17, `PartiesAgentPartyDirectory.cs` and 18 — carry a transient caller-validity deadline equal to the earliest actor, binding and custody expiry. Require a current UTC deadline for successful actor-bearing validation, retain it locally, and enforce its exclusive boundary after every subsequent read await and immediately before dispatch. A completed dispatch retains its accepted shared-policy outcome; receipt latency cannot turn it into Denied. Existing Agent identity validation needs no caller deadline.
-- [x] 19, `PartiesAgentPartyDirectoryTests.cs` and `AgentInteractionGateAdmissionTests.cs` — cover an earlier tenant deadline and earlier binding/custody deadlines crossed during later gate reads, direct malformed-actor refusal before owner calls, and Valid caller results with null/substituted Party IDs. Add a local composition test joining the real reader, directory and gate with contract-valid owner substitutes and distinct subject/actor IDs.
+- [x] `src/Hexalith.Agents.Server/Ports/TenantAccessReadResult.cs` and `ProjectedTenantAccessReader.cs` — add optional current-actor evidence, populated only after successful completion-time tenant authorization.
+- [x] `src/Hexalith.Agents.Server/Ports/IAgentPartyDirectory.cs` — add an actor-bearing caller-validation overload with a closed default. Preserve the legacy signature as closed; never delegate the new overload to it.
+- [x] `src/Hexalith.Agents.Server/Ports/PartiesAgentPartyDirectory.cs` — query verified `ExpectedActorId`; require matching Human binding scope/actor/version, current interval, positive actor revision, provenance and valid finite custody evidence through completion. Preserve non-Human behavior.
+- [x] `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionGateOrchestrator.cs` — use the registered clock; bind the tenant-result actor to the request and pass it onward. Recheck the original evaluation interval after awaits before protected reads/dispatch; missing evidence stops before Party lookup.
+- [x] `test/Hexalith.Agents.Server.Tests/PartiesAgentPartyDirectoryTests.cs`, `Story54CurrentEvidenceTests.cs`, `AgentInteractionGateAdmissionTests.cs` and `AuthorityCancellationAdmissionTests.cs` — cover the matrix, exact query, invalid binding/custody, exclusive boundaries and cancellation using contract-valid fixtures.
+- [x] `test/Hexalith.Agents.Server.Tests/AgentInteractionGateOrchestratorTests.cs` and `ProjectedProviderCatalogReaderTests.cs` — update successful gate fixtures to supply verified evidence and use the new overload; retain existing readiness/provider assertions.
+- [x] `eng/verify-story-5.4.ps1` — require the executed caller-directory suite. Record bounded results in the parent spec; preserve full tasks and sprint/dependency status.
+- [x] `src/Hexalith.Agents.Server/Ports/ProjectedTenantAccessReader.cs` — bound the released actor's validity by the earlier actor/tenant-authority expiry; preserve the original subject, actor and observation.
+- [x] `src/Hexalith.Agents.Server/Ports/AgentPartyValidationResult.cs`, `PartiesAgentPartyDirectory.cs` and `src/Hexalith.Agents.Server/Application/AgentInteractions/AgentInteractionGateOrchestrator.cs` — carry a transient caller-validity deadline equal to the earliest actor, binding and custody expiry. Require a current UTC deadline for successful actor-bearing validation, retain it locally, and enforce its exclusive boundary after every subsequent read await and immediately before dispatch. A completed dispatch retains its accepted shared-policy outcome; receipt latency cannot turn it into Denied. Existing Agent identity validation needs no caller deadline.
+- [x] `test/Hexalith.Agents.Server.Tests/Story54CurrentEvidenceTests.cs`, `PartiesAgentPartyDirectoryTests.cs` and `AgentInteractionGateAdmissionTests.cs` — cover an earlier tenant deadline and earlier binding/custody deadlines crossed during later gate reads, direct malformed-actor refusal before owner calls, and Valid caller results with null/substituted Party IDs. Add a local composition test joining the real reader, directory and gate with contract-valid owner substitutes and distinct subject/actor IDs.
 - [x] Preserve initial evidence unchanged; capture the re-derived source, focused regression results and strict full verification separately under `../../../../implementation-artifacts/tests/caller-party-binding-2026-10-28/review-1`. Record root-declared dependency revisions/dirty fingerprints and SDK as a timestamped post-run observation, without claiming a pre-run transitive-input attestation.
 
 **Acceptance Criteria:**
@@ -912,12 +924,12 @@ Work only in the sibling Conversations owner checkout. Preserve the existing new
 
 ## Code Map
 
-- 1 — existing portable outcome, read/count, provenance, deletion and delivery contracts; extend deliberately where needed.
-- 2, 3, 4 — compatible deterministic posting/provenance and SDK query DTOs.
-- 5, 6, 7, `Commands`, `Events`, `Validation` — pure membership/removal/post/edit/deletion/delivery state and exhaustive replay.
-- 8, command/admission handlers and registration — SDK handlers plus narrow current authority, immutable Party, independent approval and authenticated receipt ports. Ports do not constitute delivered production providers.
-- 9 and HTTP client — publish all six owner seams with typed outcomes and exact returned MessageId checks; gateway submission, no alternate persistence.
-- Sibling EventStore 10 — bounded exact-stream complete prefix between stable sampled heads. Reconfirm authority after awaited reads. No complete tenant catalogue exists: require an authenticated complete catalogue/feed port and leave production count unavailable until its owner supplies one.
+- `src/Hexalith.Conversations.Contracts/Agents` — existing portable outcome, read/count, provenance, deletion and delivery contracts; extend deliberately where needed.
+- `Contracts/Commands/AppendMessageCommand.cs`, `Contracts/Events/MessageAppended.cs`, `Contracts/Queries` — compatible deterministic posting/provenance and SDK query DTOs.
+- `src/Hexalith.Conversations/Aggregates/ConversationAggregate.cs`, `State/ConversationState.cs`, `State/ConversationMessage.cs`, `Commands`, `Events`, `Validation` — pure membership/removal/post/edit/deletion/delivery state and exhaustive replay.
+- `src/Hexalith.Conversations.Server/Queries`, command/admission handlers and registration — SDK handlers plus narrow current authority, immutable Party, independent approval and authenticated receipt ports. Ports do not constitute delivered production providers.
+- `src/Hexalith.Conversations.Client/IConversationClient.cs` and HTTP client — publish all six owner seams with typed outcomes and exact returned MessageId checks; gateway submission, no alternate persistence.
+- Sibling EventStore `Client/Streams/IAuthoritativeEventStreamReader.cs` — bounded exact-stream complete prefix between stable sampled heads. Reconfirm authority after awaited reads. No complete tenant catalogue exists: require an authenticated complete catalogue/feed port and leave production count unavailable until its owner supplies one.
 - SDK `IDomainServiceAdmissionStage` and `ITrustedCommandExtensionPolicy` — reusable admission before pure processing, with explicit denied defaults. Existing `/process`/`query` remain transport boundaries; avoid domain-specific HTTP infrastructure.
 
 ## Tasks & Acceptance
@@ -1066,11 +1078,11 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-identity-com
 
 ## Code Map
 
-- 2 — ResolveAsync terminal check currently checks upper bounds only. Check completed source observation and binding lower bounds while retaining final SameAuthority and policy checks.
-- 3 — add injectable completion clock with compatible existing construction; current binding must still be current and historical custody must still be readable after response parsing. Reject future current observations and future historical actions without introducing an age threshold.
-- 4 and 5 — reuse mutable clock/substitute fixtures; current source/custody authority changes, lower-bound rollback, current interval/custody boundary and delayed historical reply cases must execute. Put any new helper type in its own file.
-- 6 — preserve Available/exact-target/date/command/prerequisite/policy gates. Stream HTTP response with the existing 30-second transport bound and 32 MiB wire/16 MiB decoded bounds. Independently reconstruct recorded binding transitions and compare all returned binding scope/actor/version/interval/custody/source facts. Reject a query checkpoint different from the independently verified source; a newer head requires another verified source, never an unchecked acceptance.
-- 7 — normalize EvidenceDirectory, optional MemoriesRoot and other caller-relative paths before Push-Location; preserve complete Local/Live gates.
+- `../parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs` — ResolveAsync terminal check currently checks upper bounds only. Check completed source observation and binding lower bounds while retaining final SameAuthority and policy checks.
+- `../parties/src/Hexalith.Parties.Client/HttpPartiesIdentityClient.cs` — add injectable completion clock with compatible existing construction; current binding must still be current and historical custody must still be readable after response parsing. Reject future current observations and future historical actions without introducing an age threshold.
+- `../parties/tests/Hexalith.Parties.Tests/Gateway/PartyIdentityQueryHandlerTests.cs` and `../parties/tests/Hexalith.Parties.Client.Tests/HttpPartiesIdentityClientTests.cs` — reuse mutable clock/substitute fixtures; current source/custody authority changes, lower-bound rollback, current interval/custody boundary and delayed historical reply cases must execute. Put any new helper type in its own file.
+- `../parties/eng/verify-ext-parties-history-readiness.ps1` — preserve Available/exact-target/date/command/prerequisite/policy gates. Stream HTTP response with the existing 30-second transport bound and 32 MiB wire/16 MiB decoded bounds. Independently reconstruct recorded binding transitions and compare all returned binding scope/actor/version/interval/custody/source facts. Reject a query checkpoint different from the independently verified source; a newer head requires another verified source, never an unchecked acceptance.
+- `../parties/eng/verify-ext-parties-1.ps1` — normalize EvidenceDirectory, optional MemoriesRoot and other caller-relative paths before Push-Location; preserve complete Local/Live gates.
 
 ## Tasks & Acceptance
 
@@ -1155,21 +1167,21 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-owner-prereq
 
 ## Code Map
 
-- 71 and 72 — reuse tracked identity/binding work; correct Branch B and protect inactive-human evidence.
-- 73 — add purpose-limited retained-history read/certificate, preserving original source sequences and explicit exclusions; preserve unrelated current remediation edits.
-- 74 — add the complete six restricted owner seams and pure state transitions, with EventStore source/outbox proof.
-- 75 — shared purpose/tenant/version custody and exact AD-29/30 authentication; required production policy and key provider.
-- 76, host composition and verifier — retain existing identity and Works work; add independent durability and restricted capability composition with truthful gates.
+- `../parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs` and `../parties/src/Hexalith.Parties.Client/HttpPartiesIdentityClient.cs` — reuse tracked identity/binding work; correct Branch B and protect inactive-human evidence.
+- `../eventstore/src/Hexalith.EventStore.{Contracts,Client,Server}` — add purpose-limited retained-history read/certificate, preserving original source sequences and explicit exclusions; preserve unrelated current remediation edits.
+- `../conversations/src/Hexalith.Conversations.{Contracts,Client,Server}` — add the complete six restricted owner seams and pure state transitions, with EventStore source/outbox proof.
+- `../platform/src/Hexalith.Platform.Custody` — shared purpose/tenant/version custody and exact AD-29/30 authentication; required production policy and key provider.
+- `../platform/apphost.cs`, host composition and verifier — retain existing identity and Works work; add independent durability and restricted capability composition with truthful gates.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] 77 — complete current/historical correctness and regression verification.
-- [x] 78 and related owner files — implement bounded authenticated retained-history transport/source verification.
-- [ ] 79 — bind the new history seam and executable owner verification without fabricated production readiness.
-- [ ] 80 and owner runtime/client files — deliver all six restricted seams with persisted replay/delivery verification.
-- [ ] 81 and tests — deliver configured signing/digest/rotation/revocation and full applicable custody operations.
-- [ ] 82, restricted replay/security durability and verification — deliver the complete owner composition and recoverable persisted outcomes.
+- [x] `../parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs` — complete current/historical correctness and regression verification.
+- [x] `../eventstore/src/Hexalith.EventStore.Client/Streams/IRetainedIdentityHistoryReader.cs` and related owner files — implement bounded authenticated retained-history transport/source verification.
+- [ ] `../parties/eng/verify-ext-parties-1.ps1` — bind the new history seam and executable owner verification without fabricated production readiness.
+- [ ] `../conversations/src/Hexalith.Conversations.Contracts/Agents` and owner runtime/client files — deliver all six restricted seams with persisted replay/delivery verification.
+- [ ] `../platform/src/Hexalith.Platform.Custody` and tests — deliver configured signing/digest/rotation/revocation and full applicable custody operations.
+- [ ] `../platform/apphost.cs`, restricted replay/security durability and verification — deliver the complete owner composition and recoverable persisted outcomes.
 - [ ] Owner evidence packets — record exact source/worktree evidence, contracts, runnable commands and pending acceptance inputs; reconcile Agents only when complete commitments are actually accepted.
 
 **Acceptance Criteria:**
@@ -2636,19 +2648,19 @@ The user applied the [custody feasibility recommendation](../../../../../../plat
 
 ## Code Map
 
-- 1 in planning artifacts — complete contracts and OQ-5.4-1; preserve accepted bytes.
-- 2 and 3 — current canonical source, all fields/dates/commands, installed-hash gaps and preservation evidence. Earlier reports remain historical.
-- Sibling Platform 4 — joint runner and original locators now exist; 234 cases still have zero complete drivers, 50 missing owner returns and 12 null installed hashes.
-- Sibling Parties 5 — committed coordination, null date, refusal-only Live and fresh-directory guard. New Conversations October 25 detached packet remains NotSubmitted; installed manifest/trust/receiver are absent.
-- Sibling EventStore 6 — full field transcription repaired and single-target snapshots hardened; G1–G7 remain open, 2026-11-02 only proposed.
-- 7 and 8 — approved consumer work; resume after exact-target availability.
+- `external-dependency-register.md` in planning artifacts — complete contracts and OQ-5.4-1; preserve accepted bytes.
+- `../evidence-v6/story-5-4-dependency-reconciliation-2026-10-25-resumed.md` and `../../../../implementation-artifacts/tests/story-5-4-reconciliation-2026-10-25/resume-20261025T204744Z` — current canonical source, all fields/dates/commands, installed-hash gaps and preservation evidence. Earlier reports remain historical.
+- Sibling Platform `eng/ext-{secrets,host}-1/` — joint runner and original locators now exist; 234 cases still have zero complete drivers, 50 missing owner returns and 12 null installed hashes.
+- Sibling Parties `eng/verify-ext-parties-1.ps1` — committed coordination, null date, refusal-only Live and fresh-directory guard. New Conversations October 25 detached packet remains NotSubmitted; installed manifest/trust/receiver are absent.
+- Sibling EventStore `docs/implementation/ext-protection-1-delivery-2026-10-25-resumed.json` — full field transcription repaired and single-target snapshots hardened; G1–G7 remain open, 2026-11-02 only proposed.
+- `story-prove-trusted-principal-tenant-party-and-approver-readiness-plan.md` and `eng/verify-story-5.4.ps1` — approved consumer work; resume after exact-target availability.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] 9 and reports — reconcile current packets; zero complete replacements.
-- [x] 10 — recheck newer returned packets and changing canonical source; zero complete replacements.
-- [ ] 11 — apply only complete explicitly accepted replacements; preserve historical acceptance.
+- [x] `../evidence-v6/story-5-4-dependency-reconciliation-2026-10-25.md` and reports — reconcile current packets; zero complete replacements.
+- [x] `../evidence-v6/story-5-4-dependency-reconciliation-2026-10-25-resumed.md` — recheck newer returned packets and changing canonical source; zero complete replacements.
+- [ ] `_bmad-output/initiative-agents/external-dependency-register.md` — apply only complete explicitly accepted replacements; preserve historical acceptance.
 - [ ] Owner checkout/configuration paths in the reports — install accepted exact targets and independently enrolled inputs.
 - [ ] Accepted attempt paths in the reports — run the ordered sequence once; retain commands, persisted outcomes and journals; advance only on complete passes.
 - [ ] Existing Story 5.4 spec — resume its build after availability; finish production bindings, signed replay, durable denial recovery, persisted acceptance and full review.
@@ -2745,16 +2757,16 @@ Original record: _bmad-output/initiative-agents/archive-v6/spec-5-4-update-event
 
 ## Code Map
 
-- 3 — authoritative `HexalithEventStoreVersion` is already `3.119.0`; preserve this single version source.
+- `references/Hexalith.Builds/Props/Directory.Packages.props` — authoritative `HexalithEventStoreVersion` is already `3.119.0`; preserve this single version source.
 - `Directory.Packages.props` — imports the shared catalog without overriding the EventStore version; no change needed.
-- 4 — checked-in source commit is three commits after the `v3.119.0` tag; avoid moving the pointer backward and losing subsequent fixes.
-- 5 — remove the obsolete package-only 503 branch in `A_command_the_setup_adapter_rejects_fails_on_the_gateway_before_execution`; use its existing 400/nonretryable source assertion for both modes.
+- `references/Hexalith.EventStore` — checked-in source commit is three commits after the `v3.119.0` tag; avoid moving the pointer backward and losing subsequent fixes.
+- `test/Hexalith.Agents.Server.Tests/AgentsEventStoreGatewayIntegrationTests.cs` — remove the obsolete package-only 503 branch in `A_command_the_setup_adapter_rejects_fails_on_the_gateway_before_execution`; use its existing 400/nonretryable source assertion for both modes.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] 6 — make all three invalid-command rows assert the EventStore 3.119.0 response (`400`, `retryable: false`, `clientAction: correct_request`) and preserve zero execution/ledger assertions.
-- [x] 7 — record exact package-mode verification commands and results, including the independent source-mode build blocker.
+- [x] `test/Hexalith.Agents.Server.Tests/AgentsEventStoreGatewayIntegrationTests.cs` — make all three invalid-command rows assert the EventStore 3.119.0 response (`400`, `retryable: false`, `clientAction: correct_request`) and preserve zero execution/ledger assertions.
+- [x] `_bmad-output/initiative-agents/archive-v6/spec-5-4-update-eventstore-to-3-119-0.md` — record exact package-mode verification commands and results, including the independent source-mode build blocker.
 
 **Acceptance Criteria:**
 - Given package-mode Release restore against the shared catalog, when the Agents solution builds, then every resolved EventStore package is `3.119.0` and the build succeeds without warnings or errors.

@@ -131,15 +131,15 @@ No provider, no Conversations, no Parties calls anywhere in this flow. Context b
 
 Read these files completely before editing; they are the exact templates to mirror:
 
-- 21 — static `Handle(command, state, envelope) -> DomainResult`, guard cascade order (null-check → admin/authorization → not-found/state-check → `Invalid(...)` structural validation → idempotent `NoOp` → success event), `CreateMatchesExisting` duplicate compare, private `Denied(...)`/`Invalid(...)` rejection factories. `AgentInteraction` is explicitly named there as a future distinct aggregate.
-- 22 — `sealed class`, `IsCreated` flag, mutate only in `Apply(success)` under `if (!IsCreated) return;`, no-op `Apply` per rejection via `MarkReplayOnlyEventHandled()`, monotonic version ints. These are the exact snapshot source fields (`ConfigurationVersion`, `InstructionsVersion`, `ResponseMode`, `ApproverPolicyVersion`, `ProviderId`, `ModelId`, `ProviderCapabilityVersion`, `ContentSafetyPolicyVersion`).
-- 23 + `ProviderCatalogState.cs` — second worked example of the same aggregate/state pattern, including dictionary-keyed child state and composite-key helpers if you need a parallel.
-- 24 and 25 — the canonical "store only an opaque `PartyId` reference, not PII; no wall-clock field; id+tenant from envelope" command/event shape.
-- 26 (reads a sibling via a port + verdict) and `AgentResponseModeOrchestrator.cs` (the simpler no-verdict variant) — the thin orchestration shape, `BuildTrustedExtensions` strip/repopulate, and deferred dispatch.
-- 27 + `IProviderCatalogReader.cs` + `DeferredAgentCommandDispatcher.cs` + `IAgentCommandDispatcher.cs` — the deferred-binding placeholder pattern to copy for `IAgentConfigurationSnapshotReader`/`DeferredAgentConfigurationSnapshotReader`.
-- 28 — canonical host (`AddEventStoreDomainService(typeof(AgentsAssemblyMarker).Assembly, typeof(ServerAssemblyMarker).Assembly)` + `AddDaprClient()` + `UseEventStoreDomainService()`); add the new orchestrator/port/reader registrations alongside the existing deferred ones. The new aggregate needs no host change (auto-discovered).
-- 29 and `AgentAggregateTests.cs`/`AgentStateReplayTests.cs` — fixture builders (`Envelope<T>`, `StateWith*`, `ApplyAll`, `ProcessAndApplyAsync`) and the snake_case `[Fact]` Shouldly style to reuse.
-- 30 and `AgentContractsRoundTripTests.cs` — the assembly-wide secret/PII guard (auto-covers new types) and round-trip pattern.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` — static `Handle(command, state, envelope) -> DomainResult`, guard cascade order (null-check → admin/authorization → not-found/state-check → `Invalid(...)` structural validation → idempotent `NoOp` → success event), `CreateMatchesExisting` duplicate compare, private `Denied(...)`/`Invalid(...)` rejection factories. `AgentInteraction` is explicitly named there as a future distinct aggregate.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs` — `sealed class`, `IsCreated` flag, mutate only in `Apply(success)` under `if (!IsCreated) return;`, no-op `Apply` per rejection via `MarkReplayOnlyEventHandled()`, monotonic version ints. These are the exact snapshot source fields (`ConfigurationVersion`, `InstructionsVersion`, `ResponseMode`, `ApproverPolicyVersion`, `ProviderId`, `ModelId`, `ProviderCapabilityVersion`, `ContentSafetyPolicyVersion`).
+- `Hexalith.Agents/src/Hexalith.Agents/ProviderCatalog/ProviderCatalogAggregate.cs` + `ProviderCatalogState.cs` — second worked example of the same aggregate/state pattern, including dictionary-keyed child state and composite-key helpers if you need a parallel.
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/Commands/LinkAgentPartyIdentity.cs` and `Events/AgentPartyIdentityLinked.cs` — the canonical "store only an opaque `PartyId` reference, not PII; no wall-clock field; id+tenant from envelope" command/event shape.
+- `Hexalith.Agents/src/Hexalith.Agents.Server/Application/Agents/AgentProviderSelectionOrchestrator.cs` (reads a sibling via a port + verdict) and `AgentResponseModeOrchestrator.cs` (the simpler no-verdict variant) — the thin orchestration shape, `BuildTrustedExtensions` strip/repopulate, and deferred dispatch.
+- `Hexalith.Agents/src/Hexalith.Agents.Server/Ports/DeferredProviderCatalogReader.cs` + `IProviderCatalogReader.cs` + `DeferredAgentCommandDispatcher.cs` + `IAgentCommandDispatcher.cs` — the deferred-binding placeholder pattern to copy for `IAgentConfigurationSnapshotReader`/`DeferredAgentConfigurationSnapshotReader`.
+- `Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs` — canonical host (`AddEventStoreDomainService(typeof(AgentsAssemblyMarker).Assembly, typeof(ServerAssemblyMarker).Assembly)` + `AddDaprClient()` + `UseEventStoreDomainService()`); add the new orchestrator/port/reader registrations alongside the existing deferred ones. The new aggregate needs no host change (auto-discovered).
+- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentTestData.cs` and `AgentAggregateTests.cs`/`AgentStateReplayTests.cs` — fixture builders (`Envelope<T>`, `StateWith*`, `ApplyAll`, `ProcessAndApplyAsync`) and the snake_case `[Fact]` Shouldly style to reuse.
+- `Hexalith.Agents/tests/Hexalith.Agents.Contracts.Tests/ContractsSecretNonDisclosureTests.cs` and `AgentContractsRoundTripTests.cs` — the assembly-wide secret/PII guard (auto-covers new types) and round-trip pattern.
 
 What must be preserved:
 
@@ -211,12 +211,12 @@ Like Stories 1.2-1.8, keep the live external bindings deferred so the DI graph s
 
 New/changed code (no new projects — extend existing `Hexalith.Agents.Contracts`, `Hexalith.Agents`, `Hexalith.Agents.Server`, and the three test projects):
 
-- 32 — `RequestAgentInteraction` (Commands), `InteractionRequested` (Events), `InvalidAgentInteractionRequestRejection` + `AgentInteractionAlreadyRequestedRejection` (Events/Rejections), `GetAgentInteractionStatusQuery` (Queries), value objects/enums (`AgentInteractionStatus`, `AgentInteractionRequestValidationStatus`, `AgentInteractionReference`, `AgentInteractionStatusView`, `AgentInteractionSnapshot`).
-- 33 — `AgentInteractionAggregate`, `AgentInteractionState`, `AgentInteractionRequestPolicy`.
-- 34 — `IAgentConfigurationSnapshotReader`, `DeferredAgentConfigurationSnapshotReader`, `AgentConfigurationSnapshot` (server-side reader result).
-- 35 — `AgentInteractionRequestOrchestrator` (+ a deterministic-id helper).
-- 36 — register orchestrator/port/reader.
-- 37 — 38, `AgentInteractionAggregateTests.cs`, `AgentInteractionStateReplayTests.cs`; `Hexalith.Agents.Contracts.Tests/AgentInteractionContractsTests.cs` (+ round-trip); `Hexalith.Agents.Server.Tests/AgentInteractionRequestOrchestratorTests.cs`; `_bmad-output/implementation-artifacts/tests/2-1-test-summary.md`.
+- `src/Hexalith.Agents.Contracts/AgentInteraction/` — `RequestAgentInteraction` (Commands), `InteractionRequested` (Events), `InvalidAgentInteractionRequestRejection` + `AgentInteractionAlreadyRequestedRejection` (Events/Rejections), `GetAgentInteractionStatusQuery` (Queries), value objects/enums (`AgentInteractionStatus`, `AgentInteractionRequestValidationStatus`, `AgentInteractionReference`, `AgentInteractionStatusView`, `AgentInteractionSnapshot`).
+- `src/Hexalith.Agents/AgentInteraction/` — `AgentInteractionAggregate`, `AgentInteractionState`, `AgentInteractionRequestPolicy`.
+- `src/Hexalith.Agents.Server/Ports/` — `IAgentConfigurationSnapshotReader`, `DeferredAgentConfigurationSnapshotReader`, `AgentConfigurationSnapshot` (server-side reader result).
+- `src/Hexalith.Agents.Server/Application/AgentInteractions/` — `AgentInteractionRequestOrchestrator` (+ a deterministic-id helper).
+- `src/Hexalith.Agents.Server/Program.cs` — register orchestrator/port/reader.
+- `tests/` — 37, `AgentInteractionAggregateTests.cs`, `AgentInteractionStateReplayTests.cs`; `Hexalith.Agents.Contracts.Tests/AgentInteractionContractsTests.cs` (+ round-trip); `Hexalith.Agents.Server.Tests/AgentInteractionRequestOrchestratorTests.cs`; `_bmad-output/implementation-artifacts/tests/2-1-test-summary.md`.
 
 Discovery loaded: root epics + nested planning artifacts (PRD `prd-agents-2026-06-23`, architecture spine `architecture-agents-2026-06-23-2`, UX design/experience, implementation-readiness report), the as-built Agents module source (Agent/ProviderCatalog aggregates, contracts, server orchestrators/ports, prior story files 1.2/1.7/1.8), and sibling `project-context.md` files for EventStore, Conversations, Parties, and Tenants. No root `project-context.md` exists for `agents`; persistent facts came from the sibling module contexts (EventStore aggregate purity, source references for siblings, opaque cross-module id references, payload redaction precedent). This story was prepared with parallel research subagents analyzing the domain, contracts, and cross-module/prior-story conventions.
 
@@ -360,6 +360,11 @@ No production code was changed by this review — the implementation is correct 
 | --- | --- |
 | 2026-06-24 | Implemented Story 2.1 (Request `hexa` From A Source Conversation): `AgentInteraction` aggregate/state/policy, the `RequestAgentInteraction` command + `InteractionRequested` event (with AD-4 snapshot) + typed rejections, the safe status reference/view/query, the deterministic-id + snapshot-assembly request orchestration with a deferred snapshot reader, and full domain/contract/server tests. Build 0W/0E; 533 module tests pass (280 domain + 96 contracts + 101 server + 156 UI regression). Status → review. |
 | 2026-06-24 | Senior adversarial review (auto-fix): re-verified build 0W/0E and re-ran all test projects — **656** pass (293 domain + 99 contracts + 108 server + 156 UI regression). 0 Critical/High/Medium findings. Reconciled stale test counts and added the QA-E2E artifact to the File List. Status → done. |
+
+## v7 requirement trace
+
+- R1 (FR-8) — Call Agent From Conversation; see the imported criteria and governing epic.
+- R7 (FR-20) — Enforce Role And Policy Authorization; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

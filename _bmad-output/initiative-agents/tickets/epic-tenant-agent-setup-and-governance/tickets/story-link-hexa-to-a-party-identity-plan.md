@@ -129,15 +129,15 @@ Rationale for putting the verdict in a **trusted envelope extension** (not the c
 
 Read these completely before editing — they are the exact patterns to extend (do not reshape Story 1.3's events):
 
-- 15 — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`, `IsAgentAdmin`/`Denied`/`Invalid` helpers, `AgentAdminExtensionKey = "actor:agentsAdmin"` (server-populated). Add the link/replace handlers here using the same cascade.
-- 16 — replay state; `Apply(success)` mutates, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`; `IsCreated` guard. Add `PartyId` + the four new `Apply` overloads here.
-- 17 — `ComputeActivationBlockers(displayName, instructions)`; centralizes the gate so the read path and the activation path stay in lock-step. Add the `hasPartyIdentity` parameter + `MissingPartyIdentity` blocker here (one place updates both callers).
-- 18 — pure read path → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`NotFound`). Add `HasPartyIdentity` to `ToView` and pass party presence to the policy.
-- 19 and `AgentStatusView.cs` — the exact enum/record shapes to extend additively (preserve ordinals; append fields).
-- 20, 21, 22 — record/XML-doc style, `IEventPayload`/`IRejectionEvent` markers, no wall-clock fields. Mirror these for the new types.
-- 23 + `Hexalith.Agents.Server.csproj` — the host scans `typeof(AgentsAssemblyMarker).Assembly`, so the new aggregate handlers auto-register (no `Handle` wiring needed). The csproj is where the Parties `Client`+`Contracts` references and `AddPartiesClient` go.
-- 24 — `Envelope<T>(... isAgentsAdmin ...)` builder (extend with `party:linkValidation`), `ApplyAll` dispatch switch (add new events), `ProcessAndApplyAsync` E2E driver.
-- 25 — boundary guards. The in-module direction guard only inspects `Hexalith.Agents*` references, so adding `Hexalith.Parties.*` to `Server` is allowed; do not add Parties refs to Contracts/Client/domain.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`, `IsAgentAdmin`/`Denied`/`Invalid` helpers, `AgentAdminExtensionKey = "actor:agentsAdmin"` (server-populated). Add the link/replace handlers here using the same cascade.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs` — replay state; `Apply(success)` mutates, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`; `IsCreated` guard. Add `PartyId` + the four new `Apply` overloads here.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs` — `ComputeActivationBlockers(displayName, instructions)`; centralizes the gate so the read path and the activation path stay in lock-step. Add the `hasPartyIdentity` parameter + `MissingPartyIdentity` blocker here (one place updates both callers).
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentInspection.cs` — pure read path → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`NotFound`). Add `HasPartyIdentity` to `ToView` and pass party presence to the policy.
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentActivationBlocker.cs` and `AgentStatusView.cs` — the exact enum/record shapes to extend additively (preserve ordinals; append fields).
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/Commands/*`, `Events/*`, `Events/Rejections/*` — record/XML-doc style, `IEventPayload`/`IRejectionEvent` markers, no wall-clock fields. Mirror these for the new types.
+- `Hexalith.Agents/src/Hexalith.Agents.Server/Program.cs` + `Hexalith.Agents.Server.csproj` — the host scans `typeof(AgentsAssemblyMarker).Assembly`, so the new aggregate handlers auto-register (no `Handle` wiring needed). The csproj is where the Parties `Client`+`Contracts` references and `AddPartiesClient` go.
+- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentTestData.cs` — `Envelope<T>(... isAgentsAdmin ...)` builder (extend with `party:linkValidation`), `ApplyAll` dispatch switch (add new events), `ProcessAndApplyAsync` E2E driver.
+- `Hexalith.Agents/tests/Hexalith.Agents.Server.Tests/{ProjectReferenceDirectionTests,PublicContractPackageBoundaryTests,StructuralSeedConformanceTests,ModuleLayout}.cs` — boundary guards. The in-module direction guard only inspects `Hexalith.Agents*` references, so adding `Hexalith.Parties.*` to `Server` is allowed; do not add Parties refs to Contracts/Client/domain.
 
 What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit usings, warnings-as-errors, Central Package Management (no inline versions), provider-SDK-free + secret-value-free public contracts, pure replay-safe aggregates, and the Agents-module **no-`UtcNow`-in-aggregates** convention (occurrence time comes from EventStore metadata; actor from `envelope.UserId`). [Source: 1-3-configure-and-manage-hexa-lifecycle.md#Current-Code-State-To-Preserve; Hexalith.AI.Tools/CLAUDE.md]
 
@@ -340,6 +340,10 @@ Adversarial review of the full File List against the four ACs. All tasks marked 
 | 2026-06-24 | 1.1     | Senior Developer review (auto-fix): hardened `ReadPartyLinkValidation` to an exact by-name match so numeric/aliased verdict strings fail closed to `Unknown` (+regression theory); documented the adapter's ambient-tenant scoping; added the missing `DeferredAgentCommandDispatcherTests.cs` to the File List. Build 0/0; 241 tests pass. No CRITICAL findings → Status → done. | Administrator (Review) |
 | 2026-06-24 | 0.1     | Created Story 1.4 context (Link `hexa` To A Party Identity): Party-identity link/replace contracts + pure aggregate handlers, `IAgentPartyDirectory` port + Parties adapter, application orchestration with server-populated `party:linkValidation` trust model, and the `MissingPartyIdentity` readiness gate. Status → ready-for-dev. | Bob (Scrum Master) |
 | 2026-06-24 | 1.0     | Implemented Story 1.4: Party-identity link/replace contracts + pure aggregate handlers (trusted `party:linkValidation` verdict, fail-closed), `AgentState.PartyId` replay, `IAgentPartyDirectory` port + `PartiesAgentPartyDirectory` adapter (verdict mapping + deterministic Organization provisioning, no PII), `AgentPartyIdentityOrchestrator` (client-stripped server-populated extensions), and the `MissingPartyIdentity` activation gate. Updated Story 1.3 activation tests for the new gate; added domain/contracts/server suites (228 tests, 0 warnings). Live Parties-client + command-dispatch binding deferred. Status → review. | Amelia (Dev) |
+
+## v7 requirement trace
+
+- R2 (FR-2) — Link Agent To Party Identity; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 

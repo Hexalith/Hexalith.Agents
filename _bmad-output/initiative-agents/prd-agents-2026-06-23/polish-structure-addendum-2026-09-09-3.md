@@ -1,8 +1,8 @@
 # Polish — Structure Lens — addendum.md — 2026-09-09 (third update)
 
 - **Lens:** structure (bmad-review, `lenses=structure,prose`, structure first)
-- **Target:** 0 only; attention on Source Inputs bullet 4, the "Options Considered — Third 2026-09-09 Update" section, its "Reviewer Gate" subsection, and the two second-update bullets amended today (AD-5 row, AD-12 rule)
-- **Purpose read:** this document exists to help downstream planning readers (humans and agents) understand the non-authoritative context behind 1 — its inputs, comparative research, and rejected alternatives — without mistaking any of it for a requirement.
+- **Target:** `addendum.md` only; attention on Source Inputs bullet 4, the "Options Considered — Third 2026-09-09 Update" section, its "Reviewer Gate" subsection, and the two second-update bullets amended today (AD-5 row, AD-12 rule)
+- **Purpose read:** this document exists to help downstream planning readers (humans and agents) understand the non-authoritative context behind `prd-agents-2026-06-23.md` — its inputs, comparative research, and rejected alternatives — without mistaking any of it for a requirement.
 - **Audience / reader type:** humans (Product, Architecture, and downstream planning agents)
 - **Structure model:** Strategic/Context (Pyramid); authority statement first, supporting context grouped below, decision-record bullets last, each run's record in its own section
 - **Length before:** 2,945 words (title 27; Source Inputs 83; Discovery Research Notes 190; Options Considered 2026-09-09 Reconciliation 361; Options Considered — Second 2026-09-09 Update 670; Options Considered — Third 2026-09-09 Update 1,029, of which Reviewer gate 550). No length target given.

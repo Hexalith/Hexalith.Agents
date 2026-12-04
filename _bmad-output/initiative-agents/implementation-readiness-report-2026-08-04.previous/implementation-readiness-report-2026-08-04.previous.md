@@ -41,22 +41,22 @@ created: "2026-08-04"
 
 **PRD**
 
-- 0 — 54,600 bytes; modified 2026-08-01 19:17
-- 1 — 1,950 bytes; modified 2026-08-01 19:13
+- `../prd-agents-2026-06-23/prd-agents-2026-06-23.md` — 54,600 bytes; modified 2026-08-01 19:17
+- `../prd-agents-2026-06-23/addendum.md` — 1,950 bytes; modified 2026-08-01 19:13
 
 **Architecture**
 
-- 2 — 58,356 bytes; modified 2026-08-02 11:34
-- 3 — 6,176 bytes; modified 2026-07-31 22:36
+- `../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md` — 58,356 bytes; modified 2026-08-02 11:34
+- `../architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md` — 6,176 bytes; modified 2026-07-31 22:36
 
 **Epics and Stories**
 
-- 4 — 208,716 bytes; modified 2026-08-02 19:10
+- `../archive-v6/epics.md` — 208,716 bytes; modified 2026-08-02 19:10
 
 **UX Design**
 
-- 5 — 23,049 bytes; modified 2026-08-02 12:04
-- 6 — 39,907 bytes; modified 2026-08-02 12:06
+- `../ux-agents-2026-06-23/DESIGN.md` — 23,049 bytes; modified 2026-08-02 12:04
+- `../ux-agents-2026-06-23/EXPERIENCE.md` — 39,907 bytes; modified 2026-08-02 12:06
 
 ### Discovery Resolution
 

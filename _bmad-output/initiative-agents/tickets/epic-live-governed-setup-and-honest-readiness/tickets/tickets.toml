@@ -129,4 +129,3 @@ after = []
 hitl = false
 risk = "low"
 v6_key = "5-11-restore-reproducible-build-and-host-verification"
-

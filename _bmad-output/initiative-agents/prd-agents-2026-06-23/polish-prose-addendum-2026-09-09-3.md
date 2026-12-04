@@ -1,7 +1,7 @@
 # Polish — Prose Lens — addendum.md — 2026-09-09 (third update)
 
 - **Lens:** prose (bmad-review, run after the structure lens; its one applied finding — the "Reviewer Gate" heading case — was honored; no CUT or MERGE passages)
-- **Target:** 0 only; attention on Source Inputs bullet 4, the "Options Considered — Third 2026-09-09 Update" section, its "Reviewer Gate" subsection, and the two second-update bullets amended today
+- **Target:** `addendum.md` only; attention on Source Inputs bullet 4, the "Options Considered — Third 2026-09-09 Update" section, its "Reviewer Gate" subsection, and the two second-update bullets amended today
 - **Style guide:** Microsoft Writing Style Guide (baseline), US spelling
 - **Voice noted and preserved:** clinical decision-record voice; terse "Rejected; …" / "Rejected in favor of …" / "… was rejected: …" openers; backticked code identifiers, plain register identifiers (OQ, FR, SM, A, AD, finding codes); PRD-defined terms capitalized (Conversation, Party, Provider, Platform, Spine); spaced em dashes; straight quotes for quoted rule text; `..` range notation in the reviewer-gate code list, mirroring the reconcile file's own Inputs line.
 - **Acceptance rule:** a finding is applied only if it changes no recorded decision or rejected alternative — no bullet dropped, no rationale shortened to lose its reason, no identifier changed.

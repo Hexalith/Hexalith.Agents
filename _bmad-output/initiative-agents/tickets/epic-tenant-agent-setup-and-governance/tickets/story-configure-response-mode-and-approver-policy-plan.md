@@ -152,15 +152,15 @@ Rationale for the trusted envelope extension (identical to 1.4 `party:linkValida
 
 Read these completely before editing — they are the exact patterns to extend (do not reshape 1.3/1.4/1.5 events or contracts):
 
-- 16 — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`; helpers `IsAgentAdmin`/`Denied`/`Invalid`/`ReadPartyLinkValidation`/`ReadProviderSelectionValidation`; consts `AgentAdminExtensionKey`, `PartyLinkValidationExtensionKey`, `ProviderSelectionValidationExtensionKey`. Add the two config handlers + `ReadApproverPolicyValidation` + `ApproverPolicyValidationExtensionKey`, and extend `Handle(ActivateAgent)`.
-- 17 — replay state (`IsCreated`, `ConfigurationVersion`, `Lifecycle`, `PartyId`, `ProviderId`/`ModelId`/`ProviderCapabilityVersion`); `Apply(success)` mutates under `if (!IsCreated) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`. Add the four new fields + two new success `Apply` overloads.
-- 18 — `ComputeActivationBlockers(displayName, instructions, hasPartyIdentity, hasProviderSelection, selectedProviderReady)`; centralizes the gate so the read path and the activation path stay in lock-step (one place updates both callers). Add the three response/approver params + blockers here.
-- 19 — pure read → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`AgentNotFound`). Add the new view fields + pass the new gate inputs (`approverPolicyResolved: true`); keep it pure (no dependency reads — copy the existing provider boundary comment).
-- 20 (`Unknown=0 … ProviderUnavailable=6`) and `AgentStatusView.cs` (trailing `IReadOnlyList<AgentActivationBlocker> ActivationBlockers`) — the exact enum/record shapes to extend additively (preserve ordinals; append fields, keep `ActivationBlockers` last).
-- 21 — the verdict-enum template (`[JsonStringEnumConverter]`, `Unknown = 0` sentinel) to mirror for `ApproverPolicyValidationStatus`. `AgentLifecycleStatus.cs` is the template for `AgentResponseMode`.
-- 22, 23 — bare-record + `IEventPayload` marker style, no wall-clock fields. Mirror these for the new commands/events.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentAggregate.cs` — `[EventStoreDomain("agent")]`, static `Handle(command, AgentState?, CommandEnvelope) → DomainResult`; helpers `IsAgentAdmin`/`Denied`/`Invalid`/`ReadPartyLinkValidation`/`ReadProviderSelectionValidation`; consts `AgentAdminExtensionKey`, `PartyLinkValidationExtensionKey`, `ProviderSelectionValidationExtensionKey`. Add the two config handlers + `ReadApproverPolicyValidation` + `ApproverPolicyValidationExtensionKey`, and extend `Handle(ActivateAgent)`.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentState.cs` — replay state (`IsCreated`, `ConfigurationVersion`, `Lifecycle`, `PartyId`, `ProviderId`/`ModelId`/`ProviderCapabilityVersion`); `Apply(success)` mutates under `if (!IsCreated) return;`, `Apply(rejection)` is a no-op via `MarkReplayOnlyEventHandled()`. Add the four new fields + two new success `Apply` overloads.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentConfigurationPolicy.cs` — `ComputeActivationBlockers(displayName, instructions, hasPartyIdentity, hasProviderSelection, selectedProviderReady)`; centralizes the gate so the read path and the activation path stay in lock-step (one place updates both callers). Add the three response/approver params + blockers here.
+- `Hexalith.Agents/src/Hexalith.Agents/Agent/AgentInspection.cs` — pure read → `AgentStatusView`; `GetStatus` fails closed (`NotAuthorized`/`AgentNotFound`). Add the new view fields + pass the new gate inputs (`approverPolicyResolved: true`); keep it pure (no dependency reads — copy the existing provider boundary comment).
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/AgentActivationBlocker.cs` (`Unknown=0 … ProviderUnavailable=6`) and `AgentStatusView.cs` (trailing `IReadOnlyList<AgentActivationBlocker> ActivationBlockers`) — the exact enum/record shapes to extend additively (preserve ordinals; append fields, keep `ActivationBlockers` last).
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/{PartyLinkValidationStatus,ProviderSelectionValidationStatus}.cs` — the verdict-enum template (`[JsonStringEnumConverter]`, `Unknown = 0` sentinel) to mirror for `ApproverPolicyValidationStatus`. `AgentLifecycleStatus.cs` is the template for `AgentResponseMode`.
+- `Hexalith.Agents/src/Hexalith.Agents.Contracts/Agent/Commands/{LinkAgentPartyIdentity,SelectAgentProviderModel}.cs`, `Events/{AgentPartyIdentityLinked,AgentProviderModelSelected}.cs` — bare-record + `IEventPayload` marker style, no wall-clock fields. Mirror these for the new commands/events.
 - `Hexalith.Agents/src/Hexalith.Agents.Server/{Program.cs, Ports/{IProviderCatalogReader,DeferredProviderCatalogReader,IAgentPartyDirectory,IAgentCommandDispatcher,DeferredAgentCommandDispatcher}.cs, Application/Agents/{AgentProviderSelectionOrchestrator,ProviderSelectionVerdict,AgentActivationProviderRevalidation,AgentActivationRevalidationRequest,AgentProviderSelectionRequest,AgentProviderSelectionOutcome}.cs}` — the host scans `typeof(AgentsAssemblyMarker).Assembly` + `typeof(ServerAssemblyMarker).Assembly`, so new aggregate `Handle` methods auto-register (no wiring needed). `AgentProviderSelectionOrchestrator` + `ProviderSelectionVerdict` + `DeferredProviderCatalogReader` + the activation re-validation step are the exact templates to mirror for the approver-policy resolver/verdict/orchestrations.
-- 24 — `Envelope<T>(... isAgentsAdmin ...)`, `SelectEnvelope<T>(... provider verdict ...)`, `StateWith*` builders, `ApplyAll` dispatch switch, `ProcessAndApplyAsync`. Extend with response-mode/approver helpers + the new `ApplyAll` cases.
+- `Hexalith.Agents/tests/Hexalith.Agents.Tests/AgentTestData.cs` — `Envelope<T>(... isAgentsAdmin ...)`, `SelectEnvelope<T>(... provider verdict ...)`, `StateWith*` builders, `ApplyAll` dispatch switch, `ProcessAndApplyAsync`. Extend with response-mode/approver helpers + the new `ApplyAll` cases.
 
 What must be preserved: `.slnx` only, `net10.0`, C# 14, nullable, implicit usings, warnings-as-errors, Central Package Management (no inline versions), provider-SDK-free + secret-value-free + Party-PII-free public contracts, pure replay-safe aggregates, and the **no-`UtcNow`-in-aggregates** convention (occurrence time from EventStore metadata; actor from `envelope.UserId`). [Source: ARCHITECTURE-SPINE.md#Stack; #Consistency-Conventions; 1-5-select-provider-and-model-for-hexa.md#Current-Code-State-To-Preserve]
 
@@ -380,6 +380,11 @@ Claude Opus 4.8 (1M context) — claude-opus-4-8[1m]
 ## Story Completion Status
 
 Implementation complete and verified — all tasks/subtasks checked, all acceptance criteria satisfied, full regression suite green (395 tests), senior review fixes applied. Story status is `done`.
+
+## v7 requirement trace
+
+- R6 (FR-6) — Configure Response Mode; see the imported criteria and governing epic.
+- R7 (FR-7) — Configure Approver Policy; see the imported criteria and governing epic.
 
 ## v6 epic acceptance and dependencies
 
