@@ -1,5 +1,5 @@
 ---
-title: Product Brief: Hexalith Agents
+title: "Product Brief: Hexalith Agents"
 status: final
 created: 2026-06-23
 updated: 2026-06-23
