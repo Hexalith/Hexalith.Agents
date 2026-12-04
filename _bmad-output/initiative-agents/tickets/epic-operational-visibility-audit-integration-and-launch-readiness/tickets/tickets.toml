@@ -1,0 +1,60 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Stable API And Client Contracts For Agent Operations"
+description = "Deliver stable public API/client contracts for Agent operations."
+verify = "Verify that contracts cover Provider administration, Agent administration, Agent invocation, proposal workflow, status inspection, and audit inspection."
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-1-stable-api-and-client-contracts-for-agent-operations"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Query Audit Evidence Safely"
+description = "Inspect support-safe Audit Evidence for Agent behavior."
+verify = "Verify that evidence links caller, Agent, Source Conversation, Provider/model, response mode, context policy behavior, Content Safety Policy decision, proposal path where applicable, and final Conversation Message where applicable."
+covers = ["R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-2-query-audit-evidence-safely"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Expose Operational Status And Admin Workflows"
+description = "Deliver operational status surfaces for readiness, calls, proposals, failures, and posting outcomes."
+verify = "Verify that the UI/API distinguishes Agent readiness, Provider/model readiness, configuration errors, authorization failures, context policy failures, content safety failures, Provider failures, generation failures, pending approvals, approval completion, posting pending, posting failures, and successful posts."
+covers = ["R1", "R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-3-expose-operational-status-and-admin-workflows"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Define And Enforce Launch Readiness Gates"
+description = "Deliver explicit launch-readiness controls for metrics, latency, context, safety, and cost."
+verify = "Verify that content Safety Policy, Conversation Context Policy, launch metric thresholds, latency targets, and cost-control posture must be recorded."
+covers = ["R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-4-define-and-enforce-launch-readiness-gates"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Verify End-To-End Governance And Contract Conformance"
+description = "Deliver end-to-end governance and contract evidence for `hexa`."
+verify = "Verify that it verifies aggregate transition purity, authorization fail-closed paths, proposal version immutability, replay/idempotency, tenant isolation, context-too-large blocking, provider-secret non-disclosure, Content Safety enforcement, and audit completeness for every posted response."
+covers = ["R1", "R2", "R3", "R4", "R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "4-5-verify-end-to-end-governance-and-contract-conformance"
+

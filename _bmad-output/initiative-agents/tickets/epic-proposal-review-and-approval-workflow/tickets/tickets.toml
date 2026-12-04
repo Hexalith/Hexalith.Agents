@@ -1,0 +1,84 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Create Proposed Agent Replies In Confirmation Mode"
+description = "Deliver successful confirmation-mode generation to create a Proposed Agent Reply outside the Conversation."
+verify = "Verify that the system creates a Proposed Agent Reply linked to the AgentInteraction and Source Conversation."
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-1-create-proposed-agent-replies-in-confirmation-mode"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Discover Pending Proposals In Product"
+description = "Find Proposed Agent Replies that need my action."
+verify = "Verify that the queue lists pending and authorized historical proposals with proposal state, Source Conversation, caller, Agent, current responsibility, expiry, and age."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-2-discover-pending-proposals-in-product"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Edit Proposed Reply Versions"
+description = "Edit a Proposed Agent Reply before approval."
+verify = "Verify that the system creates a new immutable edited version with author, timestamp, source version, and safe metadata."
+covers = ["R2", "R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-3-edit-proposed-reply-versions"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Regenerate Proposed Reply Versions"
+description = "Request regeneration before approval."
+verify = "Verify that the system creates a new deterministic generation attempt linked to the same AgentInteraction."
+covers = ["R2", "R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-4-regenerate-proposed-reply-versions"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Approve A Selected Version And Post It"
+description = "Approve exactly one selected proposal version."
+verify = "Verify that the system records the approved `VersionId`, Approver, approval timestamp, policy basis, and posting-pending state."
+covers = ["R5", "R6"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-5-approve-a-selected-version-and-post-it"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Reject, Abandon, And Expire Proposals"
+description = "Deliver proposals to reach explicit terminal states when they should not be posted."
+verify = "Verify that the proposal moves to rejected terminal state with rationale metadata where policy requires it."
+covers = ["R6"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-6-reject-abandon-and-expire-proposals"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Proposal Detail, Version History, And Accessibility"
+description = "Deliver a proposal detail workspace with version history and accessible controls."
+verify = "Verify that it shows current selected version, editable content where authorized, Source Conversation metadata, caller, Agent, Provider/model, response mode, expiry, state, version actions, and posting outcome."
+covers = ["R1", "R2", "R6"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-7-proposal-detail-version-history-and-accessibility"
+

@@ -1,0 +1,50 @@
+[[epic]]
+id = 1
+slug = "epic-tenant-agent-setup-and-governance"
+title = "Tenant Agent Setup And Governance"
+covers = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R26"]
+
+[[epic]]
+id = 2
+slug = "epic-safe-conversation-invocation-and-automatic-replies"
+title = "Safe Conversation Invocation And Automatic Replies"
+covers = ["R8", "R9", "R10", "R11", "R12", "R19", "R20", "R21", "R27"]
+
+[[epic]]
+id = 3
+slug = "epic-proposal-review-and-approval-workflow"
+title = "Proposal Review And Approval Workflow"
+covers = ["R13", "R14", "R15", "R16", "R17", "R18"]
+
+[[epic]]
+id = 4
+slug = "epic-operational-visibility-audit-integration-and-launch-readiness"
+title = "Operational Visibility, Audit, Integration, And Launch Readiness"
+covers = ["R22", "R23", "R24", "R25", "R28"]
+
+[[epic]]
+id = 5
+slug = "epic-live-governed-setup-and-honest-readiness"
+title = "Live Governed Setup And Honest Readiness"
+covers = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R28", "R29", "R30", "R32", "R33", "R34"]
+
+[[epic]]
+id = 6
+slug = "epic-one-safe-automatic-conversation-response"
+title = "One Safe Automatic Conversation Response"
+covers = ["R2", "R4", "R5", "R8", "R9", "R10", "R11", "R12", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "R28", "R29", "R31", "R32", "R33", "R34"]
+after = [{ epic = 5, needs = "Authoritative setup, provider state and callability inputs" }]
+
+[[epic]]
+id = 7
+slug = "epic-complete-confirmation-and-approval"
+title = "Complete Confirmation And Approval"
+covers = ["R7", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R27", "R28", "R29", "R31", "R32", "R33", "R34"]
+after = [{ epic = 5, needs = "Authorized setup, approver policy and authoritative readiness" }, { epic = 6, needs = "Durable generation and posting foundation" }]
+
+[[epic]]
+id = 8
+slug = "epic-governance-operations-and-release-qualification"
+title = "Governance Operations And Release Qualification"
+covers = ["R4", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R28", "R29", "R30", "R32", "R33", "R34"]
+

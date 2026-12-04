@@ -1,0 +1,96 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Buildable Agents Module Shell And Public Boundaries"
+description = "Deliver a buildable `Hexalith.Agents` module shell with public contracts and project boundaries."
+verify = "Verify that the workspace root contains a buildable `Hexalith.Agents.slnx`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, workspace-root `src/` projects, and workspace-root `test/` projects matching the architecture Structural Seed."
+covers = ["R1", "R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-1-buildable-agents-module-shell-and-public-boundaries"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Govern Provider Catalog Entries"
+description = "Create, inspect, enable, disable, and update safe Provider/model catalog entries."
+verify = "Verify that the system records a `ProviderCatalog` state change with `ProviderId`, `ModelId`, display label, enabled state, text-generation capability, context-window token limit, max-output token limit, timeout policy, optional safe capability flags, and secret reference/configured state."
+covers = ["R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-2-govern-provider-catalog-entries"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Configure And Manage hexa Lifecycle"
+description = "Configure `hexa` with identity metadata, instructions, tenant scope, and lifecycle state."
+verify = "Verify that the Agent record stores stable `AgentId`, tenant scope, display name, description, Agent Instructions, lifecycle state, and configuration version."
+covers = ["R1", "R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-3-configure-and-manage-hexa-lifecycle"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Link hexa To A Party Identity"
+description = "Link or provision `hexa` with exactly one Party identity."
+verify = "Verify that `hexa` stores only the stable `PartyId` reference."
+covers = ["R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-4-link-hexa-to-a-party-identity"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Select Provider And Model For hexa"
+description = "Select an enabled Provider/model from the governed catalog for `hexa`."
+verify = "Verify that the Agent configuration records `ProviderId`, `ModelId`, provider capability version, and configuration version."
+covers = ["R4", "R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-5-select-provider-and-model-for-hexa"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Configure Response Mode And Approver Policy"
+description = "Configure response mode and approval authority for `hexa`."
+verify = "Verify that the Agent records the mode and configuration version."
+covers = ["R6", "R7"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-6-configure-response-mode-and-approver-policy"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Configure Content Safety Policy And Activation Gate"
+description = "Configure the active Content Safety and prompt policy for `hexa`."
+verify = "Verify that the policy records prompt constraints, blocked or restricted output categories, safety failure handling, audit treatment, and policy version."
+covers = ["R8"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-7-configure-content-safety-policy-and-activation-gate"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Admin Setup UI And Readiness Overview"
+description = "Deliver a FrontComposer setup experience for provider governance and `hexa` readiness."
+verify = "Verify that an Agents domain/category is registered with setup-oriented navigation entries for Agents overview, `hexa` configuration, Provider catalog, and Approver policy."
+covers = ["R1", "R3", "R4", "R5", "R6", "R7", "R8"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-8-admin-setup-ui-and-readiness-overview"
+

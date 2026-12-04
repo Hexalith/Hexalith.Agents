@@ -1,0 +1,72 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Request hexa From A Source Conversation"
+description = "Explicitly call `hexa` from a Source Conversation with a prompt."
+verify = "Verify that the system creates an `AgentInteraction` request record with deterministic identity and response mode snapshot."
+covers = ["R1", "R7"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-1-request-hexa-from-a-source-conversation"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Enforce Invocation Authorization And Dependency Readiness"
+description = "Deliver unauthorized or unsafe Agent Calls to be rejected before generation."
+verify = "Verify that tenant access, caller Party state, Source Conversation access, Agent lifecycle, Agent Party identity, Provider/model readiness, response policy, Content Safety Policy, and dependency freshness are checked before any provider invocation."
+covers = ["R1", "R6", "R7", "R8"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-2-enforce-invocation-authorization-and-dependency-readiness"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Build Conversation Context With Safe Bounds"
+description = "Deliver `hexa` to use the authorized Conversation context safely."
+verify = "Verify that the system loads only authorized Conversations detail and visible timeline content through supported Conversations client/API boundaries."
+covers = ["R2", "R6", "R8"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-3-build-conversation-context-with-safe-bounds"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Generate And Safety-Check Agent Output"
+description = "Deliver `hexa` generation to respect Provider and Content Safety policies."
+verify = "Verify that provider SDK types, credentials, raw payloads, and provider-specific errors stay behind adapter boundaries."
+covers = ["R3", "R5", "R9"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-4-generate-and-safety-check-agent-output"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Post Automatic Responses Through Conversations"
+description = "Deliver successful automatic responses posted as `hexa`."
+verify = "Verify that the system verifies the Agent `PartyId` is valid and present in the Source Conversation as an AI Agent participant through a Conversations-owned membership command/API/client boundary."
+covers = ["R4", "R5", "R7", "R9"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-5-post-automatic-responses-through-conversations"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Conversation Invocation UX And Call Status Feedback"
+description = "Deliver clear in-product feedback when I call `hexa`."
+verify = "Verify that the UI visibly names `hexa`, captures prompt and Source Conversation context, and shows the response-mode implication before provider invocation."
+covers = ["R1", "R3", "R4", "R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-6-conversation-invocation-ux-and-call-status-feedback"
+
