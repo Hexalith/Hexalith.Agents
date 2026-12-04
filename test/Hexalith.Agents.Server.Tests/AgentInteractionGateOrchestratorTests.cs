@@ -915,6 +915,7 @@ public sealed class AgentInteractionGateOrchestratorTests
             .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true)
             {
                 CurrentActor = new(TenantId, "caller-user", "stable-actor", CallerPartyId, 1, 1, _clock.Now, _clock.Now.AddMinutes(1)),
+                Authority = new(_clock, _clock.Now, _clock.Now.AddMinutes(1)),
             });
         _conversationAccessReader.ReadAsync(TenantId, SourceConversationId, CallerPartyId, Arg.Any<CancellationToken>())
             .Returns(new ConversationAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true)

@@ -52,6 +52,58 @@ public sealed class AgentInteractionGateAdmissionTests
         _dispatcher.ReceivedCalls().ShouldBeEmpty();
     }
 
+    /// <summary>A tenant grant must have its own current interval that already covers the verified actor.</summary>
+    [Theory]
+    [InlineData("missing", false)]
+    [InlineData("before-actor-observation", false)]
+    [InlineData("future-checked-instant", false)]
+    [InlineData("exclusive-expiry", false)]
+    [InlineData("current", true)]
+    public async Task TenantGrantMustCoverCurrentActorBeforeAnyProtectedRead(string evidence, bool granted)
+    {
+        Configure();
+        DateTimeOffset now = _clock.Now;
+        CurrentHumanActorEvidence actor = Actor();
+        AgentAuthorityValidity? authority = evidence switch
+        {
+            "missing" => null,
+            "before-actor-observation" => new(_clock, now.AddTicks(-1), actor.ValidUntil),
+            "future-checked-instant" => new(_clock, now.AddTicks(1), actor.ValidUntil),
+            "exclusive-expiry" => new(_clock, now.AddTicks(-1), now),
+            "current" => new(_clock, now, actor.ValidUntil),
+            _ => throw new ArgumentOutOfRangeException(nameof(evidence)),
+        };
+        _tenants.ReadAsync("tenant-a", "subject", "caller", Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _reads.Add("Tenant");
+            return new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)
+            {
+                CurrentActor = actor,
+                Authority = authority,
+            };
+        });
+
+        AgentInteractionGateOutcomeResult result = await Orchestrator().ExecuteAsync(Request(), CancellationToken.None);
+
+        if (granted)
+        {
+            result.Status.ShouldBe(AgentInteractionStatus.Blocked);
+            _reads.ShouldBe(["Tenant", "Caller", "Conversation", "Readiness", "AgentParty", "Provider", "Approver"]);
+            await _dispatcher.Received(1).DispatchAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>());
+        }
+        else
+        {
+            result.Status.ShouldBe(AgentInteractionStatus.Denied);
+            _reads.ShouldBe(["Tenant"]);
+            _parties.ReceivedCalls().ShouldBeEmpty();
+            _conversations.ReceivedCalls().ShouldBeEmpty();
+            _readiness.ReceivedCalls().ShouldBeEmpty();
+            _providers.ReceivedCalls().ShouldBeEmpty();
+            _approvers.ReceivedCalls().ShouldBeEmpty();
+            _dispatcher.ReceivedCalls().ShouldBeEmpty();
+        }
+    }
+
     /// <summary>An unavailable authority dependency stops the gate before the first Party read.</summary>
     [Fact]
     public async Task UnavailableDependencyOverridesTenantGrant()
@@ -61,6 +113,7 @@ public sealed class AgentInteractionGateAdmissionTests
             .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)
             {
                 CurrentActor = Actor(),
+                Authority = new(_clock, _clock.Now, _clock.Now.AddMinutes(1)),
                 Dependency = new("EXT-SECRETS-1"),
             });
 
@@ -107,7 +160,11 @@ public sealed class AgentInteractionGateAdmissionTests
         _tenants.ReadAsync("tenant-a", "subject", "caller", Arg.Any<CancellationToken>()).Returns(_ =>
         {
             _reads.Add("Tenant");
-            return new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true) { CurrentActor = actor };
+            return new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)
+            {
+                CurrentActor = actor,
+                Authority = new(_clock, _clock.Now, _clock.Now.AddMinutes(1)),
+            };
         });
 
         var result = await Orchestrator().ExecuteAsync(Request(), CancellationToken.None);
@@ -561,7 +618,11 @@ public sealed class AgentInteractionGateAdmissionTests
         _tenants.ReadAsync("tenant-a", "subject", "caller", Arg.Any<CancellationToken>()).Returns(_ =>
         {
             Complete("Tenant");
-            return new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true) { CurrentActor = actor };
+            return new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, true)
+            {
+                CurrentActor = actor,
+                Authority = new(_clock, actor.ObservedAt, actor.ValidUntil),
+            };
         });
         _parties.ValidateCallerPartyAsync("tenant-a", "caller", Arg.Any<CurrentHumanActorEvidence>(), Arg.Any<CancellationToken>()).Returns(_ =>
         {

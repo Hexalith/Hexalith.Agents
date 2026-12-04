@@ -381,6 +381,7 @@ public sealed class ProjectedProviderCatalogReaderTests
             .Returns(new TenantAccessReadResult(AgentInteractionGateOutcome.Satisfied, IsFresh: true)
             {
                 CurrentActor = new(tenantId, "caller", "stable-actor", "caller-party", 1, 1, gateClock.Now, gateClock.Now.AddMinutes(1)),
+                Authority = new(gateClock, gateClock.Now, gateClock.Now.AddMinutes(1)),
             });
         IConversationAccessReader conversationAccess = Substitute.For<IConversationAccessReader>();
         conversationAccess.ReadAsync(tenantId, "conversation", "caller-party", Arg.Any<CancellationToken>())

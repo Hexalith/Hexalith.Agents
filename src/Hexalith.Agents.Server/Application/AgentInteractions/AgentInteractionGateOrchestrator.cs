@@ -117,18 +117,19 @@ public sealed class AgentInteractionGateOrchestrator
         // proposal or target command follows a denied or uncertain tenant/caller/Conversation read.
         TenantAccessReadResult tenant = await ReadTenantAccessAsync(request, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (tenant is not { HasFreshGrant: true }
-            || !HasCurrentActor(tenant, request, started, ref checkedAt))
+        if (tenant is not { CurrentActor: { } actor }
+            || tenant.BindCurrentActor(request.TenantId, request.ActorUserId) is not { } tenantAuthority
+            || !HasCurrentActor(tenantAuthority, actor, request, started, ref checkedAt))
         {
             // A denied caller must not address the claimed tenant's Party, Conversation, Agent or catalog,
             // or construct a target-domain command. Security observation is a private ingress operation.
             return new AgentInteractionGateOutcomeResult(request.AgentInteractionId, AgentInteractionStatus.Denied);
         }
-        AgentPartyValidationResult callerParty = await ValidatePartyAsync(request.TenantId, request.CallerPartyId, tenant.CurrentActor, ct).ConfigureAwait(false);
+        AgentPartyValidationResult callerParty = await ValidatePartyAsync(request.TenantId, request.CallerPartyId, actor, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         if (callerParty.StatusForParty(request.CallerPartyId) != PartyLinkValidationStatus.Valid
             || callerParty.CallerValidUntil is not { } callerValidUntil
-            || !HasCurrentActor(tenant, request, started, ref checkedAt, callerValidUntil))
+            || !HasCurrentActor(tenantAuthority, actor, request, started, ref checkedAt, callerValidUntil))
         {
             return new AgentInteractionGateOutcomeResult(request.AgentInteractionId, AgentInteractionStatus.Denied);
         }
@@ -139,33 +140,33 @@ public sealed class AgentInteractionGateOrchestrator
             || !string.Equals(conversation.SourceTenantId, request.TenantId, StringComparison.Ordinal)
             || !string.Equals(conversation.SourceConversationId, request.SourceConversationId, StringComparison.Ordinal)
             || !string.Equals(conversation.AuthorizedPartyId, request.CallerPartyId, StringComparison.Ordinal)
-            || !HasCurrentActor(tenant, request, started, ref checkedAt, callerValidUntil))
+            || !HasCurrentActor(tenantAuthority, actor, request, started, ref checkedAt, callerValidUntil))
         {
             return new AgentInteractionGateOutcomeResult(request.AgentInteractionId, AgentInteractionStatus.Denied);
         }
 
         AgentInvocationReadiness readiness = await ReadReadinessAsync(request, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (!HasCurrentActor(tenant, request, started, ref checkedAt, callerValidUntil))
+        if (!HasCurrentActor(tenantAuthority, actor, request, started, ref checkedAt, callerValidUntil))
         {
             return new(request.AgentInteractionId, AgentInteractionStatus.Denied);
         }
         AgentInteractionGateOutcome agentPartyIdentity = await ReadAgentPartyIdentityAsync(request.TenantId, readiness, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (!HasCurrentActor(tenant, request, started, ref checkedAt, callerValidUntil))
+        if (!HasCurrentActor(tenantAuthority, actor, request, started, ref checkedAt, callerValidUntil))
         {
             return new(request.AgentInteractionId, AgentInteractionStatus.Denied);
         }
         AgentInteractionGateOutcome providerReadiness = await ReadProviderReadinessAsync(request, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (!HasCurrentActor(tenant, request, started, ref checkedAt, callerValidUntil))
+        if (!HasCurrentActor(tenantAuthority, actor, request, started, ref checkedAt, callerValidUntil))
         {
             return new(request.AgentInteractionId, AgentInteractionStatus.Denied);
         }
         (AgentInteractionGateOutcome responsePolicy, AgentAuthorityValidity? approverAuthority) =
             await ResolveResponsePolicyAsync(request.TenantId, readiness, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (!HasCurrentActor(tenant, request, started, ref checkedAt, callerValidUntil) || approverAuthority?.IsCurrent == false)
+        if (!HasCurrentActor(tenantAuthority, actor, request, started, ref checkedAt, callerValidUntil) || approverAuthority?.IsCurrent == false)
         {
             return new(request.AgentInteractionId, AgentInteractionStatus.Denied);
         }
@@ -194,15 +195,12 @@ public sealed class AgentInteractionGateOrchestrator
         byte[] payload = JsonSerializer.SerializeToUtf8Bytes(command);
         Dictionary<string, string>? extensions = BuildTrustedExtensions(request.ClientSuppliedExtensions);
         ct.ThrowIfCancellationRequested();
-        if (!HasCurrentActor(tenant, request, started, ref checkedAt, callerValidUntil) || approverAuthority?.IsCurrent == false)
+        if (!HasCurrentActor(tenantAuthority, actor, request, started, ref checkedAt, callerValidUntil) || approverAuthority?.IsCurrent == false)
         {
             return new(request.AgentInteractionId, AgentInteractionStatus.Denied);
         }
 
-        DateTimeOffset validUntil = tenant.CurrentActor!.ValidUntil < callerValidUntil
-            ? tenant.CurrentActor.ValidUntil : callerValidUntil;
-        AgentAuthorityValidity authority = tenant.Authority?.Restrict(checkedAt, validUntil)
-            ?? new(_clock, checkedAt, validUntil);
+        AgentAuthorityValidity authority = tenantAuthority.Restrict(checkedAt, callerValidUntil);
         var envelope = new AgentCommandIntent(
             request.MessageId,
             request.TenantId,
@@ -212,7 +210,7 @@ public sealed class AgentInteractionGateOrchestrator
             payload,
             request.CorrelationId,
             CausationId: null,
-            tenant.CurrentActor.ActorId,
+            actor.ActorId,
             extensions)
         {
             Authority = approverAuthority is null ? authority : authority.Retain(approverAuthority),
@@ -308,12 +306,13 @@ public sealed class AgentInteractionGateOrchestrator
         return MapPartyVerdict(agentParty.StatusForParty(readiness.PartyId));
     }
 
-    private bool HasCurrentActor(TenantAccessReadResult tenant, AgentInteractionGateRequest request, DateTimeOffset started, ref DateTimeOffset checkedAt, DateTimeOffset? callerValidUntil = null)
+    private bool HasCurrentActor(AgentAuthorityValidity tenantAuthority, CurrentHumanActorEvidence actor,
+        AgentInteractionGateRequest request, DateTimeOffset started, ref DateTimeOffset checkedAt, DateTimeOffset? callerValidUntil = null)
     {
         DateTimeOffset now = _clock.GetUtcNow();
         try
         {
-            tenant.Authority?.ThrowIfNotCurrent(now);
+            tenantAuthority.ThrowIfNotCurrent(now);
         }
         catch (AgentCommandAuthorityExpiredException)
         {
@@ -321,7 +320,7 @@ public sealed class AgentInteractionGateOrchestrator
         }
         bool current = now.Offset == TimeSpan.Zero && now >= checkedAt
             && (callerValidUntil is null || callerValidUntil.Value.Offset == TimeSpan.Zero && callerValidUntil.Value > now)
-            && tenant.CurrentActor?.IsCurrentFor(request.TenantId, request.ActorUserId, request.CallerPartyId, started, now) == true;
+            && actor.IsCurrentFor(request.TenantId, request.ActorUserId, request.CallerPartyId, started, now);
         checkedAt = now;
         return current;
     }
