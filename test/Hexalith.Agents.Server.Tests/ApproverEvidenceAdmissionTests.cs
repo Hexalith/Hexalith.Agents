@@ -132,6 +132,91 @@ public sealed class ApproverEvidenceAdmissionTests
         await source.DidNotReceiveWithAnyArgs().ConfirmAsync(default!, default!, default);
     }
 
+    /// <summary>An expired earlier candidate blocks all later source reads and confirmation, even when a read faults.</summary>
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(5, false)]
+    [InlineData(6, false)]
+    [InlineData(5, true)]
+    public async Task EarlierCandidateExpiryStopsLaterSourceAndConfirmation(int elapsedSeconds, bool sourceFaults)
+    {
+        var clock = new Story54TimeProvider();
+        DateTimeOffset started = clock.Now;
+        ApproverPolicySource second = _source with { TenantRole = "Second" };
+        ApproverPolicySource third = _source with { TenantRole = "Third" };
+        var policy = new AgentApproverPolicy([_source, second, third], ApproverPolicyBasisDisclosure.OperatorOnly);
+        var source = Substitute.For<ICurrentApproverEvidenceSource>();
+        CurrentApproverEvidence first = Candidate(clock);
+        source.ReadAsync("tenant-a", _source, null, Arg.Any<CancellationToken>()).Returns(new[]
+        {
+            first with { Actor = first.Actor with { ValidUntil = started.AddSeconds(5) } },
+        });
+        source.ReadAsync("tenant-a", second, null, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            clock.Now = started.AddSeconds(elapsedSeconds);
+            return sourceFaults
+                ? Task.FromException<IReadOnlyList<CurrentApproverEvidence>>(new InvalidOperationException("source-failed"))
+                : Task.FromResult<IReadOnlyList<CurrentApproverEvidence>>([Candidate(clock) with { Source = second }]);
+        });
+        source.ReadAsync("tenant-a", third, null, Arg.Any<CancellationToken>()).Returns(_ =>
+            new[] { Candidate(clock) with { Source = third } });
+        source.ConfirmAsync("tenant-a", Arg.Any<IReadOnlyList<CurrentApproverEvidence>>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        ApproverPolicyResolutionResult result = await Resolver(source, clock).ResolveAsync("tenant-a", policy, CancellationToken.None);
+
+        if (elapsedSeconds < 5)
+        {
+            ApproverPolicyVerdict.Evaluate(policy, result).ShouldBe(ApproverPolicyValidationStatus.Valid);
+            await source.Received(1).ReadAsync("tenant-a", third, null, Arg.Any<CancellationToken>());
+            await source.Received(1).ConfirmAsync("tenant-a", Arg.Is<IReadOnlyList<CurrentApproverEvidence>>(items => items.Count == 3), Arg.Any<CancellationToken>());
+        }
+        else
+        {
+            result.Sources.ShouldAllBe(item => item.Outcome == ApproverSourceOutcome.Unavailable
+                && item.Candidates.Count == 0 && item.Evidence == null);
+            result.Authority.ShouldBeNull();
+            await source.DidNotReceive().ReadAsync("tenant-a", third, null, Arg.Any<CancellationToken>());
+            await source.DidNotReceiveWithAnyArgs().ConfirmAsync(default!, default!, default);
+        }
+    }
+
+    /// <summary>A mismatched Conversation invalidates the source even when it also returns the exact acting approver.</summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("conversation-b", false)]
+    [InlineData("conversation-a", true)]
+    public async Task AllActionCandidatesMustBelongToTheRequestedConversation(string? otherConversation, bool expectedValid)
+    {
+        var clock = new Story54TimeProvider();
+        CurrentApproverEvidence matching = Candidate(clock);
+        CurrentApproverEvidence other = matching with
+        {
+            Actor = matching.Actor with { Subject = "subject-b", ActorId = "actor-b", PartyId = "party-b" },
+            SourceConversationId = otherConversation,
+            HasReadAccess = false,
+        };
+        var source = Substitute.For<ICurrentApproverEvidenceSource>();
+        source.ReadAsync("tenant-a", _source, "conversation-a", Arg.Any<CancellationToken>()).Returns(new[] { matching, other });
+        source.ConfirmAsync("tenant-a", Arg.Any<IReadOnlyList<CurrentApproverEvidence>>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        ApproverPolicyResolutionResult result = await Resolver(source, clock).ResolveForActorAsync(
+            "tenant-a", _policy, new("actor-a", "party-a", "conversation-a"), CancellationToken.None);
+
+        if (expectedValid)
+        {
+            ApproverPolicyVerdict.EvaluateAction(_policy, result).ShouldBe(ApproverPolicyValidationStatus.Valid);
+            result.Sources.Single().Evidence.ShouldBe(matching);
+            await source.Received(1).ConfirmAsync("tenant-a", Arg.Is<IReadOnlyList<CurrentApproverEvidence>>(items => items.Count == 2), Arg.Any<CancellationToken>());
+        }
+        else
+        {
+            AssertUnavailable(result);
+            result.Authority.ShouldBeNull();
+            await source.DidNotReceiveWithAnyArgs().ConfirmAsync(default!, default!, default);
+        }
+    }
+
     /// <summary>Requires the exact configured source for both configuration and action verdicts.</summary>
     [Theory]
     [InlineData(ApproverPolicySourceKind.PredefinedParty, false)]

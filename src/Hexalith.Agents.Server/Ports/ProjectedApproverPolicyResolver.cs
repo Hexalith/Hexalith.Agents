@@ -44,6 +44,20 @@ public sealed class ProjectedApproverPolicyResolver(ICurrentApproverEvidenceSour
 
         DateTimeOffset evaluationStarted = clock.GetUtcNow();
         DateTimeOffset lastObserved = evaluationStarted;
+        DateTimeOffset? candidatesExpireAt = null;
+
+        bool Observe(DateTimeOffset now)
+        {
+            if (now == default || now.Offset != TimeSpan.Zero || now < lastObserved
+                || (candidatesExpireAt is { } deadline && now >= deadline))
+            {
+                return false;
+            }
+
+            lastObserved = now;
+            return true;
+        }
+
         foreach (ApproverPolicySource configured in policy.Sources)
         {
             ApproverSourceOutcome outcome = ApproverSourceOutcome.Unavailable;
@@ -55,32 +69,50 @@ public sealed class ProjectedApproverPolicyResolver(ICurrentApproverEvidenceSour
                 continue;
             }
 
+            ct.ThrowIfCancellationRequested();
+            DateTimeOffset started = clock.GetUtcNow();
+            if (!Observe(started))
+            {
+                return Unavailable(policy);
+            }
+
+            CurrentApproverEvidence[]? candidates;
             try
             {
-                DateTimeOffset started = clock.GetUtcNow();
-                if (started < lastObserved)
-                {
-                    return Unavailable(policy);
-                }
+                candidates = (await source.ReadAsync(tenantId, configured, context?.SourceConversationId, ct).ConfigureAwait(false)).ToArray();
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                candidates = null;
+            }
 
-                CurrentApproverEvidence[] candidates = (await source.ReadAsync(tenantId, configured, context?.SourceConversationId, ct).ConfigureAwait(false)).ToArray();
-                DateTimeOffset now = clock.GetUtcNow();
-                ct.ThrowIfCancellationRequested();
-                if (now < started)
-                {
-                    return Unavailable(policy);
-                }
+            // Even a faulted read consumes time. Never start the next lookup or confirmation after an earlier
+            // candidate's exclusive deadline or a rollback of the checked clock.
+            ct.ThrowIfCancellationRequested();
+            DateTimeOffset now = clock.GetUtcNow();
+            if (!Observe(now))
+            {
+                return Unavailable(policy);
+            }
 
+            if (candidates is not null)
+            {
                 // Any malformed candidate blocks the source; filtering it out must not create false uniqueness.
                 bool valid = candidates.All(item => item?.Source == configured && item.Actor is { } actor
                     && actor.IsCurrentFor(tenantId, actor.Subject, null, started, now)
+                    && (context is null || item.SourceConversationId == context.SourceConversationId)
                     && (configured.Kind != ApproverPolicySourceKind.PredefinedParty || configured.PartyId == item.Actor.PartyId));
-                lastObserved = now;
                 bool coherent = valid && candidates.GroupBy(item => item.Actor.PartyId, StringComparer.Ordinal)
                     .All(group => group.Count() == 1);
                 if (valid && coherent && candidates.Length > 0)
                 {
                     captured = candidates;
+                    DateTimeOffset sourceDeadline = candidates.Min(item => item.Actor.ValidUntil);
+                    if (candidatesExpireAt is null || sourceDeadline < candidatesExpireAt)
+                    {
+                        candidatesExpireAt = sourceDeadline;
+                    }
+
                     if (context is null)
                     {
                         outcome = ApproverSourceOutcome.Resolved;
@@ -89,8 +121,7 @@ public sealed class ProjectedApproverPolicyResolver(ICurrentApproverEvidenceSour
                     {
                         CurrentApproverEvidence[] matching = candidates.Where(item => item.Actor.ActorId == context.ActorId
                             && item.Actor.PartyId == context.PartyId && item.Actor.ActorId != context.ExcludedActorId
-                            && !string.IsNullOrWhiteSpace(context.SourceConversationId)
-                            && item.SourceConversationId == context.SourceConversationId && item.HasReadAccess).ToArray();
+                            && item.HasReadAccess).ToArray();
                         accepted = matching.Length == 1 ? matching[0] : null;
                         outcome = accepted is not null ? ApproverSourceOutcome.Resolved : ApproverSourceOutcome.Unauthorized;
                     }
@@ -100,20 +131,19 @@ public sealed class ProjectedApproverPolicyResolver(ICurrentApproverEvidenceSour
                     outcome = candidates.Length == 0 ? ApproverSourceOutcome.Missing : ApproverSourceOutcome.Ambiguous;
                 }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                ct.ThrowIfCancellationRequested();
-                accepted = null;
-            }
-
             results.Add(new(configured.Kind, outcome) { Source = configured, Evidence = accepted, Candidates = captured });
         }
 
-        CurrentApproverEvidence[] currentCandidates = results.SelectMany(item => item.Candidates).ToArray();
-        if (currentCandidates.Length == 0)
+        ct.ThrowIfCancellationRequested();
+        if (candidatesExpireAt is not { } validUntil)
         {
-            ct.ThrowIfCancellationRequested();
             return new(results);
+        }
+
+        CurrentApproverEvidence[] currentCandidates = results.SelectMany(item => item.Candidates).ToArray();
+        if (!Observe(clock.GetUtcNow()))
+        {
+            return Unavailable(policy);
         }
 
         // Recheck every accepted interval after the final source await; later revocation/expiry never falls back.
@@ -128,9 +158,9 @@ public sealed class ProjectedApproverPolicyResolver(ICurrentApproverEvidenceSour
             confirmed = false;
         }
 
-        DateTimeOffset completed = clock.GetUtcNow();
         ct.ThrowIfCancellationRequested();
-        if (!confirmed || completed < lastObserved || currentCandidates.Any(candidate =>
+        DateTimeOffset completed = clock.GetUtcNow();
+        if (!confirmed || !Observe(completed) || currentCandidates.Any(candidate =>
             !candidate.Actor.IsCurrentFor(tenantId, candidate.Actor.Subject, null, evaluationStarted, completed)))
         {
             return Unavailable(policy);
@@ -138,7 +168,7 @@ public sealed class ProjectedApproverPolicyResolver(ICurrentApproverEvidenceSour
 
         return new(results)
         {
-            Authority = new(clock, completed, currentCandidates.Min(candidate => candidate.Actor.ValidUntil)),
+            Authority = new(clock, completed, validUntil),
         };
     }
 
