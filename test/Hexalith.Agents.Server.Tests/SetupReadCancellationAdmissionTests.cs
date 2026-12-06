@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Hexalith.Agents.Contracts.Agent;
 using Hexalith.Agents.Contracts.Agent.Queries;
 using Hexalith.Agents.Contracts.AgentInteraction;
@@ -96,13 +97,13 @@ public sealed class SetupReadCancellationAdmissionTests
         _approvers.ReceivedCalls().ShouldBeEmpty();
     }
 
-    /// <summary>Current-authority provider cancellation propagates even if the caller remains active.</summary>
+    /// <summary>Foreign current-authority cancellation denies the query before any protected reads.</summary>
     [Theory]
     [InlineData(true, true)]
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(false, false)]
-    public async Task CurrentAuthorityProviderCancellationIsNeverTranslatedIntoDenial(bool statusQuery, bool synchronousFailure)
+    public async Task ForeignCurrentAuthorityProviderCancellationDeniesBeforeProtectedReads(bool statusQuery, bool synchronousFailure)
     {
         using var cancellation = new CancellationTokenSource();
         Configure("none", cancellation);
@@ -118,10 +119,9 @@ public sealed class SetupReadCancellationAdmissionTests
         var query = new QueryEnvelope(TenantId, AgentSetupReadModelAddresses.Domain, AgentId,
             handler.QueryType, [], "correlation", "subject");
 
-        Task<QueryResult> execution = handler.ExecuteAsync(query, cancellation.Token);
-        await Should.ThrowAsync<OperationCanceledException>(() => execution);
+        QueryResult execution = await handler.ExecuteAsync(query, cancellation.Token);
 
-        execution.IsCanceled.ShouldBeTrue();
+        AssertSafeFailure(execution, AgentInspectionStatus.NotAuthorized, error.Message);
         cancellation.IsCancellationRequested.ShouldBeFalse();
         _tenantAccess.ReceivedCalls().ShouldBeEmpty();
         _store.ReceivedCalls().ShouldBeEmpty();
@@ -199,13 +199,13 @@ public sealed class SetupReadCancellationAdmissionTests
         }
     }
 
-    /// <summary>A provider cancellation remains cancellation even when the caller has not cancelled.</summary>
+    /// <summary>Foreign projection cancellation returns no setup and never reaches the resolver.</summary>
     [Theory]
     [InlineData(true, true)]
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(false, false)]
-    public async Task StoreCancellationIsNeverTranslatedIntoUnavailable(bool statusQuery, bool synchronousFailure)
+    public async Task ForeignStoreCancellationReturnsUnavailableWithoutSetup(bool statusQuery, bool synchronousFailure)
     {
         using var cancellation = new CancellationTokenSource();
         Configure("none", cancellation);
@@ -221,12 +221,93 @@ public sealed class SetupReadCancellationAdmissionTests
         var query = new QueryEnvelope(TenantId, AgentSetupReadModelAddresses.Domain, AgentId,
             statusQuery ? GetAgentStatusQuery.QueryType : GetAgentConfigurationQuery.QueryType, [], "correlation", "subject");
 
-        Task<QueryResult> execution = handler.ExecuteAsync(query, cancellation.Token);
-        await Should.ThrowAsync<OperationCanceledException>(() => execution);
+        QueryResult execution = await handler.ExecuteAsync(query, cancellation.Token);
 
-        execution.IsCanceled.ShouldBeTrue();
+        AssertSafeFailure(execution, AgentInspectionStatus.Unavailable, error.Message);
         cancellation.IsCancellationRequested.ShouldBeFalse();
         _approvers.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>Expiry during a foreign store or resolver cancellation denies instead of releasing even verified setup.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RetainedAuthorityExpiryOverridesForeignCancellation(bool duringStore)
+    {
+        using var cancellation = new CancellationTokenSource();
+        Configure("none", cancellation);
+        var clock = new Story54TimeProvider();
+        var deadline = clock.Now.AddMinutes(1);
+        _tenantAccess.ReadAsync(TenantId, "subject", string.Empty, cancellation.Token)
+            .Returns(clock.CreateTenantGrant(TenantId, "subject", "actor"));
+        var failure = new OperationCanceledException("private-dependency-fault");
+        if (duringStore)
+        {
+            _store.GetAsync<AgentSetupReadModel>(Arg.Any<string>(), Arg.Any<string>(), cancellation.Token)
+                .Returns<Task<ReadModelEntry<AgentSetupReadModel>>>(_ =>
+                {
+                    clock.Now = deadline;
+                    return Task.FromException<ReadModelEntry<AgentSetupReadModel>>(failure);
+                });
+        }
+        else
+        {
+            _approvers.ResolveAsync(TenantId, Arg.Any<AgentApproverPolicy>(), cancellation.Token)
+                .Returns<Task<ApproverPolicyResolutionResult>>(_ =>
+                {
+                    clock.Now = deadline;
+                    return Task.FromException<ApproverPolicyResolutionResult>(failure);
+                });
+        }
+
+        var handler = new GetAgentConfigurationQueryHandler(_store, Options.Create(new AgentSetupReadModelOptions()),
+            _tenantAccess, _approvers, _context);
+        var query = new QueryEnvelope(TenantId, AgentSetupReadModelAddresses.Domain, AgentId,
+            handler.QueryType, [], "correlation", "subject");
+        QueryResult result = await handler.ExecuteAsync(query, cancellation.Token);
+
+        AssertSafeFailure(result, AgentInspectionStatus.NotAuthorized, failure.Message);
+        await _approvers.Received(duringStore ? 0 : 1)
+            .ResolveAsync(TenantId, Arg.Any<AgentApproverPolicy>(), cancellation.Token);
+        cancellation.IsCancellationRequested.ShouldBeFalse();
+    }
+
+    /// <summary>Foreign enrichment cancellation cannot create a valid basis, but verified setup remains readable.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ForeignApproverCancellationKeepsVerifiedSetupWithUnavailableBasis(bool direct)
+    {
+        using var cancellation = new CancellationTokenSource();
+        Configure("none", cancellation);
+        var failure = new OperationCanceledException("private-approver-fault");
+        _approvers.ResolveAsync(TenantId, Arg.Any<AgentApproverPolicy>(), cancellation.Token)
+            .Returns(Task.FromException<ApproverPolicyResolutionResult>(failure));
+        if (direct)
+        {
+            AgentSetupResult setup = (await Operations().GetConfigurationAsync(AgentId, cancellationToken: cancellation.Token))
+                .Value.ShouldNotBeNull();
+            setup.Status.ShouldBe(AgentInspectionStatus.Success);
+            setup.Setup.ShouldNotBeNull().Agent.ApproverPolicyBasis.ShouldHaveSingleItem().Status
+                .ShouldBe(ApproverPolicyValidationStatus.Unavailable);
+            JsonSerializer.Serialize(setup).ShouldNotContain(failure.Message);
+            return;
+        }
+
+        var handler = new GetAgentConfigurationQueryHandler(_store, Options.Create(new AgentSetupReadModelOptions()),
+            _tenantAccess, _approvers, _context);
+        var query = new QueryEnvelope(TenantId, AgentSetupReadModelAddresses.Domain, AgentId,
+            handler.QueryType, [], "correlation", "subject");
+        QueryResult result = await handler.ExecuteAsync(query, cancellation.Token);
+
+        using JsonDocument payload = JsonDocument.Parse(result.PayloadBytes.ShouldNotBeNull());
+        payload.RootElement.GetProperty("status").GetString().ShouldBe(nameof(AgentInspectionStatus.Success));
+        JsonElement agent = payload.RootElement.GetProperty("setup").GetProperty("agent");
+        agent.GetProperty("displayName").GetString().ShouldBe("protected-setup-label");
+        agent.GetProperty("approverPolicyBasis").EnumerateArray().ShouldHaveSingleItem()
+            .GetProperty("status").GetString().ShouldBe(nameof(ApproverPolicyValidationStatus.Unavailable));
+        payload.RootElement.GetRawText().ShouldNotContain(failure.Message);
+        cancellation.IsCancellationRequested.ShouldBeFalse();
     }
 
     /// <summary>Cancellation while awaiting a store read wins over its later infrastructure fault.</summary>
@@ -304,6 +385,15 @@ public sealed class SetupReadCancellationAdmissionTests
 
         error.CancellationToken.ShouldBe(cancellation.Token);
         _approvers.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    private static void AssertSafeFailure(QueryResult result, AgentInspectionStatus expected, string privateDetails)
+    {
+        using JsonDocument payload = JsonDocument.Parse(result.PayloadBytes.ShouldNotBeNull());
+        payload.RootElement.GetProperty("status").GetString().ShouldBe(expected.ToString());
+        payload.RootElement.GetProperty("setup").ValueKind.ShouldBe(JsonValueKind.Null);
+        payload.RootElement.GetRawText().ShouldNotContain(privateDetails);
+        payload.RootElement.GetRawText().ShouldNotContain("protected-setup-label");
     }
 
     private void Configure(string boundary, CancellationTokenSource cancellation)

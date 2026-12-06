@@ -69,6 +69,7 @@ public abstract class AgentSetupQueryHandlerBase(
         }
 
         (AgentAdministrationContext? actor, AgentAuthorityValidity? tenantAuthority) = await ReadAuthorityAsync(query, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
         bool IsAuthorized() => actor?.IsAuthorized == true
             && tenantAuthority?.IsCurrent == true;
         if (!IsAuthorized())
@@ -86,7 +87,7 @@ public abstract class AgentSetupQueryHandlerBase(
                     cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return QueryResult.FromPayload(ToElement(IsAuthorized() ? AgentSetupResult.Unavailable() : AgentSetupResult.NotAuthorized()));
@@ -166,7 +167,7 @@ public abstract class AgentSetupQueryHandlerBase(
             cancellationToken.ThrowIfCancellationRequested();
             return (actor, access?.BindCurrentActor(query.TenantId, query.UserId, actor.ActorUserId));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return (null, null);

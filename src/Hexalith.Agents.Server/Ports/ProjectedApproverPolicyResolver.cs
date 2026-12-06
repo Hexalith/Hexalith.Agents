@@ -81,7 +81,7 @@ public sealed class ProjectedApproverPolicyResolver(ICurrentApproverEvidenceSour
             {
                 candidates = (await source.ReadAsync(tenantId, configured, context?.SourceConversationId, ct).ConfigureAwait(false)).ToArray();
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception)
             {
                 candidates = null;
             }
@@ -153,14 +153,14 @@ public sealed class ProjectedApproverPolicyResolver(ICurrentApproverEvidenceSour
             ct.ThrowIfCancellationRequested();
             confirmed = await source.ConfirmAsync(tenantId, currentCandidates, ct).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             confirmed = false;
         }
 
         ct.ThrowIfCancellationRequested();
         DateTimeOffset completed = clock.GetUtcNow();
-        if (!confirmed || !Observe(completed) || currentCandidates.Any(candidate =>
+        if (!Observe(completed) || !confirmed || currentCandidates.Any(candidate =>
             !candidate.Actor.IsCurrentFor(tenantId, candidate.Actor.Subject, null, evaluationStarted, completed)))
         {
             return Unavailable(policy);

@@ -21,28 +21,40 @@ public sealed class ProjectedTenantAccessReader(ICurrentTenantAuthoritySource so
             return new(AgentInteractionGateOutcome.Unauthorized, false);
         }
 
+        if (actorSource is null)
+        {
+            return TenantAccessReadResult.Unavailable;
+        }
+
+        bool administration = string.IsNullOrEmpty(callerPartyId);
+        DateTimeOffset started = clock.GetUtcNow();
+        CurrentHumanActorEvidence? actor;
         try
         {
-            if (actorSource is null)
-            {
-                return TenantAccessReadResult.Unavailable;
-            }
-
-            DateTimeOffset started = clock.GetUtcNow();
-            CurrentHumanActorEvidence? actor = await actorSource.ReadAsync(tenantId, actorUserId, ct).ConfigureAwait(false);
-            bool administration = string.IsNullOrEmpty(callerPartyId);
+            actor = await actorSource.ReadAsync(tenantId, actorUserId, ct).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
             ct.ThrowIfCancellationRequested();
-            DateTimeOffset actorCompletedAt = clock.GetUtcNow();
-            if (!IsCurrentActor(actor, tenantId, actorUserId, callerPartyId, administration, started, actorCompletedAt))
-            {
-                return new(AgentInteractionGateOutcome.Unauthorized, false);
-            }
+            return TenantAccessReadResult.Unavailable;
+        }
 
+        ct.ThrowIfCancellationRequested();
+        DateTimeOffset actorCompletedAt = clock.GetUtcNow();
+        if (!IsCurrentActor(actor, tenantId, actorUserId, callerPartyId, administration, started, actorCompletedAt))
+        {
+            return new(AgentInteractionGateOutcome.Unauthorized, false);
+        }
+
+        bool ActorStillCurrent(DateTimeOffset now) => now >= actorCompletedAt
+            && IsCurrentActor(actor, tenantId, actorUserId, callerPartyId, administration, started, now);
+
+        try
+        {
             TenantAuthorityEvidence? evidence = await source.ReadAsync(tenantId, false, ct).ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
             DateTimeOffset now = clock.GetUtcNow();
-            bool granted = now >= actorCompletedAt
-                && IsCurrentActor(actor, tenantId, actorUserId, callerPartyId, administration, started, now)
+            bool granted = ActorStillCurrent(now)
                 && Grants(evidence, tenantId, actor.ActorId, administration ? "Agents.Administrator" : "User",
                     administration ? null : callerPartyId, false, now, started);
             return new(granted ? AgentInteractionGateOutcome.Satisfied : AgentInteractionGateOutcome.Unauthorized, granted)
@@ -51,10 +63,12 @@ public sealed class ProjectedTenantAccessReader(ICurrentTenantAuthoritySource so
                 CurrentActor = granted ? actor with { ValidUntil = actor.ValidUntil < evidence!.ValidUntil ? actor.ValidUntil : evidence.ValidUntil } : null,
             };
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             ct.ThrowIfCancellationRequested();
-            return TenantAccessReadResult.Unavailable;
+            return ActorStillCurrent(clock.GetUtcNow())
+                ? TenantAccessReadResult.Unavailable
+                : new(AgentInteractionGateOutcome.Unauthorized, false);
         }
     }
 

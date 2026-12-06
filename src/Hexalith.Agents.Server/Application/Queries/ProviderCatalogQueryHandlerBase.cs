@@ -149,9 +149,10 @@ public abstract class ProviderCatalogQueryHandlerBase(
         }
         catch (AgentCommandAuthorityExpiredException)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return QueryResult.FromPayload(ToElement(ProviderCatalogInspectionResult.NotAuthorized()));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return QueryResult.FromPayload(ToElement(authority?.IsCurrent == false
@@ -241,7 +242,7 @@ public abstract class ProviderCatalogQueryHandlerBase(
             AgentAuthorityValidity? tenantAuthority = access?.BindCurrentActor(query.TenantId, query.UserId);
             return (tenantAuthority is not null, tenantAuthority);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return (false, null);

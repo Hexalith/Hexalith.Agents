@@ -56,7 +56,7 @@ public sealed class ProjectedProviderCatalogReader(
             context = await _contextProvider.GetContextAsync(false, ct).ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             ct.ThrowIfCancellationRequested();
             return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.NotAuthorized, null);
@@ -173,9 +173,10 @@ public sealed class ProjectedProviderCatalogReader(
         }
         catch (AgentCommandAuthorityExpiredException)
         {
+            ct.ThrowIfCancellationRequested();
             return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.NotAuthorized, null);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             ct.ThrowIfCancellationRequested();
             return new ProviderCatalogEntryReadResult(context.HasCurrentAuthority

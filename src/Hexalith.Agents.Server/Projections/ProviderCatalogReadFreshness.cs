@@ -177,7 +177,20 @@ public static class ProviderCatalogReadFreshness
             authority?.ThrowIfNotCurrent();
             return true;
         }
-        catch (Exception exception) when (exception is not (OperationCanceledException or AgentCommandAuthorityExpiredException))
+        catch (AgentCommandAuthorityExpiredException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            throw;
+        }
+        catch (Exception exception) when (exception is OperationCanceledException
+            or EventStoreGatewayException { StatusCode: 503, Reason: "gateway-timeout", InnerException: OperationCanceledException })
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            authority?.ThrowIfNotCurrent();
+            // A foreign cancellation is not a verified mismatch. Callers must fail the read, not report it as pending.
+            throw new ProviderCatalogHeadUnavailableException();
+        }
+        catch (Exception)
         {
             cancellationToken.ThrowIfCancellationRequested();
             authority?.ThrowIfNotCurrent();
