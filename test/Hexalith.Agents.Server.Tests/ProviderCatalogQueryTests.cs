@@ -118,6 +118,45 @@ public sealed class ProviderCatalogQueryTests
     }
 
     [Theory]
+    [InlineData(1L)]
+    [InlineData(-1L)]
+    public async Task UnscopedEmptyTenantEnablementModelWithNonZeroSequenceRendersUnavailableOnListAndDetailQueries(
+        long lastSequenceNumber)
+    {
+        Seed();
+        _store.Seed(StoreName, TenantProviderEnablementReadModelAddresses.Detail(TenantId),
+            new TenantProviderEnablementReadModel { LastSequenceNumber = lastSequenceNumber });
+        _gateway.ReadStreamAsync(Arg.Any<StreamReadRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                StreamReadRequest request = call.Arg<StreamReadRequest>();
+                return new StreamReadPage(request.Tenant, request.Domain, request.AggregateId, [],
+                    new StreamReadMetadata(request.FromSequence, null, null, lastSequenceNumber, 0, false, null));
+            });
+
+        foreach (QueryResult wire in new[]
+        {
+            await ListHandler().ExecuteAsync(Query(ListProviderCatalogEntriesQuery.QueryType,
+                new ListProviderCatalogEntriesQuery(false), tenantId: TenantId, global: false), CancellationToken.None),
+            await GetHandler().ExecuteAsync(Query(GetProviderCatalogEntryQuery.QueryType,
+                new GetProviderCatalogEntryQuery("openai", "gpt-4o"), tenantId: TenantId, global: false), CancellationToken.None),
+        })
+        {
+            byte[] payload = wire.PayloadBytes.ShouldNotBeNull();
+            ProviderCatalogInspectionResult result = JsonSerializer.Deserialize<ProviderCatalogInspectionResult>(payload, _json).ShouldNotBeNull();
+            result.Status.ShouldBe(ProviderCatalogInspectionStatus.Unavailable);
+            result.Entries.ShouldBeEmpty();
+            result.ProjectionVersion.ShouldBeNull();
+            result.ProjectedAt.ShouldBeNull();
+            result.ProjectedCommandMessageIds.ShouldBeNull();
+            result.Freshness.ShouldBe(AgentSetupFreshness.Unknown);
+            result.TruthState.ShouldBe(AgentSetupTruthState.Unknown);
+        }
+
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
     [InlineData(true, true, "other-tenant", "other-tenant")]
     [InlineData(true, false, "system", "other-catalog")]
     [InlineData(false, true, "other-tenant", "system")]
