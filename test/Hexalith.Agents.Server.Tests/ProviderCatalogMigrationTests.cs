@@ -97,6 +97,130 @@ public sealed class ProviderCatalogMigrationTests
     }
 
     [Theory]
+    [InlineData("platform-tenant")]
+    [InlineData("platform-catalog")]
+    [InlineData("platform-unscoped")]
+    [InlineData("tenant-foreign")]
+    [InlineData("tenant-unscoped")]
+    public async Task MigrationRejectsUnscopedTargetsBeforeAnyTargetHeadOrWrite(string mismatchedScope)
+    {
+        ArgumentNullException.ThrowIfNull(mismatchedScope);
+        SeedLegacy("tenant-a", Entry());
+        SeedLegacy("tenant-b", Entry());
+        (await Service().MigrateAsync(["tenant-a"])).Status.ShouldBe("ProjectionConfirmed");
+        int submitted = _sent.Count;
+
+        string platformKey = ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId);
+        string tenantKey = TenantProviderEnablementReadModelAddresses.Detail("tenant-a");
+        bool rejectPlatform = mismatchedScope.StartsWith("platform-", StringComparison.Ordinal);
+        if (rejectPlatform)
+        {
+            ProviderCatalogReadModel platform = _store.Snapshot<ProviderCatalogReadModel>(StoreName, platformKey).ShouldNotBeNull();
+            if (mismatchedScope == "platform-tenant")
+            {
+                platform.TenantId = "foreign";
+            }
+            else if (mismatchedScope == "platform-catalog")
+            {
+                platform.CatalogId = "foreign";
+            }
+            else
+            {
+                platform.TenantId = platform.CatalogId = string.Empty;
+            }
+
+            _store.Seed(StoreName, platformKey, platform);
+        }
+        else
+        {
+            TenantProviderEnablementReadModel tenant = _store.Snapshot<TenantProviderEnablementReadModel>(StoreName, tenantKey).ShouldNotBeNull();
+            tenant.State.TenantId = mismatchedScope == "tenant-foreign" ? "foreign" : string.Empty;
+            _store.Seed(StoreName, tenantKey, tenant);
+        }
+
+        List<StreamReadRequest> streamReads = [];
+        int initialReads = _store.GetCount;
+        ProviderCatalogMigrationResult result = await Service(onStreamRead: streamReads.Add).MigrateAsync(["tenant-a", "tenant-b"]);
+
+        result.ShouldBe(new ProviderCatalogMigrationResult("Unavailable", 0, 0));
+        streamReads.Select(read => read.AggregateId).ShouldBe(["tenant-a", "tenant-b"]);
+        _store.GetCount.ShouldBe(initialReads + (rejectPlatform ? 3 : 4));
+        _sent.Count.ShouldBe(submitted);
+        _store.Snapshot<TenantProviderEnablementReadModel>(StoreName,
+            TenantProviderEnablementReadModelAddresses.Detail("tenant-b")).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(true, 2, false)]
+    [InlineData(true, 3, false)]
+    [InlineData(true, 3, true)]
+    [InlineData(true, 4, false)]
+    [InlineData(false, 2, false)]
+    [InlineData(false, 3, false)]
+    [InlineData(false, 4, false)]
+    public async Task MigrationStopsUsingUnscopedTargetsAfterSubmission(bool rejectPlatform, int rejectOnRead, bool upgrade)
+    {
+        if (upgrade)
+        {
+            SeedLegacy("tenant-b", Entry() with { Status = ProviderModelStatus.Disabled, IsSelectableForNewActiveUse = false });
+            (await Service().MigrateAsync(["tenant-b"])).Status.ShouldBe("ProjectionConfirmed");
+        }
+        SeedLegacy("tenant-a", Entry());
+        int submitted = _sent.Count;
+
+        string platformKey = ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId);
+        IReadModelStore store = Substitute.For<IReadModelStore>();
+        int platformReads = 0;
+        store.GetAsync<ProviderCatalogReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                string key = call.ArgAt<string>(1);
+                ReadModelEntry<ProviderCatalogReadModel> entry = await _store.GetAsync<ProviderCatalogReadModel>(
+                    call.ArgAt<string>(0), key, call.ArgAt<CancellationToken>(2));
+                if (key == platformKey && ++platformReads == rejectOnRead && rejectPlatform)
+                {
+                    entry.Value.ShouldNotBeNull().TenantId = "foreign";
+                }
+                return entry;
+            });
+        int tenantReads = 0;
+        store.GetAsync<TenantProviderEnablementReadModel>(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                ReadModelEntry<TenantProviderEnablementReadModel> entry = await _store.GetAsync<TenantProviderEnablementReadModel>(
+                    call.ArgAt<string>(0), call.ArgAt<string>(1), call.ArgAt<CancellationToken>(2));
+                if (++tenantReads == rejectOnRead && !rejectPlatform)
+                {
+                    entry.Value.ShouldNotBeNull().State.TenantId = "foreign";
+                }
+                return entry;
+            });
+        List<StreamReadRequest> streamReads = [];
+
+        ProviderCatalogMigrationResult result = await Service(readModels: store, onStreamRead: streamReads.Add)
+            .MigrateAsync(["tenant-a"]);
+
+        int tenantSubmissions = rejectPlatform && rejectOnRead < 4 ? 0 : 1;
+        result.ShouldBe(new ProviderCatalogMigrationResult("AuthoritativePending", 1, tenantSubmissions));
+        _sent.Count.ShouldBe(submitted + 1 + tenantSubmissions);
+        _sent[submitted].CommandType.ShouldBe(upgrade ? nameof(EnableProviderModelEntry) : nameof(CreateProviderModelEntry));
+        streamReads.Count.ShouldBe(3); // One source head and two target heads at preflight, none after uncertainty.
+        platformReads.ShouldBe(rejectPlatform ? rejectOnRead : rejectOnRead == 4 ? 4 : 3);
+        tenantReads.ShouldBe(!rejectPlatform ? rejectOnRead : rejectOnRead == 4 ? 3 : 1);
+        _store.Snapshot<ProviderCatalogReadModel>(StoreName, platformKey).ShouldNotBeNull().IsPlatformScoped().ShouldBeTrue();
+        TenantProviderEnablementReadModel? persisted = _store.Snapshot<TenantProviderEnablementReadModel>(
+            StoreName, TenantProviderEnablementReadModelAddresses.Detail("tenant-a"));
+        if (tenantSubmissions == 0)
+        {
+            persisted.ShouldBeNull();
+        }
+        else
+        {
+            persisted.ShouldNotBeNull().IsScopedTo("tenant-a").ShouldBeTrue();
+        }
+    }
+
+    [Theory]
     [InlineData("platform")]
     [InlineData("tenant")]
     public async Task Repeat_with_a_stale_target_projection_remains_pending_without_dispatch(string target)
@@ -1072,7 +1196,8 @@ public sealed class ProviderCatalogMigrationTests
         IEventStoreGatewayClient? gatewayOverride = null,
         IAgentCommandDispatcher? dispatcherOverride = null,
         IAgentAdministrationContextProvider? contextOverride = null,
-        Action? onCommandStatusRead = null)
+        Action? onCommandStatusRead = null,
+        Action<StreamReadRequest>? onStreamRead = null)
     {
         IEventStoreGatewayClient gateway = gatewayOverride ?? Substitute.For<IEventStoreGatewayClient>();
         if (gatewayOverride is null)
@@ -1081,6 +1206,7 @@ public sealed class ProviderCatalogMigrationTests
                 .Returns(call =>
                 {
                     StreamReadRequest request = call.Arg<StreamReadRequest>();
+                    onStreamRead?.Invoke(request);
                     if (_missingTargetReason is not null
                         && !(request.Domain == ProviderCatalogAggregate.Domain && request.AggregateId == request.Tenant)
                         && !_targetHeads.ContainsKey(TargetKey(request.Tenant, request.Domain,

@@ -158,11 +158,24 @@ public sealed class ProviderCatalogMigrationService(
 
         ProviderCatalogReadModel? platform = await ReadPlatformAsync(cancellationToken).ConfigureAwait(false);
         EnsureCurrent(actor, cancellationToken);
+        // A missing projection may be an uncreated stream. A returned projection with the wrong scope
+        // is not absence and cannot justify probing a target head or constructing a migration command.
+        if (platform is not null && !platform.IsPlatformScoped())
+        {
+            return new("Unavailable", 0, 0);
+        }
+
         Dictionary<string, TenantProviderEnablementReadModel?> tenantTargets = new(StringComparer.Ordinal);
         foreach (string tenantId in tenantIds)
         {
-            tenantTargets[tenantId] = await ReadTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+            TenantProviderEnablementReadModel? target = await ReadTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
             EnsureCurrent(actor, cancellationToken);
+            if (target is not null && !target.IsScopedTo(tenantId))
+            {
+                return new("Unavailable", 0, 0);
+            }
+
+            tenantTargets[tenantId] = target;
         }
         Dictionary<string, long> platformCheckpoints = new(StringComparer.Ordinal);
         Dictionary<string, long> tenantCheckpoints = tenantIds.ToDictionary(
@@ -268,8 +281,13 @@ public sealed class ProviderCatalogMigrationService(
 
                 platform = await ReadPlatformAsync(cancellationToken).ConfigureAwait(false);
                 EnsureCurrent(actor, cancellationToken);
+                if (platform?.IsPlatformScoped() != true)
+                {
+                    return new("AuthoritativePending", platformCount, tenantCount);
+                }
+
                 platformCheckpoints[ProviderCatalogIdentity.EntryId(entry.ProviderId, entry.ModelId)] =
-                    platform?.StreamSequences.GetValueOrDefault(ProviderCatalogIdentity.EntryId(entry.ProviderId, entry.ModelId)) ?? 0;
+                    platform.StreamSequences.GetValueOrDefault(ProviderCatalogIdentity.EntryId(entry.ProviderId, entry.ModelId));
             }
             else if (platformEnabled && Find(platform, entry)?.Status == ProviderModelStatus.Disabled)
             {
@@ -301,8 +319,13 @@ public sealed class ProviderCatalogMigrationService(
 
                 platform = await ReadPlatformAsync(cancellationToken).ConfigureAwait(false);
                 EnsureCurrent(actor, cancellationToken);
+                if (platform?.IsPlatformScoped() != true)
+                {
+                    return new("AuthoritativePending", platformCount, tenantCount);
+                }
+
                 platformCheckpoints[ProviderCatalogIdentity.EntryId(entry.ProviderId, entry.ModelId)] =
-                    platform?.StreamSequences.GetValueOrDefault(ProviderCatalogIdentity.EntryId(entry.ProviderId, entry.ModelId)) ?? 0;
+                    platform.StreamSequences.GetValueOrDefault(ProviderCatalogIdentity.EntryId(entry.ProviderId, entry.ModelId));
             }
             foreach (var (model, tenantEntry) in group)
             {
@@ -340,9 +363,15 @@ public sealed class ProviderCatalogMigrationService(
                     return new("AuthoritativePending", platformCount, tenantCount);
                 }
 
-                tenantTargets[model.TenantId] = await ReadTenantAsync(model.TenantId, cancellationToken).ConfigureAwait(false);
+                TenantProviderEnablementReadModel? target = await ReadTenantAsync(model.TenantId, cancellationToken).ConfigureAwait(false);
                 EnsureCurrent(actor, cancellationToken);
-                tenantCheckpoints[model.TenantId] = tenantTargets[model.TenantId]?.LastSequenceNumber ?? 0;
+                if (target?.IsScopedTo(model.TenantId) != true)
+                {
+                    return new("AuthoritativePending", platformCount, tenantCount);
+                }
+
+                tenantTargets[model.TenantId] = target;
+                tenantCheckpoints[model.TenantId] = target.LastSequenceNumber;
             }
         }
 
@@ -350,12 +379,23 @@ public sealed class ProviderCatalogMigrationService(
         // Re-read every target before reporting a fully confirmed migration.
         ProviderCatalogReadModel? finalPlatform = await ReadPlatformAsync(cancellationToken).ConfigureAwait(false);
         EnsureCurrent(actor, cancellationToken);
+        if (finalPlatform is not null && !finalPlatform.IsPlatformScoped())
+        {
+            return UnverifiedTarget(platformCount, tenantCount);
+        }
+
         Dictionary<string, TenantProviderEnablementReadModel?> finalTenants = new(StringComparer.Ordinal);
         foreach (string tenantId in tenantIds)
         {
-            finalTenants[tenantId] = await ReadTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
+            TenantProviderEnablementReadModel? finalTenant = await ReadTenantAsync(tenantId, cancellationToken).ConfigureAwait(false);
             EnsureCurrent(actor, cancellationToken);
-            if ((finalTenants[tenantId]?.LastSequenceNumber ?? 0) != tenantCheckpoints[tenantId]
+            if (finalTenant is not null && !finalTenant.IsScopedTo(tenantId))
+            {
+                return UnverifiedTarget(platformCount, tenantCount);
+            }
+
+            finalTenants[tenantId] = finalTenant;
+            if ((finalTenant?.LastSequenceNumber ?? 0) != tenantCheckpoints[tenantId]
                 || !await IsTargetCurrentAsync(tenantId, TenantProviderEnablementAggregate.Domain, tenantId,
                     tenantCheckpoints[tenantId], cancellationToken).ConfigureAwait(false))
             {
@@ -418,6 +458,10 @@ public sealed class ProviderCatalogMigrationService(
             return LostAuthority(platformCount, tenantCount);
         }
     }
+
+    private static ProviderCatalogMigrationResult UnverifiedTarget(int platformCount, int tenantCount)
+        => new(platformCount == 0 && tenantCount == 0 ? "Unavailable" : "AuthoritativePending",
+            platformCount, tenantCount);
 
     private static ProviderCatalogMigrationResult LostAuthority(int platformCount, int tenantCount)
         => new(platformCount == 0 && tenantCount == 0 ? "NotAuthorized" : "AuthoritativePending",
@@ -614,6 +658,11 @@ public sealed class ProviderCatalogMigrationService(
             }
             ct.ThrowIfCancellationRequested();
             authority?.ThrowIfNotCurrent();
+            if (model is not null && !model.IsPlatformScoped())
+            {
+                return false;
+            }
+
             ProviderCatalogEntryView? target = Find(model, source);
             string entryId = ProviderCatalogIdentity.EntryId(source.ProviderId, source.ModelId);
             if (target is not null && PlatformMatches(target, source, provenance, enabled)
@@ -654,6 +703,11 @@ public sealed class ProviderCatalogMigrationService(
             }
             ct.ThrowIfCancellationRequested();
             authority?.ThrowIfNotCurrent();
+            if (model is not null && !model.IsScopedTo(tenantId))
+            {
+                return false;
+            }
+
             TenantProviderEntryState? target = Find(model, source);
             if (target is not null && model!.ProjectedCommandMessageIds.Contains(messageId, StringComparer.Ordinal))
             {
