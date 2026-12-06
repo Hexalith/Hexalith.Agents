@@ -88,8 +88,15 @@ public sealed class TenantProviderEnablementProjectionHandler(
 
     private static string? TryFold(ProjectionRequest request, TenantProviderEnablementReadModel? current, out TenantProviderEnablementReadModel? next)
     {
+        if (current is not null && !current.IsScopedTo(request.TenantId))
+        {
+            next = null;
+            return "projection-scope-mismatch";
+        }
+
         long sequence = current?.LastSequenceNumber ?? 0;
-        TenantProviderEnablementState state = current?.State ?? new TenantProviderEnablementState { TenantId = request.TenantId };
+        TenantProviderEnablementState state = current?.State ?? new TenantProviderEnablementState();
+        state.TenantId = request.TenantId;
         DateTimeOffset? projectedAt = current?.ProjectedAt;
         List<string> commandIds = current?.ProjectedCommandMessageIds is { } prior
             ? [.. prior] : [];

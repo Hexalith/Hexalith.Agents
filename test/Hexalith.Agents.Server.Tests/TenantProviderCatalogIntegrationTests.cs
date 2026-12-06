@@ -30,6 +30,62 @@ public sealed class TenantProviderCatalogIntegrationTests
     private const string StoreName = "statestore";
     private readonly FakeReadModelStore _store = new();
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ForeignTenantProjectionIsRejectedWithoutWriting(int sequence)
+    {
+        string key = TenantProviderEnablementReadModelAddresses.Detail("tenant-a");
+        var foreign = new TenantProviderEnablementReadModel
+        {
+            LastSequenceNumber = 1,
+            ProjectedCommandMessageIds = ["foreign-command"],
+        };
+        foreign.State.Apply(new TenantProviderModelEnablementSet("tenant-b", "other-provider", "other-model",
+            true, 1, "operator", null));
+        _store.Seed(StoreName, key, foreign);
+        var handler = new TenantProviderEnablementProjectionHandler(_store, _store, Options());
+        var enabled = new TenantProviderModelEnablementSet("tenant-a", "openai", "gpt-4o",
+            true, 1, "operator", null);
+
+        DomainProjectionHandlerResult result = await handler.ProjectAsync(
+            new ProjectionRequest("tenant-a", TenantProviderEnablementAggregate.Domain, "tenant-a",
+                [Event(nameof(TenantProviderModelEnablementSet), sequence, enabled)]),
+            "foreign-projection", CancellationToken.None);
+
+        result.Status.ShouldBe(ProjectionDispatchStatus.Retryable);
+        _store.BatchCount.ShouldBe(0);
+        TenantProviderEnablementReadModel persisted = _store.Snapshot<TenantProviderEnablementReadModel>(
+            StoreName, key).ShouldNotBeNull();
+        JsonSerializer.Serialize(persisted).ShouldBe(JsonSerializer.Serialize(foreign));
+    }
+
+    [Fact]
+    public async Task FirstRejectionStampsRequestedTenantOnEmptySeed()
+    {
+        string key = TenantProviderEnablementReadModelAddresses.Detail("tenant-a");
+        _store.Seed(StoreName, key, new TenantProviderEnablementReadModel());
+        var handler = new TenantProviderEnablementProjectionHandler(_store, _store, Options());
+        ProjectionEventDto rejected = Event(nameof(TenantProviderGovernanceRejected), 1,
+            new TenantProviderGovernanceRejected("tenant-a", "openai", "gpt-4o", "StaleRevision"));
+
+        DomainProjectionHandlerResult result = await handler.ProjectAsync(
+            new ProjectionRequest("tenant-a", TenantProviderEnablementAggregate.Domain, "tenant-a", [rejected]),
+            "first-rejection", CancellationToken.None);
+
+        result.Status.ShouldBe(ProjectionDispatchStatus.Completed);
+        TenantProviderEnablementReadModel persisted = _store.Snapshot<TenantProviderEnablementReadModel>(
+            StoreName, key).ShouldNotBeNull();
+        persisted.State.TenantId.ShouldBe("tenant-a");
+        persisted.IsScopedTo("tenant-a").ShouldBeTrue();
+        persisted.LastSequenceNumber.ShouldBe(1);
+        persisted.ProjectionVersion.ShouldBe("1");
+        persisted.ProjectedAt.ShouldBe(rejected.Timestamp);
+        persisted.State.Revision.ShouldBe(0);
+        persisted.State.Entries.ShouldBeEmpty();
+        persisted.ProjectedCommandMessageIds.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task Skipped_tenant_event_does_not_advance_checkpoint_or_claim_current_truth()
     {

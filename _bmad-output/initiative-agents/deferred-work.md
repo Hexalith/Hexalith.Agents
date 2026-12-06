@@ -1129,6 +1129,8 @@ The original entries above are retained as historical evidence. The following fi
 - source_plan: `_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-prove-trusted-principal-tenant-party-and-approver-readiness-plan.md`
   summary: Validate `current.IsScopedTo(request.TenantId)` and ensure `State.TenantId = request.TenantId` in `TenantProviderEnablementProjectionHandler.TryFold`.
   evidence: Pre-existing in `src/Hexalith.Agents.Server/Projections/TenantProviderEnablementProjectionHandler.cs:89-93,121` — incremental `TryFold` does not reject a misrouted `current` model for another tenant and only sets `State.TenantId = request.TenantId` when `current?.State` is `null`; if a pre-seeded zero-sequence empty model (`State.TenantId == ""`) receives a rejection-only `TenantProviderGovernanceRejected` event first, `TryFold` persists `LastSequenceNumber == 1` with empty `State.TenantId`, which readers reject as `Unavailable`.
+  status: done 2026-12-06
+  resolution: [Local Debug/source evidence](plan-5-4-tenant-provider-enablement-tryfold-scope.md) verifies that a foreign seed is rejected before duplicate acknowledgment or any write, while the first rejection on a valid empty seed persists the requested tenant without confirming a command. This closes only the fold slice.
 
 - source_plan: `_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-prove-trusted-principal-tenant-party-and-approver-readiness-plan.md`
   summary: Verify `IsScopedTo(tenantId)` and `IsPlatformScoped()` on read models loaded by `ProviderCatalogMigrationService`.
