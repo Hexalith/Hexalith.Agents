@@ -250,6 +250,87 @@ public sealed class AuditQueryIsolationTests
         }
     }
 
+    /// <summary>Foreign host or tenant authority cancellation does not reach the protected audit reader.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ForeignAuditAuthorityCancellationDeniesBeforeStateRead(bool hostAuthority)
+    {
+        var exception = new OperationCanceledException("private-audit-authority");
+        var reader = Substitute.For<IAgentInteractionAuditStateReader>();
+        IAgentInteractionAuditAuthority? authority = hostAuthority ? Substitute.For<IAgentInteractionAuditAuthority>() : null;
+        if (authority is not null)
+        {
+            authority.AuthorizeAsync(Arg.Any<AgentAuditReadTarget>(), CancellationToken.None)
+                .Returns(Task.FromException<AgentInteractionAuditGrant?>(exception));
+        }
+        var tenant = Substitute.For<ITenantAccessReader>();
+        tenant.ReadAsync("tenant-1", "user-1", string.Empty, CancellationToken.None)
+            .Returns(Task.FromException<TenantAccessReadResult>(exception));
+        AgentInteractionAuditQueryHandlerBase handler = Handler(0, reader, authority, tenant);
+
+        QueryResult result = await handler.ExecuteAsync(Envelope(handler.QueryType), CancellationToken.None);
+
+        result.GetPayload().GetProperty("status").GetString().ShouldBe("NotAuthorized");
+        result.GetPayload().GetRawText().ShouldNotContain(exception.Message);
+        reader.ReceivedCalls().ShouldBeEmpty();
+        await tenant.Received(hostAuthority ? 0 : 1).ReadAsync("tenant-1", "user-1", string.Empty, CancellationToken.None);
+    }
+
+    /// <summary>The audit reader's foreign cancellation matches the safe typed failure, with expiry and request cancellation first.</summary>
+    [Theory]
+    [InlineData(0, "current")]
+    [InlineData(3, "current")]
+    [InlineData(8, "current")]
+    [InlineData(0, "expired")]
+    [InlineData(3, "expired")]
+    [InlineData(8, "expired")]
+    [InlineData(3, "caller-cancelled")]
+    public async Task ForeignAuditStateCancellationCannotDiscloseState(int index, string scenario)
+    {
+        using var request = new CancellationTokenSource();
+        var clock = new Story54TimeProvider();
+        DateTimeOffset deadline = clock.Now.AddMinutes(1);
+        var tenant = Substitute.For<ITenantAccessReader>();
+        tenant.ReadAsync("tenant-1", "user-1", string.Empty, request.Token).Returns(clock.CreateTenantGrant("tenant-1", "user-1"));
+        var reader = Substitute.For<IAgentInteractionAuditStateReader>();
+        var exception = new OperationCanceledException("private-audit-state");
+        reader.ReadAsync("tenant-1", "interaction-1", request.Token).Returns<Task<AgentInteractionAuditStateReadResult>>(_ =>
+        {
+            if (scenario is "expired" or "caller-cancelled")
+            {
+                clock.Now = deadline;
+            }
+            if (scenario == "caller-cancelled")
+            {
+                request.Cancel();
+                return Task.FromException<AgentInteractionAuditStateReadResult>(new InvalidOperationException("late-audit-fault"));
+            }
+
+            return Task.FromException<AgentInteractionAuditStateReadResult>(exception);
+        });
+        AgentInteractionAuditQueryHandlerBase handler = Handler(index, reader, authority: null, tenant);
+        QueryEnvelope query = Envelope(handler.QueryType);
+
+        Task<QueryResult> execution = handler.ExecuteAsync(query, request.Token);
+        if (scenario == "caller-cancelled")
+        {
+            (await Should.ThrowAsync<OperationCanceledException>(() => execution)).CancellationToken.ShouldBe(request.Token);
+        }
+        else
+        {
+            AgentInteractionAuditQueryHandlerBase comparison = Handler(index, Reader(AgentInteractionAuditStateReadResult.Unavailable),
+                scenario == "expired" ? null : Authorized());
+            QueryResult expected = await comparison.ExecuteAsync(query, request.Token);
+            string payload = (await execution).GetPayload().GetRawText();
+            payload.ShouldBe(expected.GetPayload().GetRawText());
+            payload.ShouldNotContain(exception.Message);
+            payload.ShouldNotContain("interaction-1");
+        }
+
+        await reader.Received(1).ReadAsync("tenant-1", "interaction-1", request.Token);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

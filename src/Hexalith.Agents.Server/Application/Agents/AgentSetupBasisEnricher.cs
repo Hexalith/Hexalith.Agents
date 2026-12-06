@@ -26,7 +26,7 @@ internal static class AgentSetupBasisEnricher
                     new AgentApproverPolicy(sources, model.ApproverPolicyDisclosure), cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 resolved = null;

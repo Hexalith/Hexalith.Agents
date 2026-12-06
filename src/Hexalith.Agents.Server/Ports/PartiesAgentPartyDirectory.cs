@@ -92,13 +92,24 @@ public sealed class PartiesAgentPartyDirectory : IAgentPartyDirectory
                     return new(PartyLinkValidationStatus.Unavailable, null);
                 }
 
-                PartyIdentityResult result = await _identityClient.ResolvePartyIdentityAsync(tenantId,
-                    new ResolvePartyIdentity(tenantId, partyId, actor?.ActorId), ct).ConfigureAwait(false);
+                PartyIdentityResult? result = null;
+                try
+                {
+                    result = await _identityClient.ResolvePartyIdentityAsync(tenantId,
+                        new ResolvePartyIdentity(tenantId, partyId, actor?.ActorId), ct).ConfigureAwait(false);
+                }
+                catch (Exception)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    // A failed read supplies no identity. Check the retained caller evidence before interpreting it.
+                }
+
                 DateTimeOffset completed = _clock.GetUtcNow();
                 ct.ThrowIfCancellationRequested();
-                if (result.Outcome != PartyIdentityOutcome.Resolved || result.Evidence is not { } evidence)
+                bool actorIsCurrent = actor is null || actor.IsCurrentFor(tenantId, actor.Subject, partyId, actor.ObservedAt, completed);
+                if (result is not { Outcome: PartyIdentityOutcome.Resolved, Evidence: { } evidence })
                 {
-                    return new(result.Outcome == PartyIdentityOutcome.Ineligible ? PartyLinkValidationStatus.Disabled : PartyLinkValidationStatus.Unavailable, null);
+                    return new(result?.Outcome == PartyIdentityOutcome.Ineligible ? PartyLinkValidationStatus.Disabled : PartyLinkValidationStatus.Unavailable, null);
                 }
 
                 if (evidence.TenantId != tenantId || evidence.PartyId != partyId || evidence.ContractVersion != 1
@@ -115,8 +126,7 @@ public sealed class PartiesAgentPartyDirectory : IAgentPartyDirectory
                     return new(PartyLinkValidationStatus.Unauthorized, null);
                 }
 
-                if (actor is not null && (!actor.IsCurrentFor(tenantId, actor.Subject, partyId, actor.ObservedAt, completed)
-                    || !HasCurrentBinding(evidence, actor, completed)))
+                if (actor is not null && (!actorIsCurrent || !HasCurrentBinding(evidence, actor, completed)))
                 {
                     return new(PartyLinkValidationStatus.Unavailable, null);
                 }
@@ -128,7 +138,7 @@ public sealed class PartiesAgentPartyDirectory : IAgentPartyDirectory
                     }
                     : new(PartyLinkValidationStatus.Disabled, null);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception)
             {
                 ct.ThrowIfCancellationRequested();
                 return new(PartyLinkValidationStatus.Unavailable, null);

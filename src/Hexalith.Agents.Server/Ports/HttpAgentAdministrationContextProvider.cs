@@ -87,7 +87,17 @@ public sealed class HttpAgentAdministrationContextProvider(IHttpContextAccessor 
                 return identity;
             }
 
-            TenantAuthorityEvidence? roles = await tenantSource.ReadAsync(platform ? "system" : identity.TenantId, platform, cancellationToken).ConfigureAwait(false);
+            TenantAuthorityEvidence? roles = null;
+            try
+            {
+                roles = await tenantSource.ReadAsync(platform ? "system" : identity.TenantId, platform, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                // A failed roles read supplies no grants. Recheck the retained actor interval below.
+            }
+
             DateTimeOffset now = _clock.GetUtcNow();
             cancellationToken.ThrowIfCancellationRequested();
             if (now < actorCompletedAt
@@ -103,7 +113,7 @@ public sealed class HttpAgentAdministrationContextProvider(IHttpContextAccessor 
                 Authority = new(_clock, now, actor.ValidUntil < roles!.ValidUntil ? actor.ValidUntil : roles.ValidUntil),
             };
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return identity;

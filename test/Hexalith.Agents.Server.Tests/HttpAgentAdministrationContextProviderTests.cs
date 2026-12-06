@@ -302,6 +302,45 @@ public sealed class HttpAgentAdministrationContextProviderTests
         tenants.ReceivedCalls().ShouldBeEmpty();
     }
 
+    /// <summary>A foreign read cancellation cannot promote the authenticated HTTP identity into either Agents role.</summary>
+    [Theory]
+    [InlineData(false, "actor")]
+    [InlineData(false, "roles")]
+    [InlineData(true, "actor")]
+    [InlineData(true, "roles")]
+    [InlineData(true, "expired")]
+    public async Task ForeignAuthorityCancellationReturnsOnlyAuthenticatedIdentity(bool platform, string boundary)
+    {
+        var clock = new Story54TimeProvider();
+        CurrentHumanActorEvidence actor = Story54PartyIdentityFixture.Actor(clock);
+        var identity = new ClaimsIdentity([new Claim("tenantId", actor.TenantId), new Claim("sub", actor.Subject)], "test-auth");
+        var actors = Substitute.For<ICurrentHumanActorSource>();
+        actors.ReadAsync(actor.TenantId, actor.Subject, CancellationToken.None).Returns(boundary == "actor"
+            ? Task.FromException<CurrentHumanActorEvidence?>(new OperationCanceledException("private-actor-read"))
+            : Task.FromResult<CurrentHumanActorEvidence?>(actor));
+        var tenants = Substitute.For<ICurrentTenantAuthoritySource>();
+        string authorityTenant = platform ? "system" : actor.TenantId;
+        tenants.ReadAsync(authorityTenant, platform, CancellationToken.None).Returns<Task<TenantAuthorityEvidence?>>(_ =>
+        {
+            if (boundary == "expired")
+            {
+                clock.Now = actor.ValidUntil;
+            }
+
+            return Task.FromException<TenantAuthorityEvidence?>(new OperationCanceledException("private-role-read"));
+        });
+        var provider = new HttpAgentAdministrationContextProvider(
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) } },
+            tenants, actors, Substitute.For<IAgentDependencyAvailability>(), clock);
+
+        AgentAdministrationContext context = await provider.GetContextAsync(platform, CancellationToken.None);
+
+        context.ShouldBe(new AgentAdministrationContext(actor.TenantId, actor.Subject, false));
+        context.Authority.ShouldBeNull();
+        await actors.Received(1).ReadAsync(actor.TenantId, actor.Subject, CancellationToken.None);
+        await tenants.Received(boundary == "actor" ? 0 : 1).ReadAsync(authorityTenant, platform, CancellationToken.None);
+    }
+
     private static async Task AssertAnonymousBeforeAuthorityReadsAsync(ClaimsPrincipal principal)
     {
         var actors = Substitute.For<ICurrentHumanActorSource>();

@@ -95,6 +95,128 @@ public sealed class Story54CurrentEvidenceTests
         source.ReceivedCalls().ShouldBeEmpty();
     }
 
+    /// <summary>A failed Human or role lookup grants nothing and expiry or caller cancellation takes precedence.</summary>
+    [Theory]
+    [InlineData("actor")]
+    [InlineData("roles")]
+    [InlineData("expired")]
+    [InlineData("caller-cancelled")]
+    public async Task ForeignAuthorityCancellationReleasesNoTenantGrant(string boundary)
+    {
+        using var request = new CancellationTokenSource();
+        using var dependency = new CancellationTokenSource();
+        dependency.Cancel();
+        var clock = new Story54TimeProvider();
+        CurrentHumanActorEvidence actor = Story54PartyIdentityFixture.Actor(clock);
+        var actors = Substitute.For<ICurrentHumanActorSource>();
+        actors.ReadAsync(actor.TenantId, actor.Subject, request.Token).Returns(boundary == "actor"
+            ? Task.FromCanceled<CurrentHumanActorEvidence?>(dependency.Token)
+            : Task.FromResult<CurrentHumanActorEvidence?>(actor));
+        var tenants = Substitute.For<ICurrentTenantAuthoritySource>();
+        tenants.ReadAsync(actor.TenantId, false, request.Token).Returns<Task<TenantAuthorityEvidence?>>(_ =>
+        {
+            if (boundary is "expired" or "caller-cancelled")
+            {
+                clock.Now = actor.ValidUntil;
+            }
+            if (boundary == "caller-cancelled")
+            {
+                request.Cancel();
+                return Task.FromException<TenantAuthorityEvidence?>(new InvalidOperationException("late-failed-role-read"));
+            }
+
+            return Task.FromCanceled<TenantAuthorityEvidence?>(dependency.Token);
+        });
+        var reader = new ProjectedTenantAccessReader(tenants, Substitute.For<IAgentDependencyAvailability>(), clock, actors);
+
+        Task<TenantAccessReadResult> execution = reader.ReadAsync(actor.TenantId, actor.Subject, actor.PartyId, request.Token);
+        if (boundary == "caller-cancelled")
+        {
+            (await Should.ThrowAsync<OperationCanceledException>(() => execution)).CancellationToken.ShouldBe(request.Token);
+        }
+        else
+        {
+            TenantAccessReadResult result = await execution;
+            result.Outcome.ShouldBe(boundary == "expired" ? AgentInteractionGateOutcome.Unauthorized : AgentInteractionGateOutcome.Unavailable);
+            result.IsFresh.ShouldBeFalse();
+            result.Authority.ShouldBeNull();
+            result.CurrentActor.ShouldBeNull();
+            request.IsCancellationRequested.ShouldBeFalse();
+        }
+
+        await actors.Received(1).ReadAsync(actor.TenantId, actor.Subject, request.Token);
+        await tenants.Received(boundary == "actor" ? 0 : 1).ReadAsync(actor.TenantId, false, request.Token);
+    }
+
+    /// <summary>Foreign approver cancellation cannot accept a candidate or bypass rechecking earlier evidence.</summary>
+    [Theory]
+    [InlineData("source")]
+    [InlineData("expired-after-source")]
+    [InlineData("confirmation")]
+    [InlineData("caller-cancelled")]
+    public async Task ForeignApproverCancellationUsesUnavailableEvidence(string boundary)
+    {
+        using var request = new CancellationTokenSource();
+        var clock = new Story54TimeProvider();
+        var first = new ApproverPolicySource(ApproverPolicySourceKind.PredefinedParty, "party-a", null);
+        var failed = new ApproverPolicySource(ApproverPolicySourceKind.PredefinedParty, "party-b", null);
+        var later = new ApproverPolicySource(ApproverPolicySourceKind.PredefinedParty, "party-c", null);
+        var source = Substitute.For<ICurrentApproverEvidenceSource>();
+        const string tenant = "tenant-a";
+        const string conversation = "conversation-a";
+        bool confirm = boundary == "confirmation";
+        bool expire = boundary == "expired-after-source";
+        CurrentApproverEvidence candidate = Candidate(first, "actor-a", "party-a", true, clock);
+        source.ReadAsync(tenant, first, conversation, request.Token).Returns(new[] { candidate });
+        source.ReadAsync(tenant, failed, conversation, request.Token).Returns<Task<IReadOnlyList<CurrentApproverEvidence>>>(_ =>
+        {
+            if (expire)
+            {
+                clock.Now = candidate.Actor.ValidUntil;
+            }
+            if (boundary == "caller-cancelled")
+            {
+                request.Cancel();
+                return Task.FromException<IReadOnlyList<CurrentApproverEvidence>>(new InvalidOperationException("late-approver-fault"));
+            }
+
+            return Task.FromException<IReadOnlyList<CurrentApproverEvidence>>(new OperationCanceledException("foreign-source-cancellation"));
+        });
+        source.ConfirmAsync(tenant, Arg.Any<IReadOnlyList<CurrentApproverEvidence>>(), request.Token)
+            .Returns(Task.FromException<bool>(new OperationCanceledException("foreign-confirmation-cancellation")));
+        ApproverPolicySource[] configured = boundary switch
+        {
+            "confirmation" => [first],
+            "expired-after-source" or "caller-cancelled" => [first, failed, later],
+            _ => [failed],
+        };
+        var resolver = new ProjectedApproverPolicyResolver(source, Substitute.For<IAgentDependencyAvailability>(), clock);
+        var policy = new AgentApproverPolicy(configured, ApproverPolicyBasisDisclosure.OperatorOnly);
+
+        Task<ApproverPolicyResolutionResult> execution = resolver.ResolveForActorAsync(
+            tenant, policy, new("actor-a", "party-a", conversation), request.Token);
+        if (boundary == "caller-cancelled")
+        {
+            (await Should.ThrowAsync<OperationCanceledException>(() => execution)).CancellationToken.ShouldBe(request.Token);
+        }
+        else
+        {
+            ApproverPolicyResolutionResult result = await execution;
+            result.Authority.ShouldBeNull();
+            result.Sources.Select(item => item.Source).ShouldBe(configured);
+            foreach (ApproverSourceResolution item in result.Sources)
+            {
+                item.Outcome.ShouldBe(ApproverSourceOutcome.Unavailable);
+                item.Evidence.ShouldBeNull();
+                item.Candidates.ShouldBeEmpty();
+            }
+        }
+
+        await source.Received(confirm ? 0 : 1).ReadAsync(tenant, failed, conversation, request.Token);
+        await source.DidNotReceive().ReadAsync(tenant, later, conversation, request.Token);
+        await source.Received(confirm ? 1 : 0).ConfirmAsync(tenant, Arg.Any<IReadOnlyList<CurrentApproverEvidence>>(), request.Token);
+    }
+
     /// <summary>Verifies that multiple role members allow only the exact current human with source access.</summary>
     [Theory]
     [InlineData("actor-a", "party-a", true, true)]

@@ -61,7 +61,7 @@ public abstract class AgentInteractionAuditQueryHandlerBase(
         {
             read = await _reader.ReadAsync(query.TenantId, query.AggregateId, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             read = AgentInteractionAuditStateReadResult.Unavailable;
         }
@@ -151,7 +151,7 @@ public abstract class AgentInteractionAuditQueryHandlerBase(
                 ? new(target, AgentAuditAudience.TenantOperations, validity)
                 : null;
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return null;

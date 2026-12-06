@@ -136,6 +136,139 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         output.ShouldNotContain(ProviderId);
     }
 
+    /// <summary>A projection or head cancellation cannot produce pending-as-success, missing or protected data.</summary>
+    [Theory]
+    [InlineData("platform-list-query", "platform-model", false)]
+    [InlineData("tenant-list-query", "tenant-model", false)]
+    [InlineData("platform-list-query", "platform-head-primary", false)]
+    [InlineData("tenant-list-query", "tenant-head", false)]
+    [InlineData("tenant-list-query", "platform-head-primary", true)]
+    [InlineData("entry-reader", "platform-model", true)]
+    [InlineData("entry-reader", "tenant-head", false)]
+    [InlineData("entry-reader", "platform-head-primary", true)]
+    [InlineData("platform-list-api", "platform-head-primary", false)]
+    [InlineData("tenant-list-api", "tenant-head", false)]
+    public async Task ForeignProtectedCatalogReadCancellationReturnsSafeFailure(string path, string boundary, bool expired)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var exception = new OperationCanceledException("private-catalog-read");
+        Configure(boundary, expired ? "expiry" : "current", readFault: exception);
+
+        (ProviderCatalogInspectionStatus status, string output) = await ReadAsync(path);
+
+        status.ShouldBe(expired ? ProviderCatalogInspectionStatus.NotAuthorized : ProviderCatalogInspectionStatus.Unavailable);
+        _reads.ShouldBe(Steps(path).Take(Array.IndexOf(Steps(path), boundary) + 1));
+        output.ShouldNotContain(ProviderId);
+        output.ShouldNotContain("configuration-reference");
+        output.ShouldNotContain(nameof(AgentSetupTruthState.AuthoritativePending));
+        output.ShouldNotContain(exception.Message);
+        await _gateway.DidNotReceive().SubmitCommandAsync(Arg.Any<SubmitCommandRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>The gateway's exact transport-timeout wrapper is a failed head read, not projection lag.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task WrappedForeignHeadCancellationPreservesSafeFailure(bool expired, bool reasonCodeOnly)
+    {
+        const string path = "platform-list-query";
+        const string fault = "platform-head-primary";
+        const string privateDetails = "private-wrapped-head-cancellation";
+        var exception = new EventStoreGatewayException(503, privateDetails,
+            reason: reasonCodeOnly ? null : "gateway-timeout",
+            reasonCode: reasonCodeOnly ? "gateway-timeout" : null,
+            innerException: new TaskCanceledException(privateDetails));
+        Configure(fault, expired ? "expiry" : "current", readFault: exception);
+
+        (ProviderCatalogInspectionStatus status, string output) = await ReadAsync(path);
+
+        status.ShouldBe(expired ? ProviderCatalogInspectionStatus.NotAuthorized
+            : reasonCodeOnly ? ProviderCatalogInspectionStatus.Success : ProviderCatalogInspectionStatus.Unavailable);
+        _reads.ShouldBe(["platform-model", fault]);
+        output.ShouldNotContain(ProviderId);
+        output.ShouldNotContain(privateDetails);
+        output.Contains(nameof(AgentSetupTruthState.AuthoritativePending), StringComparison.Ordinal).ShouldBe(reasonCodeOnly);
+    }
+
+    /// <summary>Foreign authority cancellation stops the catalog query or reader before any model or head lookup.</summary>
+    [Theory]
+    [InlineData("platform-list-query")]
+    [InlineData("tenant-list-query")]
+    [InlineData("entry-reader")]
+    public async Task ForeignCatalogAuthorityCancellationDoesNotReadProtectedState(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        Configure("none", "current");
+        var exception = new OperationCanceledException("private-catalog-authority");
+        if (path == "tenant-list-query")
+        {
+            _access.ReadAsync(TenantId, "subject", string.Empty, Arg.Any<CancellationToken>())
+                .Returns(Task.FromException<TenantAccessReadResult>(exception));
+        }
+        else
+        {
+            _context.GetContextAsync(path == "platform-list-query", Arg.Any<CancellationToken>())
+                .Returns(new ValueTask<AgentAdministrationContext>(Task.FromException<AgentAdministrationContext>(exception)));
+        }
+
+        (ProviderCatalogInspectionStatus status, string output) = await ReadAsync(path);
+
+        status.ShouldBe(ProviderCatalogInspectionStatus.NotAuthorized);
+        output.ShouldNotContain(ProviderId);
+        output.ShouldNotContain(exception.Message);
+        _store.ReceivedCalls().ShouldBeEmpty();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    /// <summary>After an actual caller cancellation, neither a dependency fault nor authority expiry replaces cancellation.</summary>
+    [Theory]
+    [InlineData("platform-list-query", false)]
+    [InlineData("entry-reader", true)]
+    public async Task CallerCancellationWinsOverLaterHeadFault(string path, bool explicitExpiry)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        using var request = new CancellationTokenSource();
+        Configure("platform-head-primary", "expiry",
+            readFault: explicitExpiry ? new AgentCommandAuthorityExpiredException() : new InvalidOperationException("late-head-read"),
+            requestCancellation: request);
+
+        var exception = await Should.ThrowAsync<OperationCanceledException>(() => ReadAsync(path, cancellationToken: request.Token));
+
+        exception.CancellationToken.ShouldBe(request.Token);
+        _reads.ShouldBe(Steps(path).Take(Array.IndexOf(Steps(path), "platform-head-primary") + 1));
+    }
+
+    /// <summary>A cancelled read at projected sequence zero is not verified absence, even with no caller cancellation.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ForeignHeadCancellationAtZeroCannotConfirmMissingStream(bool expired)
+    {
+        DateTimeOffset deadline = _clock.Now.AddSeconds(1);
+        var bound = new AgentAuthorityValidity(_clock, _clock.Now, deadline);
+        const string privateDetails = "private-head-cancellation";
+        _gateway.ReadStreamAsync(Arg.Any<StreamReadRequest>(), CancellationToken.None).Returns<Task<StreamReadPage>>(_ =>
+        {
+            if (expired)
+            {
+                _clock.Now = deadline;
+            }
+
+            return Task.FromException<StreamReadPage>(new OperationCanceledException(privateDetails));
+        });
+
+        Task<bool> head = ProviderCatalogReadFreshness.HasHeadAsync(_gateway, TenantId, TenantProviderEnablementAggregate.Domain,
+            TenantId, 0, CancellationToken.None, bound);
+
+        Exception failure = expired
+            ? await Should.ThrowAsync<AgentCommandAuthorityExpiredException>(() => head)
+            : await Should.ThrowAsync<ProviderCatalogHeadUnavailableException>(() => head);
+        failure.ToString().ShouldNotContain(privateDetails);
+        failure.InnerException.ShouldBeNull();
+        await _gateway.Received(1).ReadStreamAsync(Arg.Any<StreamReadRequest>(), CancellationToken.None);
+    }
+
     /// <summary>An unavailable read cannot hide expiry or cause an authorization denial to lose correlation.</summary>
     [Theory]
     [InlineData(true, CorrelationId)]
@@ -298,7 +431,8 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         await _gateway.Received(1).ReadStreamAsync(Arg.Any<StreamReadRequest>(), Arg.Any<CancellationToken>());
     }
 
-    private void Configure(string boundary, string mode, bool failHead = false)
+    private void Configure(string boundary, string mode, bool failHead = false, Exception? readFault = null,
+        CancellationTokenSource? requestCancellation = null)
     {
         DateTimeOffset deadline = _clock.Now.AddSeconds(30);
         var bound = new AgentAuthorityValidity(_clock, _clock.Now, deadline);
@@ -352,11 +486,22 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         void Complete(string step)
         {
             _reads.Add(step);
-            _clock.Now = step == boundary ? mode == "expiry" ? deadline : _clock.Now.AddTicks(-1) : _clock.Now.AddSeconds(1);
+            _clock.Now = (step == boundary ? mode : "current") switch
+            {
+                "expiry" => deadline,
+                "rollback" => _clock.Now.AddTicks(-1),
+                _ => _clock.Now.AddSeconds(1),
+            };
+            if (step == boundary && readFault is not null)
+            {
+                requestCancellation?.Cancel();
+                throw readFault;
+            }
         }
     }
 
-    private async Task<(ProviderCatalogInspectionStatus Status, string Output)> ReadAsync(string path, TimeProvider? viewClock = null)
+    private async Task<(ProviderCatalogInspectionStatus Status, string Output)> ReadAsync(
+        string path, TimeProvider? viewClock = null, CancellationToken cancellationToken = default)
     {
         if (path.EndsWith("-query", StringComparison.Ordinal))
         {
@@ -368,7 +513,7 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
             object payload = list ? new ListProviderCatalogEntriesQuery(true) : new GetProviderCatalogEntryQuery(ProviderId, ModelId);
             QueryResult wire = await handler.ExecuteAsync(new QueryEnvelope(platform ? "system" : TenantId, ProviderCatalogAggregate.Domain,
                 ProviderCatalogIdentity.EntryId(ProviderId, ModelId), handler.QueryType, JsonSerializer.SerializeToUtf8Bytes(payload),
-                CorrelationId, "subject", isGlobalAdmin: platform), CancellationToken.None);
+                CorrelationId, "subject", isGlobalAdmin: platform), cancellationToken);
             string output = System.Text.Encoding.UTF8.GetString(wire.PayloadBytes.ShouldNotBeNull());
             using JsonDocument json = JsonDocument.Parse(output);
             return (Enum.Parse<ProviderCatalogInspectionStatus>(json.RootElement.GetProperty("status").GetString().ShouldNotBeNull()), output);
@@ -376,7 +521,7 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         if (path == "entry-reader")
         {
             var result = await new ProjectedProviderCatalogReader(_store, Options.Create(new ProviderCatalogReadModelOptions()),
-                _context, _gateway, viewClock ?? _clock).GetEntryAsync(TenantId, ProviderId, ModelId, CancellationToken.None);
+                _context, _gateway, viewClock ?? _clock).GetEntryAsync(TenantId, ProviderId, ModelId, cancellationToken);
             return (result.Status, JsonSerializer.Serialize(result));
         }
         EventStoreProviderCatalogOperations operations = Operations(viewClock);
@@ -403,16 +548,24 @@ public sealed class ProviderCatalogAuthorityLifetimeTests
         if (path.StartsWith("platform-", StringComparison.Ordinal))
         {
             var result = path == "platform-list-api" ? await operations.ListEntriesAsync(true) : await operations.GetEntryAsync(ProviderId, ModelId);
-            return (result.Error?.Code == AgentOperationErrorCode.NotAuthorized ? ProviderCatalogInspectionStatus.NotAuthorized : result.Value.ShouldNotBeNull().Status,
+            return (ReadStatus(result.Error?.Code, result.Value?.Status),
                 JsonSerializer.Serialize(result));
         }
         else
         {
             var result = path == "tenant-list-api" ? await operations.ListTenantEntriesAsync(true) : await operations.GetTenantEntryAsync(ProviderId, ModelId);
-            return (result.Error?.Code == AgentOperationErrorCode.NotAuthorized ? ProviderCatalogInspectionStatus.NotAuthorized : result.Value.ShouldNotBeNull().Status,
+            return (ReadStatus(result.Error?.Code, result.Value?.Status),
                 JsonSerializer.Serialize(result));
         }
     }
+
+    private static ProviderCatalogInspectionStatus ReadStatus(AgentOperationErrorCode? error, ProviderCatalogInspectionStatus? status)
+        => error switch
+        {
+            AgentOperationErrorCode.NotAuthorized => ProviderCatalogInspectionStatus.NotAuthorized,
+            AgentOperationErrorCode.Unavailable => ProviderCatalogInspectionStatus.Unavailable,
+            _ => status.ShouldNotBeNull(),
+        };
 
     /// <summary>Authority-provider failures fail closed to NotAuthorized across catalog operations, reader, and migration.</summary>
     [Theory]

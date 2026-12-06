@@ -132,6 +132,52 @@ public sealed class PartiesAgentPartyDirectoryTests
         client.ReceivedCalls().ShouldBeEmpty();
     }
 
+    /// <summary>Foreign client cancellation releases neither a Party nor caller evidence, while request cancellation wins.</summary>
+    [Theory]
+    [InlineData("existing")]
+    [InlineData("caller")]
+    [InlineData("expired")]
+    [InlineData("cancelled")]
+    public async Task ForeignPartyCancellationUsesInvalidEvidenceResult(string scenario)
+    {
+        using var request = new CancellationTokenSource();
+        var clock = new Story54TimeProvider();
+        CurrentHumanActorEvidence actor = Story54PartyIdentityFixture.Actor(clock);
+        var client = Substitute.For<IPartiesIdentityClient>();
+        var query = new ResolvePartyIdentity(actor.TenantId, actor.PartyId, scenario == "existing" ? null : actor.ActorId);
+        client.ResolvePartyIdentityAsync(actor.TenantId, query, request.Token).Returns<Task<PartyIdentityResult>>(_ =>
+        {
+            if (scenario is "expired" or "cancelled")
+            {
+                clock.Now = actor.ValidUntil;
+            }
+            if (scenario == "cancelled")
+            {
+                request.Cancel();
+                return Task.FromException<PartyIdentityResult>(new InvalidOperationException("late-party-fault"));
+            }
+
+            return Task.FromException<PartyIdentityResult>(new OperationCanceledException("foreign-party-fault"));
+        });
+        var directory = new PartiesAgentPartyDirectory(client, Substitute.For<IAgentDependencyAvailability>(), clock);
+
+        Task<AgentPartyValidationResult> execution = scenario == "existing"
+            ? directory.ValidateExistingPartyAsync(actor.TenantId, actor.PartyId, request.Token)
+            : directory.ValidateCallerPartyAsync(actor.TenantId, actor.PartyId, actor, request.Token);
+        if (scenario == "cancelled")
+        {
+            (await Should.ThrowAsync<OperationCanceledException>(() => execution)).CancellationToken.ShouldBe(request.Token);
+        }
+        else
+        {
+            (await execution).ShouldBe(new AgentPartyValidationResult(PartyLinkValidationStatus.Unavailable, null));
+            request.IsCancellationRequested.ShouldBeFalse();
+        }
+
+        await client.Received(1).ResolvePartyIdentityAsync(actor.TenantId, query, request.Token);
+        client.ReceivedCalls().Count().ShouldBe(1);
+    }
+
     /// <summary>Tenant authorization's earlier observation remains valid and the query names its stable actor.</summary>
     [Fact]
     public async Task CallerQueryUsesTheVerifiedStableActorAndAcceptsAnEarlierActorObservation()
