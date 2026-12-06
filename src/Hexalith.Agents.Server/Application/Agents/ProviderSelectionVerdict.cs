@@ -20,18 +20,33 @@ internal static class ProviderSelectionVerdict
 {
     /// <summary>Computes the fail-closed provider-readiness verdict from a catalog read result.</summary>
     /// <param name="result">The safe catalog read result.</param>
+    /// <param name="expectedTenantId">The tenant scope the read must prove.</param>
+    /// <param name="expectedProviderId">The provider identifier the returned entry must match.</param>
+    /// <param name="expectedModelId">The model identifier the returned entry must match.</param>
     /// <returns>The deterministic verdict.</returns>
-    internal static ProviderSelectionValidationStatus Evaluate(ProviderCatalogEntryReadResult result)
-        => result.Status switch
+    internal static ProviderSelectionValidationStatus Evaluate(
+        ProviderCatalogEntryReadResult? result,
+        string expectedTenantId,
+        string expectedProviderId,
+        string expectedModelId)
+        => result switch
         {
-            // Existence and authorization fail closed before anything else; a cross-tenant read surfaces as
+            // Authorization fails closed before anything else; a cross-tenant read surfaces as
             // NotAuthorized → Unauthorized and never leaks another tenant's records (AC4).
-            ProviderCatalogInspectionStatus.EntryNotFound => ProviderSelectionValidationStatus.Missing,
-            ProviderCatalogInspectionStatus.NotAuthorized => ProviderSelectionValidationStatus.Unauthorized,
+            { Status: ProviderCatalogInspectionStatus.NotAuthorized } => ProviderSelectionValidationStatus.Unauthorized,
 
-            // A successful read with a concrete entry is graded by capability; a successful read with no entry is a
-            // degraded/unavailable read (fail closed — AD-12), as is any unexpected/future status.
-            ProviderCatalogInspectionStatus.Success when result.Entry is not null => EvaluateEntry(result.Entry),
+            // Existence and entry verdicts require verified tenant, provider, and model provenance.
+            // Missing or mismatched provenance fails closed as Unavailable rather than Missing or Valid.
+            { Status: ProviderCatalogInspectionStatus.EntryNotFound }
+                when result.MatchesNotFound(expectedTenantId, expectedProviderId, expectedModelId)
+                => ProviderSelectionValidationStatus.Missing,
+
+            // A successful read with a scope-verified entry is graded by capability; a missing, degraded, or
+            // misrouted read fails closed to Unavailable (AD-12), as does any unexpected/future status.
+            { Status: ProviderCatalogInspectionStatus.Success }
+                when result.MatchesEntry(expectedTenantId, expectedProviderId, expectedModelId)
+                => EvaluateEntry(result.Entry!),
+
             _ => ProviderSelectionValidationStatus.Unavailable,
         };
 

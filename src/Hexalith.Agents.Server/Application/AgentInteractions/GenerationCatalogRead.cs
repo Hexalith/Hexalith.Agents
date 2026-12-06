@@ -31,15 +31,15 @@ internal sealed record GenerationCatalogRead(AgentGenerationOutcome Outcome, Pro
             return _unavailable;
         }
 
-        if (result is not { Status: ProviderCatalogInspectionStatus.Success, Entry: { } entry }
-            || !string.Equals(entry.ProviderId, providerId, StringComparison.Ordinal)
-            || !string.Equals(entry.ModelId, modelId, StringComparison.Ordinal)
-            || entry.CapabilityVersion < capabilityFloor)
+        if (result is not { Status: ProviderCatalogInspectionStatus.Success }
+            || !result.MatchesEntry(tenantId, providerId, modelId)
+            || result.Entry!.CapabilityVersion < capabilityFloor)
         {
             return _unavailable;
         }
 
-        ProviderSelectionValidationStatus selection = ProviderSelectionVerdict.Evaluate(result);
+        ProviderCatalogEntryView entry = result.Entry;
+        ProviderSelectionValidationStatus selection = ProviderSelectionVerdict.Evaluate(result, tenantId, providerId, modelId);
         if (selection is ProviderSelectionValidationStatus.Disabled or ProviderSelectionValidationStatus.NotTextGenerationCapable)
         {
             return new(AgentGenerationOutcome.ProviderDisabled, null);

@@ -423,7 +423,7 @@ public sealed class AgentInteractionGateOrchestratorTests
     {
         StubAllReady();
         _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, Entry(selectable: false)));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, Entry(selectable: false)) { SourceTenantId = TenantId });
         CaptureDispatch();
 
         AgentInteractionGateOutcomeResult outcome = await Orchestrator.ExecuteAsync(Request(), CancellationToken.None);
@@ -437,7 +437,7 @@ public sealed class AgentInteractionGateOrchestratorTests
     {
         StubAllReady();
         _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null) { SourceTenantId = TenantId, SourceProviderId = ProviderId, SourceModelId = ModelId });
         CaptureDispatch();
 
         AgentInteractionGateOutcomeResult outcome = await Orchestrator.ExecuteAsync(Request(), CancellationToken.None);
@@ -602,7 +602,7 @@ public sealed class AgentInteractionGateOrchestratorTests
         // the server reads. A blocking server read therefore appears verbatim; nothing client-shaped can override it.
         StubAllReady();
         _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, Entry(selectable: false)));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, Entry(selectable: false)) { SourceTenantId = TenantId });
         CaptureDispatch();
 
         await Orchestrator.ExecuteAsync(Request(), CancellationToken.None);
@@ -931,7 +931,7 @@ public sealed class AgentInteractionGateOrchestratorTests
         _partyDirectory.ValidateExistingPartyAsync(TenantId, AgentPartyId, Arg.Any<CancellationToken>())
             .Returns(new AgentPartyValidationResult(PartyLinkValidationStatus.Valid, AgentPartyId));
         _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, Entry(selectable: true)));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, Entry(selectable: true)) { SourceTenantId = TenantId });
     }
 
     private static AgentInvocationReadiness Readiness()

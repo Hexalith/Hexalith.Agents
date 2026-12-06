@@ -280,7 +280,7 @@ public sealed class EventStoreAgentAdministrationOperationsTests
         SeedProjectedSetup(configurationVersion: 2, providerId: "openai", modelId: "gpt-4o", responseMode: AgentResponseMode.Automatic);
         _catalogReader
             .GetEntryAsync(TenantId, "openai", "gpt-4o", Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, SelectableEntry()));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, SelectableEntry()) { SourceTenantId = TenantId });
 
         AgentOperationResult<AgentCommandAcceptance> result = await Operations().ActivateAsync(
             AgentId,

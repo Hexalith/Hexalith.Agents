@@ -399,7 +399,10 @@ public sealed class AgentInteractionGateAdmissionTests
                 new ProviderCatalogEntryView("provider", "model", "local model", ProviderModelStatus.Enabled,
                     true, 128_000, 16_000, new ProviderModelTimeoutPolicy(30_000, 3), ProviderModelCapabilityFlags.Streaming,
                     ProviderConfigurationState.Configured, "configuration-reference", true, 1,
-                    new ProviderModelPricing("USD", 0.002m, 0.008m, 1))));
+                    new ProviderModelPricing("USD", 0.002m, 0.008m, 1)))
+            {
+                SourceTenantId = "tenant-a",
+            });
         var orchestrator = new AgentInteractionGateOrchestrator(new ProjectedTenantAccessReader(tenants, availability, _clock, actors),
             _conversations, _readiness, new PartiesAgentPartyDirectory(client, availability, _clock),
             _providers, _approvers, _dispatcher, _clock);
@@ -652,7 +655,7 @@ public sealed class AgentInteractionGateAdmissionTests
         _providers.GetEntryAsync("tenant-a", "provider", "model", Arg.Any<CancellationToken>()).Returns(_ =>
         {
             Complete("Provider");
-            return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null);
+            return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null) { SourceTenantId = "tenant-a", SourceProviderId = "provider", SourceModelId = "model" };
         });
         _approvers.ResolveAsync("tenant-a", policy, Arg.Any<CancellationToken>()).Returns(_ =>
         {

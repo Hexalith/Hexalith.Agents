@@ -339,7 +339,7 @@ public sealed class AgentInteractionGateOrchestrator
             ProviderCatalogEntryReadResult result = await _providerCatalogReader
                 .GetEntryAsync(request.TenantId, request.ProviderId, request.ModelId, ct)
                 .ConfigureAwait(false);
-            return MapProviderReadiness(result);
+            return MapProviderReadiness(result, request.TenantId, request.ProviderId, request.ModelId);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -418,13 +418,23 @@ public sealed class AgentInteractionGateOrchestrator
         };
     }
 
-    // A successful read with a selectable entry is satisfied; a non-selectable entry is disabled; a missing entry is
-    // Missing; a degraded (null entry) or not-authorized read fails closed to Unavailable (AC3 — no cross-tenant leak).
-    private static AgentInteractionGateOutcome MapProviderReadiness(ProviderCatalogEntryReadResult result) => result switch
+    // A scope-verified selectable entry is satisfied; a scope-verified non-selectable entry is disabled; a
+    // tenant-verified EntryNotFound is Missing; any missing/mismatched provenance, degraded, or not-authorized read
+    // fails closed to Unavailable (AC3 — no cross-tenant or cross-model leak).
+    private static AgentInteractionGateOutcome MapProviderReadiness(
+        ProviderCatalogEntryReadResult? result,
+        string expectedTenantId,
+        string expectedProviderId,
+        string expectedModelId) => result switch
     {
-        { Status: ProviderCatalogInspectionStatus.Success, Entry: { IsSelectableForNewActiveUse: true } } => AgentInteractionGateOutcome.Satisfied,
-        { Status: ProviderCatalogInspectionStatus.Success, Entry: { IsSelectableForNewActiveUse: false } } => AgentInteractionGateOutcome.Disabled,
-        { Status: ProviderCatalogInspectionStatus.EntryNotFound } => AgentInteractionGateOutcome.Missing,
+        { Status: ProviderCatalogInspectionStatus.Success }
+            when result.MatchesEntry(expectedTenantId, expectedProviderId, expectedModelId)
+            => result.Entry!.IsSelectableForNewActiveUse
+                ? AgentInteractionGateOutcome.Satisfied
+                : AgentInteractionGateOutcome.Disabled,
+        { Status: ProviderCatalogInspectionStatus.EntryNotFound }
+            when result.MatchesNotFound(expectedTenantId, expectedProviderId, expectedModelId)
+            => AgentInteractionGateOutcome.Missing,
         _ => AgentInteractionGateOutcome.Unavailable,
     };
 

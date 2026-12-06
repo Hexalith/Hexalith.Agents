@@ -18,4 +18,36 @@ namespace Hexalith.Agents.Server.Ports;
 /// <param name="Entry">The safe entry projection (non-null only on a successful read), or <see langword="null"/>.</param>
 public sealed record ProviderCatalogEntryReadResult(
     ProviderCatalogInspectionStatus Status,
-    ProviderCatalogEntryView? Entry);
+    ProviderCatalogEntryView? Entry)
+{
+    /// <summary>Gets the tenant verified by the catalog read. An omitted or mismatched tenant fails closed.</summary>
+    public string? SourceTenantId { get; init; }
+
+    /// <summary>Gets the provider verified by the catalog read, including for verified absence.</summary>
+    public string? SourceProviderId { get; init; }
+
+    /// <summary>Gets the model verified by the catalog read, including for verified absence.</summary>
+    public string? SourceModelId { get; init; }
+
+    /// <summary>Checks whether an absent read carries verified provenance for the exact requested key.</summary>
+    internal bool MatchesNotFound(string expectedTenantId, string expectedProviderId, string expectedModelId)
+        => Entry is null
+            && !string.IsNullOrWhiteSpace(expectedTenantId)
+            && !string.IsNullOrWhiteSpace(expectedProviderId)
+            && !string.IsNullOrWhiteSpace(expectedModelId)
+            && string.Equals(SourceTenantId, expectedTenantId, StringComparison.Ordinal)
+            && string.Equals(SourceProviderId, expectedProviderId, StringComparison.Ordinal)
+            && string.Equals(SourceModelId, expectedModelId, StringComparison.Ordinal);
+
+    /// <summary>Checks whether the read carries verified provenance for the exact requested entry.</summary>
+    internal bool MatchesEntry(string expectedTenantId, string expectedProviderId, string expectedModelId)
+        => !string.IsNullOrWhiteSpace(expectedTenantId)
+            && !string.IsNullOrWhiteSpace(expectedProviderId)
+            && !string.IsNullOrWhiteSpace(expectedModelId)
+            && string.Equals(SourceTenantId, expectedTenantId, StringComparison.Ordinal)
+            && (SourceProviderId is null || string.Equals(SourceProviderId, expectedProviderId, StringComparison.Ordinal))
+            && (SourceModelId is null || string.Equals(SourceModelId, expectedModelId, StringComparison.Ordinal))
+            && Entry is { } entry
+            && string.Equals(entry.ProviderId, expectedProviderId, StringComparison.Ordinal)
+            && string.Equals(entry.ModelId, expectedModelId, StringComparison.Ordinal);
+}

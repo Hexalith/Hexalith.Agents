@@ -176,7 +176,7 @@ public sealed class AgentInteractionGenerationOrchestratorTests
     {
         StubLoadedConversation();
         _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, Entry(ProviderModelStatus.Disabled, supportsTextGeneration: true)));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, Entry(ProviderModelStatus.Disabled, supportsTextGeneration: true)) { SourceTenantId = TenantId });
         CaptureDispatch();
 
         AgentInteractionGenerationOutcomeResult outcome = await Orchestrator.ExecuteAsync(Request(), CancellationToken.None);
@@ -191,7 +191,7 @@ public sealed class AgentInteractionGenerationOrchestratorTests
     {
         StubLoadedConversation();
         _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, Entry(ProviderModelStatus.Enabled, supportsTextGeneration: false)));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, Entry(ProviderModelStatus.Enabled, supportsTextGeneration: false)) { SourceTenantId = TenantId });
         CaptureDispatch();
 
         AgentInteractionGenerationOutcomeResult outcome = await Orchestrator.ExecuteAsync(Request(), CancellationToken.None);
@@ -205,7 +205,7 @@ public sealed class AgentInteractionGenerationOrchestratorTests
     {
         StubLoadedConversation();
         _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null) { SourceTenantId = TenantId, SourceProviderId = ProviderId, SourceModelId = ModelId });
         CaptureDispatch();
 
         AgentInteractionGenerationOutcomeResult outcome = await Orchestrator.ExecuteAsync(Request(), CancellationToken.None);
@@ -507,7 +507,7 @@ public sealed class AgentInteractionGenerationOrchestratorTests
             TimeoutPolicy = new(600_000, 10),
         };
         _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, entry));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, entry) { SourceTenantId = TenantId });
         CaptureDispatch();
 
         AgentInteractionGenerationOutcomeResult outcome = await Orchestrator.ExecuteAsync(Request(), CancellationToken.None);
@@ -559,7 +559,7 @@ public sealed class AgentInteractionGenerationOrchestratorTests
         StubHappy();
         ProviderCatalogEntryView entry = Entry(ProviderModelStatus.Enabled, true) with { CapabilityVersion = 2 };
         _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, GenerationCatalogRefusals.Apply(defect, entry)));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, GenerationCatalogRefusals.Apply(defect, entry)) { SourceTenantId = TenantId });
         CaptureDispatch();
 
         await Orchestrator.ExecuteAsync(Request() with { ProviderCapabilityVersion = 2 }, CancellationToken.None);
@@ -731,7 +731,7 @@ public sealed class AgentInteractionGenerationOrchestratorTests
             MaxOutputTokenLimit = 500,
         };
         _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, entry));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success, entry) { SourceTenantId = TenantId });
         CaptureDispatch();
         ConversationContextMessage[] messages = emptyTimeline ? [] :
         [
@@ -805,7 +805,7 @@ public sealed class AgentInteractionGenerationOrchestratorTests
             {
                 cancellation.Cancel();
                 return new ProviderCatalogEntryReadResult(
-                    ProviderCatalogInspectionStatus.Success, Entry(ProviderModelStatus.Disabled, supportsTextGeneration: true));
+                    ProviderCatalogInspectionStatus.Success, Entry(ProviderModelStatus.Disabled, supportsTextGeneration: true)) { SourceTenantId = TenantId };
             });
 
         await Should.ThrowAsync<OperationCanceledException>(async () => await Orchestrator.ExecuteAsync(Request(), cancellation.Token));
@@ -871,7 +871,10 @@ public sealed class AgentInteractionGenerationOrchestratorTests
     private void StubEnabledCatalog(int capabilityVersion = 1)
         => _providerCatalogReader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>())
             .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.Success,
-                Entry(ProviderModelStatus.Enabled, supportsTextGeneration: true) with { CapabilityVersion = capabilityVersion }));
+                Entry(ProviderModelStatus.Enabled, supportsTextGeneration: true) with { CapabilityVersion = capabilityVersion })
+            {
+                SourceTenantId = TenantId,
+            });
 
     private static ProviderCatalogEntryView Entry(ProviderModelStatus status, bool supportsTextGeneration)
         => new(

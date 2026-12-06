@@ -118,7 +118,11 @@ public sealed class AgentActivationProviderRevalidation
                 return AgentActivationRevalidationOutcome.Denied();
             }
 
-            providerVerdict = ProviderSelectionVerdict.Evaluate(read);
+            providerVerdict = ProviderSelectionVerdict.Evaluate(
+                read,
+                request.TenantId,
+                request.SelectedProviderId,
+                request.SelectedModelId);
         }
 
         // Re-resolve the recorded Approver Policy only in Confirmation mode with at least one configured source.

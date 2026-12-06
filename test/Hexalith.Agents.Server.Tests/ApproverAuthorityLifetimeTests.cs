@@ -211,7 +211,7 @@ public sealed class ApproverAuthorityLifetimeTests
         });
         var providers = Substitute.For<IProviderCatalogReader>();
         providers.GetEntryAsync(Tenant, "provider", "model", Arg.Any<CancellationToken>())
-            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null));
+            .Returns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null) { SourceTenantId = Tenant, SourceProviderId = "provider", SourceModelId = "model" });
         var gateway = Gateway();
         var admission = Substitute.For<IAgentTrustedCommandAdmission>();
         admission.AdmitAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>()).Returns(call =>

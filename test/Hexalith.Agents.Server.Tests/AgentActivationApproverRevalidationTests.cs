@@ -245,7 +245,10 @@ public sealed class AgentActivationApproverRevalidationTests
                 "cfg-openai-gpt4o",
                 IsSelectableForNewActiveUse: true,
                 1,
-                new ProviderModelPricing("USD", 0.002m, 0.008m, 1)));
+                new ProviderModelPricing("USD", 0.002m, 0.008m, 1)))
+        {
+            SourceTenantId = TenantId,
+        };
 
     private static ApproverPolicyResolutionResult AllResolved()
         => new(

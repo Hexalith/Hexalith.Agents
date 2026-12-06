@@ -69,7 +69,7 @@ public sealed class AgentProviderSelectionOrchestratorTests
 
     [Fact]
     public async Task Entry_not_found_maps_to_missing()
-        => (await RunVerdict(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null)))
+        => (await RunVerdict(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null) { SourceTenantId = TenantId, SourceProviderId = ProviderId, SourceModelId = ModelId }))
             .ShouldBe(ProviderSelectionValidationStatus.Missing);
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class AgentProviderSelectionOrchestratorTests
     [Fact]
     public async Task Non_valid_verdict_is_still_dispatched_for_an_auditable_rejection()
     {
-        ReaderReturns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null));
+        ReaderReturns(new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null) { SourceTenantId = TenantId, SourceProviderId = ProviderId, SourceModelId = ModelId });
         CaptureDispatch();
 
         AgentProviderSelectionOutcome outcome = await Orchestrator.ExecuteAsync(Request(), CancellationToken.None);
@@ -361,7 +361,7 @@ public sealed class AgentProviderSelectionOrchestratorTests
         => _reader.GetEntryAsync(TenantId, ProviderId, ModelId, Arg.Any<CancellationToken>()).Returns(read);
 
     private static ProviderCatalogEntryReadResult SuccessRead(ProviderCatalogEntryView entry)
-        => new(ProviderCatalogInspectionStatus.Success, entry);
+        => new(ProviderCatalogInspectionStatus.Success, entry) { SourceTenantId = TenantId };
 
     private static ProviderCatalogEntryView ValidEntry(int capabilityVersion = 1)
         => new(

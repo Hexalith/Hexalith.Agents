@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 using Hexalith.Agents.Contracts.Agent;
 using Hexalith.Agents.Contracts.Agent.Commands;
+using Hexalith.Agents.Contracts.ProviderCatalog;
 using Hexalith.Agents.Server.Ports;
 
 using Hexalith.EventStore.Contracts.Commands;
@@ -81,9 +82,17 @@ public sealed class AgentProviderSelectionOrchestrator
             .GetEntryAsync(request.TenantId, request.ProviderId, request.ModelId, ct)
             .ConfigureAwait(false);
 
-        // (3) Compute the deterministic fail-closed verdict, and (4) capture the entry's capability version.
-        ProviderSelectionValidationStatus verdict = ProviderSelectionVerdict.Evaluate(read);
-        int capabilityVersion = read.Entry?.CapabilityVersion ?? 0;
+        // (3) Compute the deterministic fail-closed verdict, and (4) capture the entry's capability version only when
+        // the returned entry proves matching tenant, provider, and model provenance.
+        ProviderSelectionValidationStatus verdict = ProviderSelectionVerdict.Evaluate(
+            read,
+            request.TenantId,
+            request.ProviderId,
+            request.ModelId);
+        int capabilityVersion = read is { Status: ProviderCatalogInspectionStatus.Success }
+            && read.MatchesEntry(request.TenantId, request.ProviderId, request.ModelId)
+            ? read.Entry!.CapabilityVersion
+            : 0;
 
         // (5) Build the aggregate command — payload carries only the safe ids + captured version.
         var command = new SelectAgentProviderModel(request.ProviderId, request.ModelId, capabilityVersion);

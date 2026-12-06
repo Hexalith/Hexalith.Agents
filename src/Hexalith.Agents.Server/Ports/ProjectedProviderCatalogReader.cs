@@ -119,7 +119,12 @@ public sealed class ProjectedProviderCatalogReader(
             if (!projectedTenant.State.Entries.TryGetValue(key, out TenantProviderEntryState? enabled)
                 || !enabled.Enabled)
             {
-                return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null);
+                return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null)
+                {
+                    SourceTenantId = tenantId,
+                    SourceProviderId = providerId,
+                    SourceModelId = modelId,
+                };
             }
 
             // A platform stream at its projected sequence (missing, or holding only a rejected create) has no entry;
@@ -134,7 +139,12 @@ public sealed class ProjectedProviderCatalogReader(
 
             if (platformEntry is null)
             {
-                return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null);
+                return new ProviderCatalogEntryReadResult(ProviderCatalogInspectionStatus.EntryNotFound, null)
+                {
+                    SourceTenantId = tenantId,
+                    SourceProviderId = providerId,
+                    SourceModelId = modelId,
+                };
             }
 
             // The authoritative reads can straddle the exclusive grace deadline. Evaluate eligibility only
@@ -149,7 +159,17 @@ public sealed class ProjectedProviderCatalogReader(
                 {
                     IsSelectableForNewActiveUse = visible.Entries[0].IsSelectableForNewActiveUse,
                 })
-                : new ProviderCatalogEntryReadResult(visible.Status, null);
+                {
+                    SourceTenantId = tenantId,
+                    SourceProviderId = providerId,
+                    SourceModelId = modelId,
+                }
+                : new ProviderCatalogEntryReadResult(visible.Status, null)
+                {
+                    SourceTenantId = visible.Status == ProviderCatalogInspectionStatus.EntryNotFound ? tenantId : null,
+                    SourceProviderId = visible.Status == ProviderCatalogInspectionStatus.EntryNotFound ? providerId : null,
+                    SourceModelId = visible.Status == ProviderCatalogInspectionStatus.EntryNotFound ? modelId : null,
+                };
         }
         catch (AgentCommandAuthorityExpiredException)
         {
