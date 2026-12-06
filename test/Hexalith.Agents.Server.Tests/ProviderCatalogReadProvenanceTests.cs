@@ -412,6 +412,131 @@ public sealed class ProviderCatalogReadProvenanceTests
         return JsonSerializer.Deserialize<EvaluateAgentInteractionGate>(dispatched.Payload).ShouldNotBeNull();
     }
 
+    /// <summary>Empty tenant scope is only valid on an unprojected zero-sequence model for a non-blank tenant.</summary>
+    [Theory]
+    [InlineData("tenant-a", "", 0L, true)]
+    [InlineData("tenant-a", "", 1L, false)]
+    [InlineData("tenant-a", "", -1L, false)]
+    [InlineData("tenant-a", "tenant-a", 1L, true)]
+    [InlineData("tenant-a", "tenant-a", -1L, false)]
+    [InlineData("tenant-a", "tenant-b", 0L, false)]
+    [InlineData("", "", 1L, false)]
+    [InlineData(" ", "", 0L, false)]
+    public void TenantEnablementReadModelIsScopedToRequiresZeroSequenceWhenTenantIdIsEmpty(
+        string requestedTenantId,
+        string modelTenantId,
+        long lastSequenceNumber,
+        bool expected)
+    {
+        var model = new TenantProviderEnablementReadModel
+        {
+            LastSequenceNumber = lastSequenceNumber,
+            State = new TenantProviderEnablementState { TenantId = modelTenantId },
+        };
+
+        model.IsScopedTo(requestedTenantId).ShouldBe(expected);
+    }
+
+    /// <summary>Corrupt null fields, negative sequences, foreign metadata, or populated unscoped state always fail closed.</summary>
+    [Theory]
+    [InlineData("null-state")]
+    [InlineData("null-entries")]
+    [InlineData("null-command-ids")]
+    [InlineData("matched-null-entries")]
+    [InlineData("matched-null-command-ids")]
+    [InlineData("nonzero-revision")]
+    [InlineData("has-command-id")]
+    [InlineData("has-entry")]
+    [InlineData("has-projection-version")]
+    [InlineData("has-projected-at")]
+    public void TenantEnablementReadModelIsScopedToFailsClosedOnCorruptOrPopulatedModels(string scenario)
+    {
+        TenantProviderEnablementReadModel model = scenario switch
+        {
+            "null-state" => new TenantProviderEnablementReadModel { State = null! },
+            "null-entries" => new TenantProviderEnablementReadModel { State = new TenantProviderEnablementState { Entries = null! } },
+            "null-command-ids" => new TenantProviderEnablementReadModel { ProjectedCommandMessageIds = null! },
+            "matched-null-entries" => new TenantProviderEnablementReadModel
+            {
+                LastSequenceNumber = 1,
+                State = new TenantProviderEnablementState { TenantId = TenantId, Entries = null! },
+            },
+            "matched-null-command-ids" => new TenantProviderEnablementReadModel
+            {
+                LastSequenceNumber = 1,
+                State = new TenantProviderEnablementState { TenantId = TenantId },
+                ProjectedCommandMessageIds = null!,
+            },
+            "nonzero-revision" => new TenantProviderEnablementReadModel { State = new TenantProviderEnablementState { Revision = 1 } },
+            "has-command-id" => new TenantProviderEnablementReadModel { ProjectedCommandMessageIds = ["msg-1"] },
+            "has-entry" => new TenantProviderEnablementReadModel
+            {
+                State = new TenantProviderEnablementState
+                {
+                    Entries = { ["openai:gpt-4o"] = new TenantProviderEntryState { Enabled = true } },
+                },
+            },
+            "has-projection-version" => new TenantProviderEnablementReadModel { ProjectionVersion = "foreign-v1" },
+            "has-projected-at" => new TenantProviderEnablementReadModel
+            {
+                ProjectedAt = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero),
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
+        };
+
+        model.IsScopedTo(TenantId).ShouldBeFalse();
+    }
+
+    /// <summary>An unscoped empty tenant model with a non-zero sequence fails closed instead of suppressing entries as EntryNotFound.</summary>
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(-1L)]
+    public async Task ProjectedProviderCatalogReaderRejectsUnscopedEmptyTenantModelWithNonZeroSequence(long lastSequenceNumber)
+    {
+        var store = new FakeReadModelStore();
+        store.Seed(StoreName, ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId), new ProviderCatalogReadModel
+        {
+            CatalogId = ProviderCatalogIdentity.PlatformTenantId,
+            TenantId = ProviderCatalogIdentity.PlatformTenantId,
+            Entries = [ValidEntry()],
+            StreamSequences = new Dictionary<string, long>(StringComparer.Ordinal)
+            {
+                [ProviderCatalogIdentity.EntryId(ProviderId, ModelId)] = 1,
+            },
+        });
+        store.Seed(StoreName, TenantProviderEnablementReadModelAddresses.Detail(TenantId), new TenantProviderEnablementReadModel
+        {
+            LastSequenceNumber = lastSequenceNumber,
+        });
+
+        IAgentAdministrationContextProvider context = Substitute.For<IAgentAdministrationContextProvider>();
+        context.GetContextAsync(false, Arg.Any<CancellationToken>())
+            .Returns(new AgentAdministrationContext(TenantId, "admin", IsAgentsAdmin: true));
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        gateway.ReadStreamAsync(Arg.Any<StreamReadRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                StreamReadRequest request = call.Arg<StreamReadRequest>();
+                return new StreamReadPage(request.Tenant, request.Domain, request.AggregateId, [],
+                    new StreamReadMetadata(0, null, null, lastSequenceNumber, 0, false, null));
+            });
+
+        var reader = new ProjectedProviderCatalogReader(
+            store,
+            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }),
+            context,
+            gateway);
+
+        ProviderCatalogEntryReadResult result = await reader.GetEntryAsync(TenantId, ProviderId, ModelId, CancellationToken.None);
+
+        result.Status.ShouldBe(ProviderCatalogInspectionStatus.Unavailable);
+        result.Entry.ShouldBeNull();
+        result.SourceTenantId.ShouldBeNull();
+        result.SourceProviderId.ShouldBeNull();
+        result.SourceModelId.ShouldBeNull();
+        gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
     private static ProviderCatalogEntryView ValidEntry(
         string providerId = ProviderId,
         string modelId = ModelId,

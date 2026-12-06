@@ -60,6 +60,11 @@ public sealed class ProjectedProviderCatalogReaderTests
                 tenant.State.Apply(new TenantProviderModelEnablementSet(tenantId, providerId, modelId,
                     scenario != "hidden", 1, "operator", null));
             }
+            else
+            {
+                // TenantProviderEnablementProjectionHandler initializes State.TenantId on every projected stream.
+                tenant.State.TenantId = tenantId;
+            }
             tenant.LastSequenceNumber = 1;
             store.Seed(storeName, TenantProviderEnablementReadModelAddresses.Detail(tenantId), tenant);
         }
@@ -107,6 +112,39 @@ public sealed class ProjectedProviderCatalogReaderTests
         context.GetContext().Returns(new AgentAdministrationContext(tenantId, "admin", IsAgentsAdmin: true));
         context.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => context.GetContext());
         IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        var reader = new ProjectedProviderCatalogReader(store,
+            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = storeName }), context, gateway);
+
+        ProviderCatalogEntryReadResult result = await reader.GetEntryAsync(tenantId, "openai", "gpt-x",
+            CancellationToken.None);
+
+        result.Status.ShouldBe(ProviderCatalogInspectionStatus.Unavailable);
+        result.Entry.ShouldBeNull();
+        gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(-1L)]
+    public async Task UnscopedEmptyTenantEnablementModelWithNonZeroSequenceReturnsUnavailableWithoutReadingStreams(
+        long lastSequenceNumber)
+    {
+        const string tenantId = "tenant-a";
+        const string storeName = "statestore";
+        var store = new FakeReadModelStore();
+        store.Seed(storeName, TenantProviderEnablementReadModelAddresses.Detail(tenantId),
+            new TenantProviderEnablementReadModel { LastSequenceNumber = lastSequenceNumber });
+        IAgentAdministrationContextProvider context = Substitute.For<IAgentAdministrationContextProvider>();
+        context.GetContext().Returns(new AgentAdministrationContext(tenantId, "admin", IsAgentsAdmin: true));
+        context.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => context.GetContext());
+        IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
+        gateway.ReadStreamAsync(Arg.Any<StreamReadRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                StreamReadRequest request = call.Arg<StreamReadRequest>();
+                return new StreamReadPage(request.Tenant, request.Domain, request.AggregateId, [],
+                    new StreamReadMetadata(0, null, null, lastSequenceNumber, 0, false, null));
+            });
         var reader = new ProjectedProviderCatalogReader(store,
             Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = storeName }), context, gateway);
 

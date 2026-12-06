@@ -1768,6 +1768,42 @@ public sealed class EventStoreProviderCatalogOperationsTests
             request.Domain == TenantProviderEnablementAggregate.Domain), Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(-1L)]
+    public async Task UnscopedEmptyTenantEnablementModelWithNonZeroSequenceReturnsUnavailableOnTenantAndPlatformReads(
+        long lastSequenceNumber)
+    {
+        SeedProjectedEntry(1);
+        _store.Seed(StoreName, TenantProviderEnablementReadModelAddresses.Detail(TenantId),
+            new TenantProviderEnablementReadModel { LastSequenceNumber = lastSequenceNumber });
+        _gateway.ReadStreamAsync(Arg.Any<StreamReadRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                StreamReadRequest request = call.Arg<StreamReadRequest>();
+                return new StreamReadPage(request.Tenant, request.Domain, request.AggregateId, [],
+                    new StreamReadMetadata(request.FromSequence, null, null, lastSequenceNumber, 0, false, null));
+            });
+
+        TenantProviderCatalogInspectionResult list = (await Operations().ListTenantEntriesAsync(includeDisabled: true))
+            .Value.ShouldNotBeNull();
+        TenantProviderCatalogInspectionResult detail = (await Operations().GetTenantEntryAsync("openai", "gpt-4o"))
+            .Value.ShouldNotBeNull();
+        TenantProviderEnablementInspectionResult platform = (await Operations()
+            .GetTenantEnablementAsync(TenantId, "openai", "gpt-4o")).Value.ShouldNotBeNull();
+
+        list.Status.ShouldBe(ProviderCatalogInspectionStatus.Unavailable);
+        list.Entries.ShouldBeEmpty();
+        list.ProjectedCommandMessageIds.ShouldBeNull();
+        detail.Status.ShouldBe(ProviderCatalogInspectionStatus.Unavailable);
+        detail.Entries.ShouldBeEmpty();
+        platform.Status.ShouldBe(ProviderCatalogInspectionStatus.Unavailable);
+        platform.Enabled.ShouldBeNull();
+        platform.Revision.ShouldBeNull();
+        platform.ProjectedCommandMessageIds.ShouldBeNull();
+        _gateway.ReceivedCalls().ShouldBeEmpty();
+    }
+
     private void SeedTenantDecisionView()
     {
         SeedProjectedEntry(1);
