@@ -15,11 +15,16 @@ public sealed class SecurityEventLogTests
     public void LostAcknowledgementRetryAfterSnapshotProducesOneOriginalDailyEvent()
     {
         var command = Original();
-        var state = new SecurityEventLogState();
-        state.Apply(SecurityEventLogAggregate.Handle(command, null, Envelope(command)).Events.Single().ShouldBeOfType<SecurityEventRecorded>());
-        var restored = JsonSerializer.Deserialize<SecurityEventLogState>(JsonSerializer.Serialize(state)).ShouldNotBeNull();
-        SecurityEventLogAggregate.Handle(command, restored, Envelope(command)).IsNoOp.ShouldBeTrue();
-        restored.Observations.Count.ShouldBe(1);
+        var recorded = SecurityEventLogAggregate.Handle(command, null, Envelope(command)).Events.Single().ShouldBeOfType<SecurityEventRecorded>();
+        var restored = Restore(MatchingObservation('c'), recorded.Observation, MatchingObservation('e'));
+        string before = JsonSerializer.Serialize(restored);
+
+        DomainResult result = SecurityEventLogAggregate.Handle(command, restored, Envelope(command));
+
+        result.IsNoOp.ShouldBeTrue();
+        result.Events.ShouldBeEmpty();
+        JsonSerializer.Serialize(restored).ShouldBe(before);
+        restored.Observations.Count.ShouldBe(3);
         restored.Observations[command.SecurityObservationId].ShouldBe(command);
     }
 
@@ -27,11 +32,86 @@ public sealed class SecurityEventLogTests
     [Fact]
     public void ChangedObservationNeverOverwritesOriginal()
     {
-        var command = Original();
+        var original = Original();
+        var restored = Restore(original);
+        var changed = original with { ReasonCode = "invalid-tag" };
+
+        AssertRejectionPreservesState(changed, restored, "ObservationConflict");
+        restored.Observations[original.SecurityObservationId].ShouldBe(original);
+    }
+
+    /// <summary>Verifies that a new observation can be appended to matching restored state.</summary>
+    [Fact]
+    public void NewObservationAppendsToMatchingRestoredScope()
+    {
+        var original = Original();
+        var second = MatchingObservation('e');
+        var third = MatchingObservation('f');
+        var restored = Restore(original, second, third);
+        var next = MatchingObservation('c');
+
+        DomainResult result = SecurityEventLogAggregate.Handle(next, restored, Envelope(next));
+
+        result.IsSuccess.ShouldBeTrue();
+        var recorded = result.Events.Single().ShouldBeOfType<SecurityEventRecorded>();
+        recorded.Observation.ShouldBe(next);
+        restored.Observations.Count.ShouldBe(3);
+        restored.Apply(recorded);
+        restored.Observations.Count.ShouldBe(4);
+        restored.Observations[original.SecurityObservationId].ShouldBe(original);
+        restored.Observations[second.SecurityObservationId].ShouldBe(second);
+        restored.Observations[third.SecurityObservationId].ShouldBe(third);
+        restored.Observations[next.SecurityObservationId].ShouldBe(next);
+    }
+
+    /// <summary>Verifies that a new observation is refused when any restored observation has a foreign scope.</summary>
+    [Theory]
+    [InlineData("tenant-b", 14, null)]
+    [InlineData("tenant-a", 15, null)]
+    [InlineData("tenant-b", 14, false)]
+    [InlineData("tenant-b", 14, true)]
+    [InlineData("tenant-a", 15, false)]
+    [InlineData("Tenant-a", 14, null)]
+    public void NewObservationIsRejectedForForeignRestoredScope(string tenant, int day, bool? foreignFirst)
+    {
+        var original = Original();
+        var foreign = ForeignObservation(tenant, day);
+        var restored = foreignFirst switch
+        {
+            true => Restore(foreign, original),
+            false => Restore(original, foreign),
+            null => Restore(foreign),
+        };
+
+        AssertRejectionPreservesState(MatchingObservation('c'), restored, "InvalidObservation");
+    }
+
+    /// <summary>Verifies that foreign scope takes precedence over both exact and changed retries.</summary>
+    [Theory]
+    [InlineData("tenant-b", 14, false, false)]
+    [InlineData("tenant-b", 14, false, true)]
+    [InlineData("tenant-a", 15, false, false)]
+    [InlineData("tenant-b", 14, true, false)]
+    [InlineData("tenant-a", 15, true, false)]
+    public void RetryIsRejectedForMixedRestoredScope(string tenant, int day, bool changeFacts, bool foreignFirst)
+    {
+        var original = Original();
+        var foreign = ForeignObservation(tenant, day);
+        var restored = foreignFirst ? Restore(foreign, original) : Restore(original, foreign);
+        var retry = changeFacts ? original with { ReasonCode = "invalid-tag" } : original;
+
+        AssertRejectionPreservesState(retry, restored, "InvalidObservation");
+    }
+
+    /// <summary>Verifies that a null entry before a foreign observation yields the typed scope rejection.</summary>
+    [Fact]
+    public void NullEntryBeforeForeignObservationIsRejectedWithoutChangingRestoredState()
+    {
         var state = new SecurityEventLogState();
-        state.Apply(new SecurityEventRecorded(command));
-        SecurityEventLogAggregate.Handle(command with { ReasonCode = "invalid-tag" }, state, Envelope(command)).IsRejection.ShouldBeTrue();
-        state.Observations[command.SecurityObservationId].ShouldBe(command);
+        state.Observations.Add(new string('e', 64), null!);
+        state.Apply(new SecurityEventRecorded(ForeignObservation("tenant-b", 14)));
+
+        AssertRejectionPreservesState(MatchingObservation('c'), RoundTrip(state), "InvalidObservation");
     }
 
     /// <summary>Verifies that recording is restricted to original authenticated route and day.</summary>
@@ -67,6 +147,47 @@ public sealed class SecurityEventLogTests
     private static RecordSecurityEvent Original()
         => new("security-observation-" + new string('b', 64), "tenant-a", "2026-10-14", new(2026, 10, 14, 10, 0, 0, TimeSpan.Zero),
             "scope-mismatch", new string('a', 64), "retained-key");
+
+    private static RecordSecurityEvent MatchingObservation(char digestCharacter)
+        => Original() with { SecurityObservationId = new string(digestCharacter, 64) };
+
+    private static RecordSecurityEvent ForeignObservation(string tenant, int day)
+        => Original() with
+        {
+            SecurityObservationId = new string('d', 64),
+            RoutingTenantId = tenant,
+            UtcDay = day == 14 ? "2026-10-14" : "2026-10-15",
+            ObservedAt = new(2026, 10, day, 10, 0, 0, TimeSpan.Zero),
+        };
+
+    private static SecurityEventLogState Restore(params RecordSecurityEvent[] observations)
+    {
+        var state = new SecurityEventLogState();
+        foreach (var observation in observations)
+        {
+            state.Apply(new SecurityEventRecorded(observation));
+        }
+
+        return RoundTrip(state);
+    }
+
+    private static SecurityEventLogState RoundTrip(SecurityEventLogState state)
+        => JsonSerializer.Deserialize<SecurityEventLogState>(JsonSerializer.Serialize(state)).ShouldNotBeNull();
+
+    private static void AssertRejectionPreservesState(RecordSecurityEvent command, SecurityEventLogState restored, string reason)
+    {
+        string before = JsonSerializer.Serialize(restored);
+
+        DomainResult result = SecurityEventLogAggregate.Handle(command, restored, Envelope(command));
+
+        JsonSerializer.Serialize(restored).ShouldBe(before);
+        result.IsRejection.ShouldBeTrue();
+        var rejected = result.Events.Single().ShouldBeOfType<SecurityEventRejected>();
+        rejected.Reason.ShouldBe(reason);
+        restored.Apply(rejected);
+        JsonSerializer.Serialize(restored).ShouldBe(before);
+    }
+
     private static CommandEnvelope Envelope(RecordSecurityEvent command)
         => new("receipt", command.RoutingTenantId, SecurityEventLogIdentity.Domain,
             SecurityEventLogIdentity.Create(command.RoutingTenantId, command.UtcDay), nameof(RecordSecurityEvent), [],
