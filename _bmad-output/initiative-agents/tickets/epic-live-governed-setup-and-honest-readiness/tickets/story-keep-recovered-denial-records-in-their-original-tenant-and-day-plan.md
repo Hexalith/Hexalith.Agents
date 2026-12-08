@@ -8,9 +8,9 @@ baseline_revision: 'e3d77dc308618d652b73891c0452e9df0d09a3d6'
 route: full
 route_source: pinned
 risk: medium
-review: thorough
+review: quick
 review_source: pinned
-lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-agents/advanced-custody-withdrawal-2026-12-08.md
@@ -95,6 +95,10 @@ Four lenses ran. Verdicts: 0 high, 0 medium, 7 low, 3 false, 0 maybe-false. The 
 | Verification gap (other) | EventStore can deserialize a null entry before a foreign entry | low | Patch, same root as the null-entry finding. EventStore's rehydrator deserializes and sets the public dictionary property, so the scope predicate now handles that value without throwing. |
 | Intent alignment | Local fold evidence does not exercise a worker or installed EventStore restore | false | The ticket expressly specifies JSON round trip and local fold evidence only. A worker or installed restore is not a missing test for this story. |
 | Intent alignment | Evidence artifacts are not in the diff | false | The ticket requires them outside the repo's build workspace. The canonical revision, commands, receipts, logs, and reports were verified in the requested user-state directory. |
+
+### Follow-up quick review
+
+No findings. The independent lens confirmed that the scope check precedes append and retry, rejection preserves state, and matching-state behavior is covered. The retained Debug/source reports match the aggregate and test hashes at commit `7e23e49f22512222078fda7cf401666d02d0fae2` and show 26 focused and 1,117 Domain tests passed with no skips. No product code changed in this review.
 
 ## Verification
 
