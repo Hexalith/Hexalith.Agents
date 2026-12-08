@@ -10,6 +10,10 @@ after: []
 
 # Governance Operations And Release Qualification
 
+## Active delivery scope — 2026-12-08
+
+Retain independently scoped operational controls, content-free audit, authorized governance records, and honest blocker reporting. The original Live outcome and completion criteria below are not an active release promise. Existing holds, retention, access and data-handling obligations continue. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
+
 ## Description
 
 Authorized governance and release operators can retain, hold, export, delete, and govern sensitive Agent data and policies, calculate qualification metrics under versioned contracts, and inspect current launch blockers without confusing deterministic implementation evidence with live release attainment.
@@ -72,6 +76,10 @@ R16 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 - release authority — _bmad-output/initiative-agents/launch-readiness-register.md
 
 ## Notes
+
+Dropped: 2026-12-08 — Story 8.1's new Live protected retention and legal-hold delivery, not existing obligations on retained data.
+
+Decision: 2026-12-08 — Hold the original 8.8 protected-disclosure acceptance. Keep 8.4–8.7 gated by their original acceptance and evidence requirements. Removed scheduling links to dropped entries are recorded as unmet inputs in the affected entries. Existing blocked outcomes and provenance remain visible, and the original RQ-1 gate remains NOT READY.
 
 Decision: 2026-12-08 — Withdraw dependent Live retention/hold, protected export, all-copy deletion and protected inspection from the release. Preserve obligations on already retained data, content-free audit, and independent operational work with its existing gates. RQ-1 remains NOT READY for its original scope. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
 

@@ -8,6 +8,10 @@ companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/ar
 
 # Hexalith Agents
 
+## Active delivery scope — 2026-12-08
+
+The active milestone is identity and operational security, not production-capable V1. Only independently authorized local or contract work may proceed. The original V1 outcome, requirements and completion criteria below remain the full contract, not the current delivery promise. Existing data obligations, fail-closed controls, exact-target availability and the original release gate remain binding. [Approved scope change](advanced-custody-withdrawal-2026-12-08.md).
+
 ## Description
 
 Hexalith Agents brings named, governed AI participants into tenant-scoped Hexalith conversations. The V1 participant, hexa, answers only explicit calls through the Conversation-owned entry point.
@@ -120,6 +124,8 @@ R34 (FR-34): Gate Content-Bearing Execution On Payload Protection Availability. 
 - v6 sprint archive — _bmad-output/initiative-agents/archive-v6/sprint-status.yaml
 
 ## Notes
+
+Decision: 2026-12-08 — Adopt the approved advanced-custody withdrawal for active scheduling in Epics 5, 6 and 8. Keep historical plans and evidence at their original level. No dropped work counts as an accepted prerequisite, and RQ-1 remains NOT READY.
 
 Decision: Epics 1–4 are historical delivery evidence only. Conflicting historical criteria are mustNotImplement and resolve through the replacement-authority map. The superseded 18-story Epic 5 is not executable.
 

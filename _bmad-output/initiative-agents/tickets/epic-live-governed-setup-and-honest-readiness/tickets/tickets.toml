@@ -45,6 +45,7 @@ after = [1, 2]
 hitl = false
 risk = "low"
 v6_key = "5-4-prove-trusted-principal-tenant-party-and-approver-readiness"
+notes = ["Decision: 2026-12-08 — Only the independent identity and operational-security milestone is active. Original Live acceptance is incomplete and undated. Story 5.12 does not satisfy this entry."]
 
 [[entry]]
 id = 5
@@ -70,7 +71,7 @@ after = [1, 5]
 hitl = false
 risk = "low"
 v6_key = "5-6-compose-agents-in-the-platform-owned-production-like-host"
-notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live host qualification is out of active delivery. Preserve local evidence and the existing contract."]
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live host qualification is out of active delivery. Preserve local evidence and the existing contract.", "Decision: 2026-12-08 — Out of the active Live queue. Original host acceptance and gates remain unmet. Any local harness or contract work requires separate scope."]
 
 [[entry]]
 id = 7
@@ -83,7 +84,7 @@ after = [2, 3, 4, 5, 6]
 hitl = false
 risk = "low"
 v6_key = "5-7-activate-hexa-only-when-setup-gates-pass"
-notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live activation is out of active delivery. Keep all existing setup and protection gates."]
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live activation is out of active delivery. Keep all existing setup and protection gates.", "Decision: 2026-12-08 — Out of the active Live queue. Preserve the original setup, protection and callability gates. No local fixture grants Live activation."]
 
 [[entry]]
 id = 8
@@ -133,3 +134,15 @@ after = []
 hitl = false
 risk = "low"
 v6_key = "5-11-restore-reproducible-build-and-host-verification"
+
+[[entry]]
+id = 12
+type = "story"
+title = "Keep Recovered Denial Records In Their Original Tenant And Day"
+description = "The local daily security log refuses restored records from another tenant or day without acknowledging a new denial record. Valid same-partition recording and exact retry retain their existing behavior."
+verify = "Round-trip the fold state and prove exact tenant/day refusal, unchanged rejected state, same-scope recording, no-op retry, and conflict in Debug/source tests."
+covers = ["R8", "R10", "R13"]
+after = []
+hitl = false
+risk = "medium"
+refine = true

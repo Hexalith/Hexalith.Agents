@@ -11,6 +11,10 @@ status: "in-progress"
 
 # One Safe Automatic Conversation Response
 
+## Active delivery scope — 2026-12-08
+
+Retain Story 6.1's local deterministic Goal A and existing fail-closed controls. Live adoption stays on hold. The original workflow, acceptance and evidence requirements below remain the full contract, not scheduled delivery. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
+
 ## Description
 
 A Conversation Participant can use the sole **Call hexa** action and receive exactly one safe attributed response, or a precise fail-closed outcome before any unsafe Provider or Conversation effect.
@@ -87,6 +91,12 @@ R23 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 - release authority — _bmad-output/initiative-agents/launch-readiness-register.md
 
 ## Notes
+
+Dropped: 2026-12-08 — Stories 6.2–6.7 as Live delivery rows. Preserve the refusal, safety, cost, capacity, idempotency and accessibility controls and their evidence. This does not close any Live acceptance criterion.
+
+Parked: R2, R3, R7, R12, R16, R17, R19, R21, R22 — Only their Epic 6 Live delivery and acceptance are parked by the withdrawal. The underlying requirements, existing controls and coverage elsewhere stay binding.
+
+Decision: 2026-12-08 — Hold the original Story 6.8 runtime-contract scope. Its withdrawn Live inputs remain unmet; any different local acceptance needs independent authorization.
 
 Decision: 2026-12-08 — Preserve Story 6.1's local deterministic Goal A and any independently authorized local controls. The dependent Live context, generation, posting and reply journeys are withdrawn from the active release. Live adoption remains on hold and historical results keep their original evidence level. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
 
