@@ -2,11 +2,15 @@
 title: Hexalith Agents
 status: final
 created: 2026-06-23
-updated: 2026-11-20
+updated: 2026-12-08
 type: "prd"
 ---
 
 # PRD: Hexalith Agents
+
+## Active delivery scope — 2026-12-08
+
+The project owner withdrew advanced custody and its dependent Live features from the active release scope. The planned output is an identity and operational-security milestone, not a production-capable V1. Withdraw protected Conversation Context capture, generation, proposal and posting flows, protected inspection and export, and all-copy erasure as release deliverables. Keep FR-34, existing data duties under §§9–11, and the original RQ-1 gate as binding guardrails. No plaintext substitute or live authority follows from scope withdrawal. The original V1 feature requirements below document the full contract, not the current delivery promise. [Approved scope and backlog disposition](../advanced-custody-withdrawal-2026-12-08.md).
 
 ## Approved MVP custody amendment — 2026-10-28
 
@@ -806,6 +810,7 @@ Live content-bearing execution must remain disabled while the `EXT-PROTECTION-1`
 
 ## 5. Non-Goals
 
+- The active delivery milestone does not include advanced custody or any Live feature requiring it. This scope exclusion does not revise the original V1 protection guarantees or the obligations for existing data.
 - V1 will not provide long-term Agent memory.
 - V1 will not connect Agents to tools or allow Agents to perform business actions outside adding approved or automatic replies to Conversations.
 - V1 will not retrieve from project content, folder content, file content, or external knowledge bases.

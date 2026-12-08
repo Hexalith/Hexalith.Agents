@@ -73,4 +73,6 @@ R16 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 
 ## Notes
 
+Decision: 2026-12-08 — Withdraw dependent Live retention/hold, protected export, all-copy deletion and protected inspection from the release. Preserve obligations on already retained data, content-free audit, and independent operational work with its existing gates. RQ-1 remains NOT READY for its original scope. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
+
 Decision: Governance branches may proceed when the declared prerequisites for those branches are met. RQ-1 is not an entry.

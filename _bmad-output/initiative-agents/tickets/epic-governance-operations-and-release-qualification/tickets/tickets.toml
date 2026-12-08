@@ -9,6 +9,7 @@ after = ["5.2", "5.8", "7.6"]
 hitl = false
 risk = "low"
 v6_key = "8-1-retain-sensitive-content-and-apply-legal-holds"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw planned Live protected retention and legal-hold delivery. Do not remove any existing hold or handling obligation."]
 
 [[entry]]
 id = 2
@@ -21,6 +22,7 @@ after = [1]
 hitl = false
 risk = "low"
 v6_key = "8-2-export-authorized-audit-content-securely"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw Live protected export delivery. No export readiness is inferred."]
 
 [[entry]]
 id = 3
@@ -33,6 +35,7 @@ after = [1]
 hitl = false
 risk = "low"
 v6_key = "8-3-delete-protected-content-and-purge-projections"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw Live protected deletion and all-copy erasure delivery. Do not label data Erased without the original required evidence."]
 
 [[entry]]
 id = 4
@@ -45,6 +48,7 @@ after = ["5.3", "5.5", "6.3", "6.4"]
 hitl = false
 risk = "low"
 v6_key = "8-4-operate-safety-cost-and-governance-policies"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Retain independently scoped safety, cost and governance work under its existing prerequisites."]
 
 [[entry]]
 id = 5
@@ -57,6 +61,7 @@ after = ["5.5", "6.1", "6.2", "6.3", "6.4", "6.5", "6.6", "6.7", "6.8", "7.1", "
 hitl = false
 risk = "low"
 v6_key = "8-5-calculate-runtime-and-product-metrics-deterministically"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Retain separately authorized operational metrics. Do not derive release evidence from withdrawn Live functionality."]
 
 [[entry]]
 id = 6
@@ -69,6 +74,7 @@ after = ["5.2", "5.3", "5.4", "5.5", "5.6", "5.7", "6.7", "7.1", "7.2", "7.3", "
 hitl = false
 risk = "low"
 v6_key = "8-6-prove-accessible-localized-responsive-and-performant-ui"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Retain independent UI quality work for in-scope features. The withdrawn journeys cannot provide release evidence."]
 
 [[entry]]
 id = 7
@@ -81,6 +87,7 @@ after = ["5.5", "5.1", "5.2", "5.3", "5.4", "5.6", "5.7", "5.8", "5.9", "5.10", 
 hitl = false
 risk = "low"
 v6_key = "8-7-inspect-launch-evidence-and-blockers"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Retain honest evidence and blocker reporting. Original RQ-1 remains NOT READY and dropped prerequisites do not count as met."]
 
 [[entry]]
 id = 8
@@ -93,3 +100,4 @@ after = ["5.4", "5.8", "7.1", 1]
 hitl = false
 risk = "low"
 v6_key = "8-8-inspect-audit-evidence-under-durable-compliance-governance"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw protected-content Live inspection. Preserve content-free audit, and the original authority and approval boundary."]

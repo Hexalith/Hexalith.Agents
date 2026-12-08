@@ -88,4 +88,6 @@ R23 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 
 ## Notes
 
+Decision: 2026-12-08 — Preserve Story 6.1's local deterministic Goal A and any independently authorized local controls. The dependent Live context, generation, posting and reply journeys are withdrawn from the active release. Live adoption remains on hold and historical results keep their original evidence level. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
+
 Decision: Keep Story 6.1 in progress for approved deterministic Goal A. The live Workflow adoption and qualification remain gated.

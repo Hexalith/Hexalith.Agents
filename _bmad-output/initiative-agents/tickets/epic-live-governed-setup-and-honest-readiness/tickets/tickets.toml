@@ -57,6 +57,7 @@ after = [2, 3, 4]
 hitl = false
 risk = "low"
 v6_key = "5-5-publish-authoritative-readiness-and-provider-state-contracts"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Keep unstarted and gated by 5.4. Any separate contract milestone needs Product to redefine its entry and output."]
 
 [[entry]]
 id = 6
@@ -69,6 +70,7 @@ after = [1, 5]
 hitl = false
 risk = "low"
 v6_key = "5-6-compose-agents-in-the-platform-owned-production-like-host"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live host qualification is out of active delivery. Preserve local evidence and the existing contract."]
 
 [[entry]]
 id = 7
@@ -81,6 +83,7 @@ after = [2, 3, 4, 5, 6]
 hitl = false
 risk = "low"
 v6_key = "5-7-activate-hexa-only-when-setup-gates-pass"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live activation is out of active delivery. Keep all existing setup and protection gates."]
 
 [[entry]]
 id = 8
@@ -93,6 +96,7 @@ after = [1, 6]
 hitl = false
 risk = "low"
 v6_key = "5-8-protect-sensitive-agent-content-at-the-eventstore-boundary"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw delivery of the production protection engine and binding from active scope. Preserve FR-34 and the exact installed acceptance contract."]
 
 [[entry]]
 id = 9

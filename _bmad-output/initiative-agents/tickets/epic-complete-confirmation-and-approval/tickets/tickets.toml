@@ -9,6 +9,7 @@ after = ["5.4", "5.8", "6.1", "6.2", "6.3", "6.4", "6.5", "6.8"]
 hitl = false
 risk = "low"
 v6_key = "7-1-create-and-discover-a-pending-proposal"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw the Live creation and discovery of protected proposals."]
 
 [[entry]]
 id = 2
@@ -21,6 +22,7 @@ after = ["5.8", 1]
 hitl = false
 risk = "low"
 v6_key = "7-2-edit-an-immutable-proposal-version"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw Live editing of protected proposal versions."]
 
 [[entry]]
 id = 3
@@ -33,6 +35,7 @@ after = ["5.8", 1, 2]
 hitl = false
 risk = "low"
 v6_key = "7-3-regenerate-under-fresh-gates"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw Live regeneration of protected proposals."]
 
 [[entry]]
 id = 4
@@ -45,6 +48,7 @@ after = ["5.8", 1]
 hitl = false
 risk = "low"
 v6_key = "7-4-approve-and-post-one-selected-version"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw Live approval and posting of protected proposals."]
 
 [[entry]]
 id = 5
@@ -57,6 +61,7 @@ after = [1, 4]
 hitl = false
 risk = "low"
 v6_key = "7-5-reject-or-abandon-a-proposal"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw the new Live rejection and abandonment workflow. Existing data obligations remain."]
 
 [[entry]]
 id = 6
@@ -69,6 +74,7 @@ after = ["6.1", 1]
 hitl = false
 risk = "low"
 v6_key = "7-6-expire-a-proposal-deterministically"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw the new Live proposal expiry workflow. Existing retention and cleanup obligations remain."]
 
 [[entry]]
 id = 7
@@ -81,3 +87,4 @@ after = ["6.8", 1, 2, 3, 4, 5, 6]
 hitl = false
 risk = "low"
 v6_key = "7-7-restore-posting-failed-recovery-and-proposal-state-parity"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Withdraw Live protected proposal recovery and parity delivery. Preserve prior evidence and failure guards."]

@@ -21,6 +21,7 @@ after = ["5.8", 1]
 hitl = false
 risk = "low"
 v6_key = "6-2-use-the-complete-authorized-conversation-or-block"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live protected Conversation Context collection is outside the release. Retain the refusal boundary and independent local evidence."]
 
 [[entry]]
 id = 3
@@ -33,6 +34,7 @@ after = ["5.8", 1, 2]
 hitl = false
 risk = "low"
 v6_key = "6-3-block-unsafe-prompt-context-or-output"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live prompt/context/output execution is outside the release. Retain safety rules and independently authorized local controls."]
 
 [[entry]]
 id = 4
@@ -45,6 +47,7 @@ after = ["5.8", 1, 2, 3]
 hitl = false
 risk = "low"
 v6_key = "6-4-generate-within-hard-cost-reservations"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live generation is outside the release. Preserve independent cost controls and local results."]
 
 [[entry]]
 id = 5
@@ -57,6 +60,7 @@ after = [4]
 hitl = false
 risk = "low"
 v6_key = "6-5-enforce-capacity-backpressure-and-tenant-fairness"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live call-time capacity and fairness delivery for withdrawn interactions is outside the plan. Preserve local contracts and existing prerequisites."]
 
 [[entry]]
 id = 6
@@ -69,6 +73,7 @@ after = ["5.4", 3, 4, 5]
 hitl = false
 risk = "low"
 v6_key = "6-6-join-and-post-exactly-once-as-hexa"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Live automatic joining and posting are outside the release. Keep idempotency and authorization protections."]
 
 [[entry]]
 id = 7
@@ -81,6 +86,7 @@ after = [1, 2, 3, 4, 5, 6]
 hitl = false
 risk = "low"
 v6_key = "6-7-call-hexa-and-follow-automatic-status-accessibly"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. The Live call-and-status journey is outside the release. Retain governed historical states and accessibility obligations."]
 
 [[entry]]
 id = 8
@@ -93,3 +99,4 @@ after = ["5.8", 2, 3, 6]
 hitl = false
 risk = "low"
 v6_key = "6-8-add-missing-fail-closed-runtime-contract-members"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Retain existing fail-closed contracts. Only separately authorized local contract work may proceed."]

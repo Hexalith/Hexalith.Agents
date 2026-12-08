@@ -34,6 +34,10 @@ sources:
 
 # Hexalith Agents - Experience Spine
 
+## Active delivery scope — 2026-12-08
+
+Protected Live proposal, reply, inspection, export and deletion journeys are not release promises for the current identity and operational-security milestone. In Launch readiness, Audit evidence and Audit governance, keep the current blocked outcomes and provenance on existing surfaces. Do not present withdrawn work as Available or unperformed deletion as `Erased`. Historical views remain governed. The underlying behavioral rules below are unchanged. [Approved scope change](../advanced-custody-withdrawal-2026-12-08.md).
+
 ## Approved MVP custody amendment — 2026-10-28
 
 The owner instruction **apply recommended** adopts the [pragmatic MVP custody scope](../sprint-change-proposal-2026-10-28-mvp-custody/sprint-change-proposal-2026-10-28-mvp-custody.md). For current work priority and milestone acceptance, separate ordinary identity/operational-security work from deferred Luna/independent-authority/immutable-archive provisioning. The full requirements below remain applicable to deferred features. This is a planning/development milestone: current Human/approver evidence still requires custody, and no protected-content, history, export, destruction, live readiness or release path gains an exception. Full dependency contracts, target/date/command/status pins, FR-34, existing retention and RQ-1 remain enforced. The amendment's scope matrix and acceptance criteria govern this bounded milestone; it supplies no reduced executable contract or availability claim.

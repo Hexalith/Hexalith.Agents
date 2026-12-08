@@ -173,6 +173,10 @@ title: "Architecture Spine - Hexalith Agents"
 
 # Architecture Spine - Hexalith Agents
 
+## Active delivery scope — 2026-12-08
+
+Advanced custody and the dependent Live execution, audit-content and deletion delivery are outside the active plan. The protections in AD-14, AD-22 and AD-27 remain binding for their existing boundaries. Retain independent trusted admission and content-free audit under AD-30 without a new provider path, relaxed currentness or changed default refusals. [Approved scope change](../advanced-custody-withdrawal-2026-12-08.md).
+
 ## Qualification as of 2026-11-21
 
 **RQ-1 is NOT READY.** Parties, Conversations, Secrets and Host have committed their contracts. All four still require passing owner evidence at their exact targets to reach `Available`. The [November correction](../sprint-change-proposal-2026-11-20/sprint-change-proposal-2026-11-20.md) records the local build and host results. The [external dependency register](../external-dependency-register.md) governs owner qualification and the [launch-readiness register](../launch-readiness-register.md) governs release. The October custody amendment below continues to apply.

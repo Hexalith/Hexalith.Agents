@@ -18,6 +18,10 @@ ticket: 4
 baseline_revision: "4e79df1f8b4e91c8f7ec73f935ed9212950b596b"
 ---
 
+## Active delivery scope — 2026-12-08
+
+Continue the independent identity and operational-security work milestone only. The original Live story remains incomplete, Phase 0 blocked, and no integration date is set. Advanced custody delivery is withdrawn, not deferred on a dated plan. Human/approver operations with inseparable custody requirements, Live availability and the frozen acceptance contract below are unchanged. [Approved scope change](../../../advanced-custody-withdrawal-2026-12-08.md).
+
 ## Approved MVP scope amendment — 2026-10-28
 
 The owner approved the [pragmatic MVP custody amendment](../../../sprint-change-proposal-2026-10-28-mvp-custody/sprint-change-proposal-2026-10-28-mvp-custody.md). Add a bounded identity/operational-security work milestone; defer Luna/authority/WORM provisioning and advanced custody delivery. This changes current work priority and milestone acceptance, not the complete parent contract preserved below. Current Human/approver custody checks, all shared availability/admission gates, FR-34, retention/history and erasure obligations remain enforced. No partial result completes Story 5.4 or advances a full dependency record. The amendment contains the retained/blocked path matrix, Given/When/Then milestone criteria and exact owner handoff.

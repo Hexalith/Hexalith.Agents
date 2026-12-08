@@ -6,9 +6,14 @@ covers: ["R7", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R
 sources: ["_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md"]
 companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md", "_bmad-output/initiative-agents/external-dependency-register.md", "_bmad-output/initiative-agents/launch-readiness-register.md"]
 after: ["epic-live-governed-setup-and-honest-readiness", "epic-one-safe-automatic-conversation-response"]
+status: "dropped"
 ---
 
 # Complete Confirmation And Approval
+
+## Active delivery scope — 2026-12-08
+
+The Live protected proposal workflow in Stories 7.1–7.7 is withdrawn from the active release. Keep historic evidence and obligations for any existing data. The original outcomes and requirements below are not delivered and no guard is removed. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
 
 ## Description
 

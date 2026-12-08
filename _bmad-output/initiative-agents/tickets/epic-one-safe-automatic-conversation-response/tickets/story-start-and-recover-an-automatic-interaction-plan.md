@@ -13,6 +13,10 @@ ticket: 1
 baseline_revision: "72d7b65bba7ccdb534d5e1c5f0be37573bcc848a"
 ---
 
+## Active delivery scope — 2026-12-08
+
+The local deterministic Goal A slice and its evidence remain in scope. This is not a Live adoption path. The original Live hold and fail-closed controls remain in effect. [Approved scope change](../../../advanced-custody-withdrawal-2026-12-08.md).
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent
