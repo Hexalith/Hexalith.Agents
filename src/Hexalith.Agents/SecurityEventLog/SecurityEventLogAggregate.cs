@@ -27,6 +27,13 @@ public sealed class SecurityEventLogAggregate : EventStoreAggregate<SecurityEven
             return DomainResult.Rejection([new SecurityEventRejected("InvalidObservation")]);
         }
 
+        if (state?.Observations.Values.Any(observation => observation is null
+            || observation.RoutingTenantId != command.RoutingTenantId
+            || observation.UtcDay != command.UtcDay) == true)
+        {
+            return DomainResult.Rejection([new SecurityEventRejected("InvalidObservation")]);
+        }
+
         if (state?.Observations.TryGetValue(command.SecurityObservationId, out RecordSecurityEvent? original) == true)
         {
             return original == command ? DomainResult.NoOp() : DomainResult.Rejection([new SecurityEventRejected("ObservationConflict")]);
