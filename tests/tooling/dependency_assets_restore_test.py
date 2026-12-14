@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.server
 import json
 import importlib
 from unittest.mock import patch
@@ -9,6 +10,7 @@ import sys
 import os
 import subprocess
 import tempfile
+import threading
 import unittest
 import zipfile
 from pathlib import Path
@@ -442,6 +444,224 @@ public sealed class ProbeTask : Microsoft.Build.Utilities.Task {
                     CONSUMER.enforce_asset_policy([{**receipt, "selected": [*selected[:-1], {**selected[-1], "version": "2.0.0"}]}], baseline)
                     with self.assertRaisesRegex(ValueError, "baseline changed"):
                         CONSUMER.enforce_asset_policy([{**receipt, "consumer": "unreviewed-consumer"}], baseline)
+
+    def test_prepare_consumer_emits_explicit_nuget_audit_policy_without_weakening_high_or_critical(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="agents-consumer-audit-policy-") as temporary:
+            root = Path(temporary)
+            feed = root / "feed"
+            feed.mkdir()
+            consumer = root / "consumer"
+            identities = [("Hexalith.Agents.Contracts", "1.0.0")]
+            CONSUMER.prepare_consumer(consumer, feed, identities, identities)
+
+            project = consumer / "PackageConsumer.csproj"
+            project_xml = ElementTree.fromstring(project.read_text(encoding="utf-8"))
+            property_values = {
+                element.tag.rsplit("}", 1)[-1]: (element.text or "").strip()
+                for group in project_xml.findall("PropertyGroup")
+                for element in group
+            }
+            self.assertEqual(property_values.get("NuGetAudit"), "true")
+            self.assertEqual(property_values.get("NuGetAuditMode"), "all")
+            self.assertEqual(property_values.get("TreatWarningsAsErrors"), "true")
+            self.assertEqual(property_values.get("WarningsNotAsErrors"), "$(WarningsNotAsErrors);NU1901;NU1902")
+            for forbidden in ("NoWarn", "NuGetAuditSuppress", "MSBuildWarningsAsMessages", "TreatAsLocalProperty"):
+                self.assertNotIn(forbidden, property_values)
+
+            result = self.run_command(
+                consumer,
+                "msbuild",
+                str(project),
+                "-nologo",
+                "-getProperty:NuGetAudit,NuGetAuditMode,TreatWarningsAsErrors,WarningsNotAsErrors,NoWarn",
+                "-p:Configuration=Release",
+                "/nr:false",
+            )
+            properties = json.loads(result.stdout)["Properties"]
+            self.assertEqual(properties["NuGetAudit"], "true")
+            self.assertEqual(properties["NuGetAuditMode"], "all")
+            self.assertEqual(properties["TreatWarningsAsErrors"], "true")
+            exemptions = {token.strip().upper() for token in properties["WarningsNotAsErrors"].split(";") if token.strip()}
+            self.assertIn("NU1901", exemptions)
+            self.assertIn("NU1902", exemptions)
+            for blocking in ("NU1900", "NU1903", "NU1904", "NU1905"):
+                self.assertNotIn(blocking, exemptions)
+            suppressed = {token.strip().upper() for token in properties["NoWarn"].split(";") if token.strip()}
+            for code in ("NU1900", "NU1901", "NU1902", "NU1903", "NU1904", "NU1905"):
+                self.assertNotIn(code, suppressed)
+
+    def test_prepare_consumer_exempts_only_low_and_moderate_nuget_audit_findings_from_warnings_as_errors(self) -> None:
+        transitive_id = "Probe.AuditTransitive"
+        package_id = "Hexalith.Agents.Contracts"
+
+        class VulnerabilityFeedHandler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, format: str, *args: object) -> None:
+                pass
+
+            def do_GET(self) -> None:
+                base = f"http://127.0.0.1:{self.server.server_port}"
+                parts = self.path.strip("/").split("/")
+                if len(parts) < 2 or not parts[0].isdigit():
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                severity = int(parts[0])
+                route = "/" + "/".join(parts[1:])
+                if route == "/v3/index.json":
+                    payload = {
+                        "version": "3.0.0",
+                        "resources": [
+                            {"@id": f"{base}/{severity}/v3/vuln/index.json", "@type": "VulnerabilityInfo/6.7.0"}
+                        ],
+                    }
+                elif route == "/v3/vuln/index.json":
+                    payload = [
+                        {
+                            "@name": "base",
+                            "@id": f"{base}/{severity}/v3/vuln/base.json",
+                            "@updated": "2026-01-01T00:00:00Z",
+                        }
+                    ]
+                elif route == "/v3/vuln/base.json":
+                    payload = {
+                        transitive_id.lower(): [
+                            {
+                                "url": "https://example.invalid/advisories/probe",
+                                "severity": severity,
+                                "versions": "[1.0.0]",
+                            }
+                        ]
+                    }
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                body = json.dumps(payload).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), VulnerabilityFeedHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{server.server_port}"
+            with tempfile.TemporaryDirectory(prefix="agents-consumer-audit-restore-") as temporary:
+                root = Path(temporary)
+                feed = root / "feed"
+                feed.mkdir()
+                with zipfile.ZipFile(feed / f"{transitive_id}.1.0.0.nupkg", "w") as archive:
+                    archive.writestr(
+                        f"{transitive_id}.nuspec",
+                        f"<package><metadata><id>{transitive_id}</id><version>1.0.0</version>"
+                        "<authors>Fixture</authors><description>Transitive audit fixture</description>"
+                        "</metadata></package>",
+                    )
+                    archive.writestr("lib/net11.0/_._", b"")
+                with zipfile.ZipFile(feed / f"{package_id}.1.0.0.nupkg", "w") as archive:
+                    archive.writestr(
+                        f"{package_id}.nuspec",
+                        f"<package><metadata><id>{package_id}</id><version>1.0.0</version>"
+                        "<authors>Fixture</authors><description>Consumer audit fixture</description>"
+                        "<dependencies><group targetFramework=\"net11.0\">"
+                        f"<dependency id=\"{transitive_id}\" version=\"[1.0.0]\" exclude=\"Build,Analyzers\" />"
+                        "</group></dependencies></metadata></package>",
+                    )
+                    archive.writestr("lib/net11.0/Probe.Contracts.dll", self.contracts)
+
+                identities = [(package_id, "1.0.0")]
+                for severity, code, should_fail in (
+                    (0, "NU1901", False),
+                    (1, "NU1902", False),
+                    (2, "NU1903", True),
+                    (3, "NU1904", True),
+                ):
+                    with self.subTest(severity=severity, code=code):
+                        consumer = root / f"case-{code.lower()}"
+                        CONSUMER.prepare_consumer(consumer, feed, identities, identities)
+                        project = consumer / "PackageConsumer.csproj"
+                        audit_config = consumer / "AuditNuGet.config"
+                        configuration = ElementTree.Element("configuration")
+                        sources = ElementTree.SubElement(configuration, "packageSources")
+                        ElementTree.SubElement(sources, "clear")
+                        ElementTree.SubElement(sources, "add", {"key": "local", "value": str(feed)})
+                        ElementTree.SubElement(
+                            sources,
+                            "add",
+                            {
+                                "key": "audit",
+                                "value": f"{base}/{severity}/v3/index.json",
+                                "allowInsecureConnections": "true",
+                            },
+                        )
+                        mapping = ElementTree.SubElement(configuration, "packageSourceMapping")
+                        local_map = ElementTree.SubElement(mapping, "packageSource", {"key": "local"})
+                        ElementTree.SubElement(local_map, "package", {"pattern": package_id})
+                        ElementTree.SubElement(local_map, "package", {"pattern": transitive_id})
+                        audit_map = ElementTree.SubElement(mapping, "packageSource", {"key": "audit"})
+                        ElementTree.SubElement(audit_map, "package", {"pattern": "unrelated.*"})
+                        ElementTree.ElementTree(configuration).write(audit_config, encoding="utf-8")
+
+                        packages = consumer / "packages"
+                        environment = {
+                            **os.environ,
+                            "DOTNET_CLI_UI_LANGUAGE": "en-US",
+                            "NUGET_HTTP_CACHE_PATH": str(consumer / "http-cache"),
+                            "NUGET_PACKAGES": str(packages),
+                        }
+                        restore = subprocess.run(
+                            [
+                                "dotnet",
+                                "restore",
+                                str(project),
+                                "--configfile",
+                                str(audit_config),
+                                "--packages",
+                                str(packages),
+                                "--no-cache",
+                                "--force-evaluate",
+                                "/m:1",
+                                "/nr:false",
+                            ],
+                            cwd=consumer,
+                            env=environment,
+                            text=True,
+                            capture_output=True,
+                            timeout=60,
+                        )
+                        output = restore.stdout + restore.stderr
+                        if should_fail:
+                            self.assertNotEqual(restore.returncode, 0, output)
+                            self.assertIn(f"error {code}:", output)
+                        else:
+                            self.assertEqual(restore.returncode, 0, output)
+                            self.assertIn(f"warning {code}:", output)
+                            self.assertNotIn(f"error {code}:", output)
+                            built = subprocess.run(
+                                [
+                                    "dotnet",
+                                    "build",
+                                    str(project),
+                                    "--no-restore",
+                                    "-c",
+                                    "Release",
+                                    "/m:1",
+                                    "/nr:false",
+                                ],
+                                cwd=consumer,
+                                env=environment,
+                                text=True,
+                                capture_output=True,
+                                timeout=60,
+                            )
+                            build_output = built.stdout + built.stderr
+                            self.assertEqual(built.returncode, 0, build_output)
+                            self.assertNotIn(f"error {code}:", build_output)
+        finally:
+            server.shutdown()
+            server.server_close()
 
     def run_command(self, root: Path, *args: str):
         result = subprocess.run(["dotnet", *args], cwd=root,
