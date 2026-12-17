@@ -27,9 +27,12 @@ public sealed class SecurityEventLogAggregate : EventStoreAggregate<SecurityEven
             return DomainResult.Rejection([new SecurityEventRejected("InvalidObservation")]);
         }
 
-        if (state?.Observations.Values.Any(observation => observation is null
-            || observation.RoutingTenantId != command.RoutingTenantId
-            || observation.UtcDay != command.UtcDay) == true)
+        if (state is not null && (state.Observations is null
+            || state.Observations.Any(entry => entry.Value is not { } observation
+                || !string.Equals(entry.Key, observation.SecurityObservationId, StringComparison.Ordinal)
+                || !IsObservationId(observation.SecurityObservationId)
+                || observation.RoutingTenantId != command.RoutingTenantId
+                || observation.UtcDay != command.UtcDay)))
         {
             return DomainResult.Rejection([new SecurityEventRejected("InvalidObservation")]);
         }
@@ -51,7 +54,20 @@ public sealed class SecurityEventLogAggregate : EventStoreAggregate<SecurityEven
             return false;
         }
 
-        string digest = value.StartsWith(prefix, StringComparison.Ordinal) ? value[prefix.Length..] : value;
-        return digest.Length == 64 && digest.All(char.IsAsciiHexDigitLower);
+        ReadOnlySpan<char> digest = value.StartsWith(prefix, StringComparison.Ordinal) ? value.AsSpan(prefix.Length) : value.AsSpan();
+        if (digest.Length != 64)
+        {
+            return false;
+        }
+
+        foreach (char character in digest)
+        {
+            if (!char.IsAsciiHexDigitLower(character))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
