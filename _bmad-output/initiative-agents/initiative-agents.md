@@ -125,6 +125,8 @@ R34 (FR-34): Gate Content-Bearing Execution On Payload Protection Availability. 
 
 ## Notes
 
+Decision: 2026-12-17 — Continue the independent identity and operational-security milestone under the December 8 approval. The [5.4 dependency proposal disposition](spec-story-5-4-dependency-unblock/spec-story-5-4-dependency-unblock.md#active-delivery-disposition) records which parts of the original owner work may inform local slices. Original Live 5.4 acceptance is undated and blocked, and RQ-1 remains NOT READY.
+
 Decision: 2026-12-08 — Adopt the approved advanced-custody withdrawal for active scheduling in Epics 5, 6 and 8. Keep historical plans and evidence at their original level. No dropped work counts as an accepted prerequisite, and RQ-1 remains NOT READY.
 
 Decision: Epics 1–4 are historical delivery evidence only. Conflicting historical criteria are mustNotImplement and resolve through the replacement-authority map. The superseded 18-story Epic 5 is not executable.

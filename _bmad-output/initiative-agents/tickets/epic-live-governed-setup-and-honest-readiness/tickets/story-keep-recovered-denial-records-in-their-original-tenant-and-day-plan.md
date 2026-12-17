@@ -3,7 +3,7 @@ title: Keep Recovered Denial Records In Their Original Tenant And Day
 type: bugfix
 ticket: 12
 created: '2026-12-08'
-status: built
+status: done
 baseline_revision: 'e3d77dc308618d652b73891c0452e9df0d09a3d6'
 route: full
 route_source: pinned
