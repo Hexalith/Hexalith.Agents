@@ -87,6 +87,8 @@ R20 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 
 ## Notes
 
+Decision: 2026-12-17 — Approve [Story 5.13, Reject malformed recovered denial indexes](tickets/story-reject-malformed-recovered-denial-indexes.md), as the Agents Runtime Maintainer's next local slice after Story 5.12. The ticket defines the AD-30 fold acceptance and Debug/source verification for a separate build session. Story 5.4 Live qualification and its downstream holds stay blocked.
+
 Decision: 2026-12-08 — Approve Story 5.12 as the first independently buildable local slice of 5.4. It has no Live prerequisite and satisfies no downstream gate. Keep 5.9–5.11 and their prerequisites unchanged. Board approval does not start the build.
 
 Decision: 2026-12-08 — The subsequent [advanced custody withdrawal](../../advanced-custody-withdrawal-2026-12-08.md) removes coupled Live delivery from active scope. Story 5.4 keeps its separate operational milestone and blocked original Live acceptance. Story 5.5 stays unstarted and gated. No Live acceptance is planned for Stories 5.6/5.7, and Story 5.8's delivery is withdrawn. Prior schedule notes below are historical for the withdrawn scope. Existing guards and local evidence stand.
