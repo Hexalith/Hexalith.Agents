@@ -10,6 +10,22 @@ namespace Hexalith.Agents.Tests;
 /// <summary>Pure original daily recording and serialized deduplication; supplies no replicated spool or ACL evidence.</summary>
 public sealed class SecurityEventLogTests
 {
+    /// <summary>Verifies that a first observation replays under its own ID.</summary>
+    [Fact]
+    public void FirstObservationIsRecordedUnderItsOwnId()
+    {
+        var command = Original();
+        DomainResult result = SecurityEventLogAggregate.Handle(command, null, Envelope(command));
+
+        result.IsSuccess.ShouldBeTrue();
+        var recorded = result.Events.Single().ShouldBeOfType<SecurityEventRecorded>();
+        recorded.Observation.ShouldBe(command);
+        var state = new SecurityEventLogState();
+        state.Apply(recorded);
+        state.Observations.Single().Key.ShouldBe(command.SecurityObservationId);
+        state.Observations[command.SecurityObservationId].ShouldBe(command);
+    }
+
     /// <summary>Verifies that lost acknowledgement retry after snapshot produces one original daily event.</summary>
     [Fact]
     public void LostAcknowledgementRetryAfterSnapshotProducesOneOriginalDailyEvent()
@@ -112,6 +128,40 @@ public sealed class SecurityEventLogTests
         state.Apply(new SecurityEventRecorded(ForeignObservation("tenant-b", 14)));
 
         AssertRejectionPreservesState(MatchingObservation('c'), RoundTrip(state), "InvalidObservation");
+    }
+
+    /// <summary>Verifies that malformed recovered indexes prevent appends and retry acknowledgements.</summary>
+    [Theory]
+    [InlineData("null-index", false)]
+    [InlineData("null-index", true)]
+    [InlineData("wrong-key", false)]
+    [InlineData("wrong-key", true)]
+    [InlineData("swapped-keys", false)]
+    [InlineData("swapped-keys", true)]
+    [InlineData("case-only-key", false)]
+    [InlineData("case-only-key", true)]
+    [InlineData("malformed-id", false)]
+    [InlineData("malformed-id", true)]
+    public void MalformedRestoredIndexRejectsNewObservationAndRetry(string defect, bool retryOriginal)
+    {
+        var original = Original();
+        var other = MatchingObservation('e');
+        var malformed = other with { SecurityObservationId = "invalid-id" };
+        var state = new SecurityEventLogState
+        {
+            Observations = defect switch
+            {
+                "null-index" => null!,
+                "wrong-key" => new() { [original.SecurityObservationId] = original, [new string('f', 64)] = other },
+                "swapped-keys" => new() { [original.SecurityObservationId] = other, [other.SecurityObservationId] = original },
+                "case-only-key" => new() { [original.SecurityObservationId] = original, [other.SecurityObservationId.ToUpperInvariant()] = other },
+                "malformed-id" => new() { [original.SecurityObservationId] = original, [malformed.SecurityObservationId] = malformed },
+                _ => throw new ArgumentOutOfRangeException(nameof(defect)),
+            },
+        };
+        var command = retryOriginal ? original : MatchingObservation('c');
+
+        AssertRejectionPreservesState(command, RoundTrip(state), "InvalidObservation");
     }
 
     /// <summary>Verifies that recording is restricted to original authenticated route and day.</summary>
