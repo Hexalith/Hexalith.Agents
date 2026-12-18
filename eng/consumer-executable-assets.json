@@ -104,14 +104,14 @@
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-        "sha256": "6d57750dadc0bdbd3c6eed558ca918b6fa83b50b242cd519a3ed8fa10504e3ad"
+        "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8"
       },
       {
         "kind": "analyzer",
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.CodeFixes.dll",
-        "sha256": "5e96e6853dea09cd2f4a60a13ebf03d492fcb9a838e9cb76a69d88673c7fb7fc"
+        "sha256": "9b65455986327ffd3d492abb2a046c4a7115bc465a1c5a4d0e275564225edf29"
       },
       {
         "kind": "assembly",
@@ -153,7 +153,7 @@
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-        "sha256": "6d57750dadc0bdbd3c6eed558ca918b6fa83b50b242cd519a3ed8fa10504e3ad"
+        "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8"
       },
       {
         "kind": "import",
@@ -460,14 +460,14 @@
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-        "sha256": "6d57750dadc0bdbd3c6eed558ca918b6fa83b50b242cd519a3ed8fa10504e3ad"
+        "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8"
       },
       {
         "kind": "analyzer",
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.CodeFixes.dll",
-        "sha256": "5e96e6853dea09cd2f4a60a13ebf03d492fcb9a838e9cb76a69d88673c7fb7fc"
+        "sha256": "9b65455986327ffd3d492abb2a046c4a7115bc465a1c5a4d0e275564225edf29"
       },
       {
         "kind": "analyzer",
@@ -523,7 +523,7 @@
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-        "sha256": "6d57750dadc0bdbd3c6eed558ca918b6fa83b50b242cd519a3ed8fa10504e3ad"
+        "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8"
       },
       {
         "kind": "assembly",
@@ -784,14 +784,14 @@
       "kind": "analyzer",
       "package": "StackExchange.Redis",
       "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-      "sha256": "6d57750dadc0bdbd3c6eed558ca918b6fa83b50b242cd519a3ed8fa10504e3ad",
+      "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8",
       "version": "$catalog"
     },
     {
       "kind": "analyzer",
       "package": "StackExchange.Redis",
       "path": "analyzers/dotnet/cs/StackExchange.Redis.CodeFixes.dll",
-      "sha256": "5e96e6853dea09cd2f4a60a13ebf03d492fcb9a838e9cb76a69d88673c7fb7fc",
+      "sha256": "9b65455986327ffd3d492abb2a046c4a7115bc465a1c5a4d0e275564225edf29",
       "version": "$catalog"
     },
     {
@@ -847,7 +847,7 @@
       "kind": "assembly",
       "package": "StackExchange.Redis",
       "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-      "sha256": "6d57750dadc0bdbd3c6eed558ca918b6fa83b50b242cd519a3ed8fa10504e3ad",
+      "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8",
       "version": "$catalog"
     },
     {
