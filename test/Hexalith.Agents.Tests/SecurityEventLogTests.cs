@@ -253,10 +253,16 @@ public sealed class SecurityEventLogTests
         AssertRejectionPreservesState(changed, RoundTrip(state), "InvalidObservation");
     }
 
+    private static readonly string[] FactDefects =
+        ["default-time", "offset", "wrong-day", "wrong-month", "null-reason", "empty-reason", "blank-reason", "unknown-reason", "case-reason",
+         "null-version", "empty-version", "blank-version", "null-digest", "short-digest", "long-digest", "non-ascii", "non-hex-ending"];
+
+    /// <summary>Supplies the same single-field defects for incoming observations.</summary>
+    public static TheoryData<string> IncomingFactCases => new(FactDefects);
+
     /// <summary>Pairs each single-field defect with every command path and both index orders.</summary>
     public static MatrixTheoryData<string, string, bool> MalformedFactCases => new(
-        ["default-time", "offset", "wrong-day", "null-reason", "empty-reason", "blank-reason", "unknown-reason", "case-reason",
-         "null-version", "empty-version", "blank-version", "null-digest", "short-digest", "long-digest", "non-ascii", "non-hex-ending"],
+        FactDefects,
         ["append", "exact", "changed", "malformed-id-retry"],
         [false, true]);
 
@@ -265,30 +271,9 @@ public sealed class SecurityEventLogTests
     [MemberData(nameof(MalformedFactCases))]
     public void MalformedRestoredFactsRejectCommand(string defect, string operation, bool malformedFirst)
     {
-        var original = defect == "default-time"
-            ? Original() with { UtcDay = "0001-01-01", ObservedAt = DateTimeOffset.MinValue.AddHours(1) }
-            : Original();
+        var original = ValidObservationFor(defect);
         var other = original with { SecurityObservationId = new string('e', 64) };
-        var malformed = defect switch
-        {
-            "default-time" => other with { ObservedAt = default },
-            "offset" => other with { ObservedAt = other.ObservedAt.ToOffset(TimeSpan.FromHours(1)) },
-            "wrong-day" => other with { ObservedAt = other.ObservedAt.AddDays(1) },
-            "null-reason" => other with { ReasonCode = null! },
-            "empty-reason" => other with { ReasonCode = "" },
-            "blank-reason" => other with { ReasonCode = " " },
-            "unknown-reason" => other with { ReasonCode = "unknown" },
-            "case-reason" => other with { ReasonCode = "Scope-mismatch" },
-            "null-version" => other with { DigestKeyVersion = null! },
-            "empty-version" => other with { DigestKeyVersion = "" },
-            "blank-version" => other with { DigestKeyVersion = " " },
-            "null-digest" => other with { UntrustedFieldsHmac = null! },
-            "short-digest" => other with { UntrustedFieldsHmac = new string('a', 63) },
-            "long-digest" => other with { UntrustedFieldsHmac = new string('a', 65) },
-            "non-ascii" => other with { UntrustedFieldsHmac = "１" + new string('a', 63) },
-            "non-hex-ending" => other with { UntrustedFieldsHmac = new string('a', 63) + "g" },
-            _ => throw new ArgumentOutOfRangeException(nameof(defect)),
-        };
+        var malformed = WithMalformedFact(other, defect);
         var restored = malformedFirst ? Restore(malformed, original) : Restore(original, malformed);
         var command = operation switch
         {
@@ -300,6 +285,39 @@ public sealed class SecurityEventLogTests
         };
 
         AssertRejectionPreservesState(command, restored, "InvalidObservation");
+    }
+
+    /// <summary>Rejects malformed commands before first recording, append or retry lookup.</summary>
+    [Theory]
+    [MemberData(nameof(IncomingFactCases))]
+    public void MalformedIncomingFactsRejectCommand(string defect)
+    {
+        var original = ValidObservationFor(defect);
+        var command = WithMalformedFact(original, defect);
+        var other = original with { SecurityObservationId = new string('e', 64) };
+
+        AssertRejectionPreservesState(command, null, "InvalidObservation");
+        AssertRejectionPreservesState(command, Restore(other), "InvalidObservation");
+        AssertRejectionPreservesState(command, Restore(original), "InvalidObservation");
+    }
+
+    /// <summary>Valid changes to individual facts conflict even when the digest differs only in case.</summary>
+    [Theory]
+    [InlineData("time")]
+    [InlineData("version")]
+    [InlineData("digest-case")]
+    public void ChangedDenialFactConflictsAfterRecovery(string field)
+    {
+        var original = Original();
+        var changed = field switch
+        {
+            "time" => original with { ObservedAt = original.ObservedAt.AddTicks(1) },
+            "version" => original with { DigestKeyVersion = "another-key" },
+            "digest-case" => original with { UntrustedFieldsHmac = original.UntrustedFieldsHmac.ToUpperInvariant() },
+            _ => throw new ArgumentOutOfRangeException(nameof(field)),
+        };
+
+        AssertRejectionPreservesState(changed, Restore(original), "ObservationConflict");
     }
 
     /// <summary>Verifies that all supported reasons and mixed-case digests survive recording, recovery and retries.</summary>
@@ -318,7 +336,9 @@ public sealed class SecurityEventLogTests
         var restored = Restore(original);
         var next = MatchingObservation('e') with { ObservedAt = original.ObservedAt.AddHours(1) };
 
+        string beforeAppend = JsonSerializer.Serialize(restored);
         var append = SecurityEventLogAggregate.Handle(next, restored, Envelope(next));
+        JsonSerializer.Serialize(restored).ShouldBe(beforeAppend);
 
         restored.Apply(append.Events.Single().ShouldBeOfType<SecurityEventRecorded>());
         JsonSerializer.Serialize(restored).ShouldBe(JsonSerializer.Serialize(Restore(original, next)));
@@ -361,6 +381,34 @@ public sealed class SecurityEventLogTests
         result.IsRejection.ShouldBe(!accepted);
     }
 
+    private static RecordSecurityEvent ValidObservationFor(string defect)
+        => defect == "default-time"
+            ? Original() with { UtcDay = "0001-01-01", ObservedAt = DateTimeOffset.MinValue.AddHours(1) }
+            : Original();
+
+    private static RecordSecurityEvent WithMalformedFact(RecordSecurityEvent observation, string defect)
+        => defect switch
+        {
+            "default-time" => observation with { ObservedAt = default },
+            "offset" => observation with { ObservedAt = observation.ObservedAt.ToOffset(TimeSpan.FromHours(1)) },
+            "wrong-day" => observation with { ObservedAt = observation.ObservedAt.AddDays(1) },
+            "wrong-month" => observation with { ObservedAt = observation.ObservedAt.AddMonths(-1) },
+            "null-reason" => observation with { ReasonCode = null! },
+            "empty-reason" => observation with { ReasonCode = "" },
+            "blank-reason" => observation with { ReasonCode = " " },
+            "unknown-reason" => observation with { ReasonCode = "unknown" },
+            "case-reason" => observation with { ReasonCode = "Scope-mismatch" },
+            "null-version" => observation with { DigestKeyVersion = null! },
+            "empty-version" => observation with { DigestKeyVersion = "" },
+            "blank-version" => observation with { DigestKeyVersion = " " },
+            "null-digest" => observation with { UntrustedFieldsHmac = null! },
+            "short-digest" => observation with { UntrustedFieldsHmac = new string('a', 63) },
+            "long-digest" => observation with { UntrustedFieldsHmac = new string('a', 65) },
+            "non-ascii" => observation with { UntrustedFieldsHmac = "１" + new string('a', 63) },
+            "non-hex-ending" => observation with { UntrustedFieldsHmac = new string('a', 63) + "g" },
+            _ => throw new ArgumentOutOfRangeException(nameof(defect)),
+        };
+
     private static RecordSecurityEvent Original()
         => new("security-observation-" + new string('b', 64), "tenant-a", "2026-10-14", new(2026, 10, 14, 10, 0, 0, TimeSpan.Zero),
             "scope-mismatch", new string('a', 64), "retained-key");
@@ -391,7 +439,7 @@ public sealed class SecurityEventLogTests
     private static SecurityEventLogState RoundTrip(SecurityEventLogState state)
         => JsonSerializer.Deserialize<SecurityEventLogState>(JsonSerializer.Serialize(state)).ShouldNotBeNull();
 
-    private static void AssertRejectionPreservesState(RecordSecurityEvent command, SecurityEventLogState restored, string reason)
+    private static void AssertRejectionPreservesState(RecordSecurityEvent command, SecurityEventLogState? restored, string reason)
     {
         string before = JsonSerializer.Serialize(restored);
 
@@ -401,7 +449,7 @@ public sealed class SecurityEventLogTests
         result.IsRejection.ShouldBeTrue();
         var rejected = result.Events.Single().ShouldBeOfType<SecurityEventRejected>();
         rejected.Reason.ShouldBe(reason);
-        restored.Apply(rejected);
+        restored?.Apply(rejected);
         JsonSerializer.Serialize(restored).ShouldBe(before);
     }
 
