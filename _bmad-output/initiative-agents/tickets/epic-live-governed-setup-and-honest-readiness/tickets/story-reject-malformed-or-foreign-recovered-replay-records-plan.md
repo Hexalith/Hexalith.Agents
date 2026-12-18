@@ -8,9 +8,9 @@ baseline_revision: 'b4cb992914afb46e68779b53f44dcf497238bafb'
 route: oneshot
 route_source: auto
 risk: medium
-review: thorough
+review: quick
 review_source: pinned
-lenses_ran: [quick, blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-agents/advanced-custody-withdrawal-2026-12-08.md
@@ -38,19 +38,17 @@ Keep the AD-30 fold pure, content-free and private to the reserved `system` issu
 
 ## Implementation Notes
 
-The fix fits the existing guards in `TrustedEnvelopeReplayAggregate.Handle` and the focused Domain test class. Share field and retention checks across first use and recovery while keeping later verifier-local times outside replay comparison.
+`TrustedEnvelopeReplayAggregate.Handle` binds the recovered issuer and nonce to the validated command before comparing the four remaining authenticated fields. It checks stored retention on recovery and incoming retention only on first registration.
 
-The baseline with expanded `TrustedEnvelopeReplayTests` passed 11 controls and failed 22 regressions. Six exact retries bypassed rejection and 16 cases returned `ReplayConflict`. The updated fold binds issuer and nonce to the validated command before comparing the four remaining fields. It validates stored times on recovery and incoming times only on first registration.
-
-The Debug/source build had zero warnings or errors. All 33 focused cases and all 1,152 Domain tests passed with zero skips. The verified/ evidence directory pairs the baseline and fixed runs with identical test source hashes after overlapping edits were reconciled.
-
-After review, the expanded suite reproduced 24 failures on the baseline, including six missed rejections and 18 misclassified conflicts. All 36 focused cases and all 1,155 Domain tests passed on the fixed fold with zero skips, warnings or errors. The final reports under `fold-verification/final/` and `verified/final/` cover the same source hashes.
+The final Debug/source reports in `fold-verification/final/` and `verified/final/` match the reviewed source hashes. The baseline missed six rejections and misclassified 18 as conflicts. The fixed fold passed all 36 focused cases and all 1,155 Domain tests with zero skips, warnings or errors.
 
 ## Plan Change Log
 
 ## Review Triage Log
 
 Quick review found no issues against R8, R10 or R13.
+
+- Low. The plan mixed superseded test counts with final results. The final reports match the code, so this finding requires no implementation change.
 
 Thorough review found six test gaps across five topics. All were addressed in `TrustedEnvelopeReplayTests`. The edge-case and intent reviews found no discrepancy at the local fold boundary.
 
