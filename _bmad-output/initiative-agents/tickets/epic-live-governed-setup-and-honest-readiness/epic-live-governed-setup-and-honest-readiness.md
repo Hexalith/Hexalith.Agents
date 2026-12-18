@@ -87,6 +87,10 @@ R20 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 
 ## Notes
 
+Decision: 2026-12-18 — Approve [Story 5.14, Reject malformed or foreign recovered replay records](tickets/story-reject-malformed-or-foreign-recovered-replay-records.md), as the Agents Runtime Maintainer's next independent local slice in the identity and operational-security milestone. The ticket defines AD-30 recovered-state validation for `TrustedEnvelopeReplay` and Debug/source verification for a separate build session. Story 5.4 Live qualification remains blocked and undated, and the holds on Stories 5.5 and 6.1, the advanced-custody withdrawal, FR-34, and RQ-1 remain unchanged.
+
+Decision: 2026-12-18 — Close [Story 5.12, Keep Recovered Denial Records In Their Original Tenant And Day](tickets/story-keep-recovered-denial-records-in-their-original-tenant-and-day.md), as `done` for local fold acceptance. PR [#6](https://github.com/Hexalith/Hexalith.Agents/pull/6) passed CI, merged to `main` (`fe16f218`), and shipped in `v2.1.6` (`d557848`) with retained Debug/source evidence (26 focused and 1,117 Domain tests passed, zero skips) and a clean follow-up review. This local slice satisfies no Story 5.4 Live or downstream gate.
+
 Decision: 2026-12-17 — Approve [Story 5.13, Reject malformed recovered denial indexes](tickets/story-reject-malformed-recovered-denial-indexes.md), as the Agents Runtime Maintainer's next local slice after Story 5.12. The ticket defines the AD-30 fold acceptance and Debug/source verification for a separate build session. Story 5.4 Live qualification and its downstream holds stay blocked.
 
 Decision: 2026-12-08 — Approve Story 5.12 as the first independently buildable local slice of 5.4. It has no Live prerequisite and satisfies no downstream gate. Keep 5.9–5.11 and their prerequisites unchanged. Board approval does not start the build.
