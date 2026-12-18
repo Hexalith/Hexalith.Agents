@@ -3,14 +3,14 @@ title: Reject malformed recovered denial facts
 type: bugfix
 ticket: 16
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: '83481190563d753b2902a1ca35aa293e755d25e8'
 route: oneshot
 route_source: auto
 risk: medium
-review: quick
+review: thorough
 review_source: pinned
-lenses_ran: [quick]
+lenses_ran: [quick, blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-agents/advanced-custody-withdrawal-2026-12-08.md
@@ -55,3 +55,33 @@ Quick review found no issues. No patches or deferrals.
 - Follow the [Debug/source commands](story-reject-malformed-recovered-denial-indexes.md#debugsource-commands) in separate `run-with-temp bash` sessions with fresh artifacts. Run the new tests against the baseline first and inspect the focused XML for an incorrect append, acknowledgement or conflict.
 - Vary one field at a time in both index orders. Check new IDs, intact exact and changed retries, and valid commands for the malformed ID. Isolate the default timestamp on day 0001-01-01 and the same instant at a nonzero offset. Exercise all six valid reasons, mixed-case digests, first and subsequent recordings, replay, no-op and conflict.
 - After the fix, require nonempty passing `SecurityEventLogTests` and full `Hexalith.Agents.Tests` reports with zero skips. Retain revision, hashes, commands, receipts, logs and XML under `${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-16-recovered-denial-facts`.
+
+## Code Review
+
+### 2026-12-19
+
+**Code review complete.** 0 `decision-needed`, 4 `patch`, 0 `defer`, 1 rejected.
+
+Independent thorough review of `8348119..90c2570` (same tree as merge `959a842`). Blind and verification reviewers identified test improvements. The intent reviewer found no divergence. The edge-case reviewer returned an empty list. Direct inspection found no production defect. Locations below refer to `90c2570`.
+
+- [x] [Review][Patch] Medium — Cover a different month with the same day number. The next-day case alone would pass if the full date comparison became a day-of-month comparison. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:276]
+- [x] [Review][Patch] Medium — Exercise malformed incoming facts against absent and valid state, including the same-instant offset retry. The restored-record matrix alone cannot detect removal of the shared command guard. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:266]
+- [x] [Review][Patch] Low — Compare serialized state after successful append handling and before replay. Idempotent replay could hide an early insertion in the six valid cases. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:321]
+- [x] [Review][Patch] Low — Extend changed-reason conflicts to valid changes in timestamp, version and digest case to detect partial equality or normalization. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:330]
+
+#### Acceptance evidence
+
+- R8 and R10 — The validated command binds tenant and invariant UTC day to the route. Each restored entry must match ordinal key, ID, tenant, day and full date. Both paths reject default or offset timestamps, unsupported reasons, blank versions and anything except 64 ASCII hex characters. The scan precedes lookup, including for same-instant retries. [src/Hexalith.Agents/SecurityEventLog/SecurityEventLogAggregate.cs:18–65]
+- R13 — JSON recovery covers 16 defects × four operations × both orders. The helper requires one typed `InvalidObservation` rejection, zero recordings and unchanged serialized state after handling and rejection replay. All six allowed reasons and mixed-case digests exercise first recording, append, exact no-op and changed-reason conflict. Existing tests cover replay including the explicit null-index stop. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:13–151,256–332,380–405]
+- C1, C3, C4 and C5 — The pure fold checks format only. Routing, contracts, recorded replay and disclosure are unchanged. No key access, recomputation, external execution or repair. All Live and dependency holds remain in force, including blocked undated 5.4, gated 5.5, held Live 6.1 and RQ-1 NOT READY.
+- Checked source hashes, preparation receipts and XML in the retained red and green directories. The baseline had 32 appends, 34 acknowledgements (including both offset orders) and 62 conflicts instead of refusals. All 54 controls passed. Fresh Debug/source run `review.PiHrOxmb` reproduced the green results with 182 focused and 1,300 Domain passes, zero skips, warnings or errors.
+
+#### Resolution
+
+All four test patches applied and reviewed in `42dfc42` on 2026-12-19. No open findings. The recovery matrix adds eight wrong-month cases. Each of the 17 incoming cases covers first recording, append and retry. Three more cases isolate valid time, version and digest-case conflicts. All six valid paths now compare state before replay. Production code remains identical to `90c2570`.
+
+Debug/source run `patch.OMt6vqul` passed 210 focused and 1,328 Domain tests with zero skips, warnings or errors. Verified hashes and XML include every previous focused case and all 28 additions. Source preparation succeeded with the existing advisory about the missing local Platform release tag. Local evidence only.
+
+#### Rejected
+
+- **False** — The story and plan already override Story 5.13’s example evidence directory and describe the expected malformed-fact failures.
