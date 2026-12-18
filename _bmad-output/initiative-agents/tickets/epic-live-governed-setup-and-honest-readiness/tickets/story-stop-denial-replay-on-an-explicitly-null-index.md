@@ -12,7 +12,7 @@ context:
   - _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-reject-malformed-recovered-denial-indexes.md
   - CONTRIBUTING.md
 after: [13]
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---
@@ -73,4 +73,4 @@ Use [Build and test](../../../../../CONTRIBUTING.md#build-and-test) and the [Sto
 ## Notes
 
 - Risk is medium because silently rebuilding the index could hide earlier denials or permit duplicate recording.
-- Assumption: Use the existing contradictory-history exception type for failed recorded-event replay. The proposed check distinguishes corruption from a conflicting recorded observation.
+- Decision: 2026-12-18 — Approved the local replay requirements and verification for a separate build. A null index stops recorded-event replay with a content-free `InvalidOperationException` and leaves the snapshot unchanged.
