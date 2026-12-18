@@ -3,7 +3,7 @@ title: Reject malformed recovered denial indexes
 type: bugfix
 ticket: 13
 created: '2026-12-17'
-status: built
+status: done
 baseline_revision: '12bb978af67e799b5f593bac48b9a3db4885560c'
 route: oneshot
 route_source: auto

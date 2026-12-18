@@ -3,7 +3,7 @@ title: Reject malformed or foreign recovered replay records
 type: bugfix
 ticket: 14
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: 'b4cb992914afb46e68779b53f44dcf497238bafb'
 route: oneshot
 route_source: auto
