@@ -3,7 +3,7 @@ title: Stop denial replay on an explicitly null index
 type: bugfix
 ticket: 15
 created: '2026-12-18'
-status: built
+status: done
 baseline_revision: 'becc71381975136624cea9e6b7560360f1018269'
 route: oneshot
 route_source: auto
