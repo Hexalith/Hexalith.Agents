@@ -253,6 +253,84 @@ public sealed class SecurityEventLogTests
         AssertRejectionPreservesState(changed, RoundTrip(state), "InvalidObservation");
     }
 
+    /// <summary>Pairs each single-field defect with every command path and both index orders.</summary>
+    public static MatrixTheoryData<string, string, bool> MalformedFactCases => new(
+        ["default-time", "offset", "wrong-day", "null-reason", "empty-reason", "blank-reason", "unknown-reason", "case-reason",
+         "null-version", "empty-version", "blank-version", "null-digest", "short-digest", "long-digest", "non-ascii", "non-hex-ending"],
+        ["append", "exact", "changed", "malformed-id-retry"],
+        [false, true]);
+
+    /// <summary>Verifies that any malformed facts take precedence over recording and retry decisions.</summary>
+    [Theory]
+    [MemberData(nameof(MalformedFactCases))]
+    public void MalformedRestoredFactsRejectCommand(string defect, string operation, bool malformedFirst)
+    {
+        var original = defect == "default-time"
+            ? Original() with { UtcDay = "0001-01-01", ObservedAt = DateTimeOffset.MinValue.AddHours(1) }
+            : Original();
+        var other = original with { SecurityObservationId = new string('e', 64) };
+        var malformed = defect switch
+        {
+            "default-time" => other with { ObservedAt = default },
+            "offset" => other with { ObservedAt = other.ObservedAt.ToOffset(TimeSpan.FromHours(1)) },
+            "wrong-day" => other with { ObservedAt = other.ObservedAt.AddDays(1) },
+            "null-reason" => other with { ReasonCode = null! },
+            "empty-reason" => other with { ReasonCode = "" },
+            "blank-reason" => other with { ReasonCode = " " },
+            "unknown-reason" => other with { ReasonCode = "unknown" },
+            "case-reason" => other with { ReasonCode = "Scope-mismatch" },
+            "null-version" => other with { DigestKeyVersion = null! },
+            "empty-version" => other with { DigestKeyVersion = "" },
+            "blank-version" => other with { DigestKeyVersion = " " },
+            "null-digest" => other with { UntrustedFieldsHmac = null! },
+            "short-digest" => other with { UntrustedFieldsHmac = new string('a', 63) },
+            "long-digest" => other with { UntrustedFieldsHmac = new string('a', 65) },
+            "non-ascii" => other with { UntrustedFieldsHmac = "１" + new string('a', 63) },
+            "non-hex-ending" => other with { UntrustedFieldsHmac = new string('a', 63) + "g" },
+            _ => throw new ArgumentOutOfRangeException(nameof(defect)),
+        };
+        var restored = malformedFirst ? Restore(malformed, original) : Restore(original, malformed);
+        var command = operation switch
+        {
+            "append" => original with { SecurityObservationId = new string('c', 64) },
+            "exact" => original,
+            "changed" => original with { ReasonCode = "invalid-tag" },
+            "malformed-id-retry" => other,
+            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
+        };
+
+        AssertRejectionPreservesState(command, restored, "InvalidObservation");
+    }
+
+    /// <summary>Verifies that all supported reasons and mixed-case digests survive recording, recovery and retries.</summary>
+    [Theory]
+    [InlineData("invalid-tag")]
+    [InlineData("scope-mismatch")]
+    [InlineData("unknown-principal")]
+    [InlineData("stale-authority")]
+    [InlineData("replay-conflict")]
+    [InlineData("unavailable-owner")]
+    public void ValidDenialFactsSurviveRecovery(string reason)
+    {
+        var original = Original() with { ReasonCode = reason, UntrustedFieldsHmac = "Af" + new string('0', 62), DigestKeyVersion = "v2" };
+        var first = SecurityEventLogAggregate.Handle(original, null, Envelope(original));
+        first.Events.Single().ShouldBe(new SecurityEventRecorded(original));
+        var restored = Restore(original);
+        var next = MatchingObservation('e') with { ObservedAt = original.ObservedAt.AddHours(1) };
+
+        var append = SecurityEventLogAggregate.Handle(next, restored, Envelope(next));
+
+        restored.Apply(append.Events.Single().ShouldBeOfType<SecurityEventRecorded>());
+        JsonSerializer.Serialize(restored).ShouldBe(JsonSerializer.Serialize(Restore(original, next)));
+        string before = JsonSerializer.Serialize(restored);
+        var retry = SecurityEventLogAggregate.Handle(original, restored, Envelope(original));
+        retry.IsNoOp.ShouldBeTrue();
+        retry.Events.ShouldBeEmpty();
+        JsonSerializer.Serialize(restored).ShouldBe(before);
+        var changed = original with { ReasonCode = reason == "invalid-tag" ? "scope-mismatch" : "invalid-tag" };
+        AssertRejectionPreservesState(changed, restored, "ObservationConflict");
+    }
+
     /// <summary>Verifies that recording is restricted to original authenticated route and day.</summary>
     [Theory]
     [InlineData("tenant-b", "2026-10-14")]
