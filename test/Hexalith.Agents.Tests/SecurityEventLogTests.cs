@@ -142,11 +142,16 @@ public sealed class SecurityEventLogTests
     [InlineData("case-only-key", true)]
     [InlineData("malformed-id", false)]
     [InlineData("malformed-id", true)]
+    [InlineData("non-hex-ending", false)]
+    [InlineData("non-hex-ending", true)]
     public void MalformedRestoredIndexRejectsNewObservationAndRetry(string defect, bool retryOriginal)
     {
         var original = Original();
         var other = MatchingObservation('e');
-        var malformed = other with { SecurityObservationId = "invalid-id" };
+        var malformed = other with
+        {
+            SecurityObservationId = defect == "non-hex-ending" ? "security-observation-" + new string('b', 63) + "g" : "invalid-id",
+        };
         var state = new SecurityEventLogState
         {
             Observations = defect switch
@@ -155,13 +160,26 @@ public sealed class SecurityEventLogTests
                 "wrong-key" => new() { [original.SecurityObservationId] = original, [new string('f', 64)] = other },
                 "swapped-keys" => new() { [original.SecurityObservationId] = other, [other.SecurityObservationId] = original },
                 "case-only-key" => new() { [original.SecurityObservationId] = original, [other.SecurityObservationId.ToUpperInvariant()] = other },
-                "malformed-id" => new() { [original.SecurityObservationId] = original, [malformed.SecurityObservationId] = malformed },
+                "malformed-id" or "non-hex-ending" => new() { [original.SecurityObservationId] = original, [malformed.SecurityObservationId] = malformed },
                 _ => throw new ArgumentOutOfRangeException(nameof(defect)),
             },
         };
         var command = retryOriginal ? original : MatchingObservation('c');
 
         AssertRejectionPreservesState(command, RoundTrip(state), "InvalidObservation");
+    }
+
+    /// <summary>Verifies that an unrelated malformed entry takes precedence over a retry conflict.</summary>
+    [Fact]
+    public void MalformedRestoredIndexTakesPrecedenceOverChangedFacts()
+    {
+        var original = Original();
+        var state = new SecurityEventLogState();
+        state.Apply(new SecurityEventRecorded(original));
+        state.Observations.Add(new string('f', 64), MatchingObservation('e'));
+        var changed = original with { ReasonCode = "invalid-tag" };
+
+        AssertRejectionPreservesState(changed, RoundTrip(state), "InvalidObservation");
     }
 
     /// <summary>Verifies that recording is restricted to original authenticated route and day.</summary>

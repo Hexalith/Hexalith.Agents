@@ -56,3 +56,23 @@ The follow-up review found no remaining issues. The retained green build and bot
 - Add the focused regressions first. Use the approved [ticket commands](story-reject-malformed-recovered-denial-indexes.md#debugsource-commands) with pinned source preparation in separate `run-with-temp bash` sessions for red and green. Inspect red XML for null-index, wrong valid ID, swapped keys, case-only mismatch, and malformed embedded ID failures on both a new observation and a retry.
 - Apply the fold fix after confirming red. Require a passing focused class and a passing full Domain project with zero skips. Inspect state after handling and rejection replay, and verify first append, recovered multi-entry append, exact retry, and changed-facts conflict.
 - Retain commands, canonical revision, source hashes, preparation receipts, logs, and xUnit reports in `${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-13-recovered-denial-indexes/`.
+
+## Code Review
+
+### 2026-12-18
+
+**Code review complete.** 0 decision-needed, 3 patch, 1 defer, 2 rejected.
+
+Reviewed the six files from `12bb978` through `0957275`. The retained source hashes match the baseline and reviewed changes. The xUnit reports show ten expected baseline failures, then 37 focused and 1,128 Domain passes with zero skips.
+
+- [x] [Review][Patch] Test new commands and exact retries with a matching key and full-length prefixed digest ending in a non-hex character [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:149]
+- [x] [Review][Patch] Check that an unrelated malformed entry makes a changed-facts retry return `InvalidObservation` before `ObservationConflict` [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:162]
+- [x] [Review][Patch] Store each verification run separately so interrupted reruns cannot pair new source hashes with old passing XML [_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-reject-malformed-recovered-denial-indexes.md:56]
+- [x] [Review][Defer] Replay of recorded events over an explicitly null snapshot index [src/Hexalith.Agents/SecurityEventLog/SecurityEventLogState.cs:15] — deferred: the existing replay path dereferences the index before command handling. Recovery of accepted history falls outside this story's command and rejection replay checks.
+
+After the patches, the Debug/source build on `5dc1988` with the working tree changes passed with zero warnings and errors. All 40 focused and 1,158 Domain tests passed with zero skips. Two consecutive verification setups produced distinct directories, and the second contained no reports from the first. The retained review run is `green.DmtkTBMr` under the evidence directory above.
+
+#### Rejected
+
+- **False** — An omitted index initializes as an empty dictionary. The story permits empty state and no evidence showed a snapshot writer omitting existing records.
+- **Low** — Retrying a displaced record by its true ID would add fixture branching for the same lookup miss already exercised by a fresh ID.

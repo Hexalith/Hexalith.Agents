@@ -53,8 +53,10 @@ From the module root, use `run-with-temp bash` for each phase. Follow [Build and
 After adding the regression cases, set `phase=red` and run the focused commands against the baseline fold. After the fix, use a fresh wrapper session with `phase=green` and repeat the preparation and focused commands.
 
 ```bash
-evidence="${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-13-recovered-denial-indexes"
-mkdir -p "$evidence"
+evidence_root="${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-13-recovered-denial-indexes"
+mkdir -p "$evidence_root" || exit 1
+evidence=$(mktemp -d "$evidence_root/$phase.XXXXXXXX") || exit 1
+printf 'Verification directory %s\n' "$evidence"
 project=test/Hexalith.Agents.Tests/Hexalith.Agents.Tests.csproj
 artifacts="$TMPDIR/artifacts"
 test_dll="$artifacts/bin/Hexalith.Agents.Tests/debug/Hexalith.Agents.Tests.dll"
@@ -69,7 +71,7 @@ source_dotnet "$test_dll" -class Hexalith.Agents.Tests.SecurityEventLogTests \
   -result-xml "$evidence/$phase.xml" > "$evidence/$phase-test.log" 2>&1
 ```
 
-Confirm the red report shows the expected malformed-index regression failures. Confirm the green report passes the focused class with zero skips, then run the full Domain project in the green session.
+Read only the reports in the directory printed for the current phase. A missing report means the run is incomplete. Confirm the red report shows the expected malformed-index regression failures. Confirm the green report passes the focused class with zero skips, then run the full Domain project in the green session.
 
 ```bash
 source_dotnet test --project "$project" -c Debug --artifacts-path "$artifacts" \
