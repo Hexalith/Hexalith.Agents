@@ -16,11 +16,8 @@ public sealed class SecurityEventLogAggregate : EventStoreAggregate<SecurityEven
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(envelope);
         if (!IsObservationId(command.SecurityObservationId) || string.IsNullOrWhiteSpace(command.RoutingTenantId)
-            || string.IsNullOrWhiteSpace(command.DigestKeyVersion) || command.ObservedAt == default
-            || command.ObservedAt.Offset != TimeSpan.Zero
+            || !HasValidFacts(command)
             || command.UtcDay != command.ObservedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-            || command.ReasonCode is not ("invalid-tag" or "scope-mismatch" or "unknown-principal" or "stale-authority" or "replay-conflict" or "unavailable-owner")
-            || command.UntrustedFieldsHmac is not { Length: 64 } || !command.UntrustedFieldsHmac.All(char.IsAsciiHexDigit)
             || envelope.Domain != SecurityEventLogIdentity.Domain || envelope.TenantId != command.RoutingTenantId
             || envelope.AggregateId != SecurityEventLogIdentity.Create(command.RoutingTenantId, command.UtcDay))
         {
@@ -32,7 +29,9 @@ public sealed class SecurityEventLogAggregate : EventStoreAggregate<SecurityEven
                 || !string.Equals(entry.Key, observation.SecurityObservationId, StringComparison.Ordinal)
                 || !IsObservationId(observation.SecurityObservationId)
                 || observation.RoutingTenantId != command.RoutingTenantId
-                || observation.UtcDay != command.UtcDay)))
+                || observation.UtcDay != command.UtcDay
+                || !HasValidFacts(observation)
+                || observation.ObservedAt.Date != command.ObservedAt.Date)))
         {
             return DomainResult.Rejection([new SecurityEventRejected("InvalidObservation")]);
         }
@@ -43,6 +42,27 @@ public sealed class SecurityEventLogAggregate : EventStoreAggregate<SecurityEven
         }
 
         return DomainResult.Success([new SecurityEventRecorded(command)]);
+    }
+
+    private static bool HasValidFacts(RecordSecurityEvent observation)
+    {
+        if (observation.ObservedAt == default || observation.ObservedAt.Offset != TimeSpan.Zero
+            || string.IsNullOrWhiteSpace(observation.DigestKeyVersion)
+            || observation.ReasonCode is not ("invalid-tag" or "scope-mismatch" or "unknown-principal" or "stale-authority" or "replay-conflict" or "unavailable-owner")
+            || observation.UntrustedFieldsHmac is not { Length: 64 })
+        {
+            return false;
+        }
+
+        foreach (char character in observation.UntrustedFieldsHmac)
+        {
+            if (!char.IsAsciiHexDigit(character))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Accepts only a derived lowercase SHA-256 identity, optionally with the spool's purpose prefix, so no raw or claimed text is stored.</summary>
