@@ -9,11 +9,114 @@ namespace Hexalith.Agents.Tests;
 /// <summary>Pure local replay folds and serialized end-state; no private host or live seam is exercised.</summary>
 public sealed class TrustedEnvelopeReplayTests
 {
+    /// <summary>First use records the command once for both absent and empty state.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FirstRegistrationRecordsOriginalCommand(bool emptySnapshot)
+    {
+        var command = Original();
+        var state = emptySnapshot ? Restore(null) : null;
+        var result = TrustedEnvelopeReplayAggregate.Handle(command, state, Envelope(command));
+
+        var recorded = result.Events.Single().ShouldBeOfType<TrustedEnvelopeFirstSeen>();
+        state ??= new TrustedEnvelopeReplayState();
+        state.Registration.ShouldBeNull();
+        state.Apply(recorded);
+        JsonSerializer.Serialize(state.Registration).ShouldBe(JsonSerializer.Serialize(command));
+    }
+
+    /// <summary>Foreign stream identities and malformed authenticated fields invalidate recovered state.</summary>
+    [Theory]
+    [InlineData("issuer")]
+    [InlineData("issuer-case")]
+    [InlineData("nonce")]
+    [InlineData("nonce-case")]
+    [InlineData("tenant")]
+    [InlineData("logical")]
+    [InlineData("key")]
+    [InlineData("short-digest")]
+    [InlineData("long-digest")]
+    [InlineData("unicode-digit")]
+    [InlineData("non-hex")]
+    [InlineData("null-digest")]
+    public void InvalidRecoveredFieldsRejectReplay(string defect)
+    {
+        var command = Original();
+        var recovered = defect switch
+        {
+            "issuer" => command with { Issuer = "issuer-b" },
+            "issuer-case" => command with { Issuer = "Issuer-a" },
+            "nonce" => command with { DeliveryNonce = "nonce-b" },
+            "nonce-case" => command with { DeliveryNonce = "Nonce-a" },
+            "tenant" => command with { TargetTenantId = " " },
+            "logical" => command with { LogicalCommandId = " " },
+            "key" => command with { SigningKeyVersion = " " },
+            "short-digest" => command with { CanonicalAndTagDigest = new string('a', 63) },
+            "long-digest" => command with { CanonicalAndTagDigest = new string('a', 65) },
+            "unicode-digit" => command with { CanonicalAndTagDigest = new string('a', 63) + "\u0661" },
+            "non-hex" => command with { CanonicalAndTagDigest = new string('g', 64) },
+            "null-digest" => command with { CanonicalAndTagDigest = null! },
+            _ => throw new ArgumentOutOfRangeException(nameof(defect)),
+        };
+
+        AssertRejectionPreservesState(command, Restore(recovered), "InvalidRegistration");
+    }
+
+    /// <summary>Malformed command fields fail validation on first use and retry.</summary>
+    [Fact]
+    public void InvalidIncomingFieldsCannotRegisterOrConflict()
+    {
+        var original = Original();
+        foreach (var invalid in new[]
+        {
+            original with { TargetTenantId = " " },
+            original with { LogicalCommandId = " " },
+            original with { SigningKeyVersion = " " },
+            original with { CanonicalAndTagDigest = "short" },
+        })
+        {
+            AssertRejectionPreservesState(invalid, Restore(null), "InvalidRegistration");
+            AssertRejectionPreservesState(invalid, Restore(original), "InvalidRegistration");
+        }
+    }
+
+    /// <summary>Invalid stored bounds take precedence over both exact replay and conflict.</summary>
+    [Theory]
+    [InlineData("default-first", false)]
+    [InlineData("default-first", true)]
+    [InlineData("default-end", false)]
+    [InlineData("default-end", true)]
+    [InlineData("offset-first", false)]
+    [InlineData("offset-first", true)]
+    [InlineData("offset-end", false)]
+    [InlineData("offset-end", true)]
+    [InlineData("short", false)]
+    [InlineData("short", true)]
+    [InlineData("long", false)]
+    [InlineData("long", true)]
+    public void InvalidRecoveredRetentionRejectsReplay(string defect, bool changed)
+    {
+        var command = Original();
+        var recovered = defect switch
+        {
+            "default-first" => command with { FirstSeenAt = default, RetainUntil = DateTimeOffset.MinValue.AddDays(7) },
+            "default-end" => command with { RetainUntil = default },
+            "offset-first" => command with { FirstSeenAt = command.FirstSeenAt.ToOffset(TimeSpan.FromHours(1)) },
+            "offset-end" => command with { RetainUntil = command.RetainUntil.ToOffset(TimeSpan.FromHours(1)) },
+            "short" => command with { RetainUntil = command.RetainUntil.AddTicks(-1) },
+            "long" => command with { RetainUntil = command.RetainUntil.AddTicks(1) },
+            _ => throw new ArgumentOutOfRangeException(nameof(defect)),
+        };
+        var retry = changed ? command with { TargetTenantId = "tenant-b" } : command;
+        AssertRejectionPreservesState(retry, Restore(recovered), "InvalidRegistration");
+    }
+
     /// <summary>Verifies that exact later replay retains original first seen and retention after snapshot.</summary>
     [Fact]
     public void ExactLaterReplayRetainsOriginalFirstSeenAndRetentionAfterSnapshot()
     {
-        var command = Original();
+        var command = Original() with { CanonicalAndTagDigest = new string('A', 64) };
         var state = new TrustedEnvelopeReplayState();
         state.Apply(TrustedEnvelopeReplayAggregate.Handle(command, null, Envelope(command)).Events.Single().ShouldBeOfType<TrustedEnvelopeFirstSeen>());
         var restored = JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(JsonSerializer.Serialize(state)).ShouldNotBeNull();
@@ -30,8 +133,7 @@ public sealed class TrustedEnvelopeReplayTests
     public void ExactLaterReplayIgnoresVerifierLocalTimeAndKeepsOriginalFacts(string time)
     {
         var command = Original();
-        var state = new TrustedEnvelopeReplayState();
-        state.Apply(new TrustedEnvelopeFirstSeen(command));
+        var state = Restore(command);
         var later = time switch
         {
             "default" => command with { FirstSeenAt = default, RetainUntil = default },
@@ -43,14 +145,18 @@ public sealed class TrustedEnvelopeReplayTests
             _ => command with { RetainUntil = command.RetainUntil.AddSeconds(1) },
         };
 
-        TrustedEnvelopeReplayAggregate.Handle(later, state, Envelope(command)).IsNoOp.ShouldBeTrue();
+        string before = JsonSerializer.Serialize(state);
+        var replay = TrustedEnvelopeReplayAggregate.Handle(later, state, Envelope(command));
+        replay.IsNoOp.ShouldBeTrue();
+        replay.Events.ShouldBeEmpty();
+        JsonSerializer.Serialize(state).ShouldBe(before);
         TrustedEnvelopeReplayAggregate.Handle(later, null, Envelope(command)).IsRejection.ShouldBeTrue();
         state.Registration.ShouldBe(command);
     }
 
     /// <summary>Verifies that reused nonce with any changed authenticated field rejects and preserves state.</summary>
     [Theory]
-    [InlineData("tenant-b", "logical-a", "key-a", "b")]
+    [InlineData("tenant-b", "logical-a", "key-a", "a")]
     [InlineData("tenant-a", "logical-b", "key-a", "a")]
     [InlineData("tenant-a", "logical-a", "key-b", "a")]
     [InlineData("tenant-a", "logical-a", "key-a", "b")]
@@ -58,20 +164,39 @@ public sealed class TrustedEnvelopeReplayTests
     {
         ArgumentNullException.ThrowIfNull(digest);
         var original = Original();
-        var state = new TrustedEnvelopeReplayState();
-        state.Apply(new TrustedEnvelopeFirstSeen(original));
         var changed = original with { TargetTenantId = tenant, LogicalCommandId = logical, SigningKeyVersion = key, CanonicalAndTagDigest = new string(digest[0], 64) };
-        TrustedEnvelopeReplayAggregate.Handle(changed, state, Envelope(original)).IsRejection.ShouldBeTrue();
-        state.Registration.ShouldBe(original);
+        AssertRejectionPreservesState(changed, Restore(original), "ReplayConflict");
+        AssertRejectionPreservesState(changed with { FirstSeenAt = default, RetainUntil = default }, Restore(original), "ReplayConflict");
     }
 
-    /// <summary>Verifies that replay is issuer wide and cannot be registered in atarget tenant.</summary>
+    /// <summary>Verifies that replay is issuer wide and cannot be registered in a target tenant.</summary>
     [Fact]
     public void ReplayIsIssuerWideAndCannotBeRegisteredInATargetTenant()
     {
         var command = Original();
         TrustedEnvelopeReplayAggregate.Handle(command, null, Envelope(command) with { TenantId = "tenant-a" }).IsRejection.ShouldBeTrue();
+        var envelope = Envelope(command);
+        AssertRejectionPreservesState(command, Restore(command), "InvalidRegistration", envelope with { TenantId = "tenant-a" });
+        AssertRejectionPreservesState(command, Restore(command), "InvalidRegistration", envelope with { Domain = "other" });
+        AssertRejectionPreservesState(command, Restore(command), "InvalidRegistration", envelope with { AggregateId = "other" });
         TrustedEnvelopeReplayIdentity.Create("issuer-a", "nonce-a").ShouldNotBe(TrustedEnvelopeReplayIdentity.Create("issuer-b", "nonce-a"));
+    }
+
+    private static TrustedEnvelopeReplayState Restore(RegisterTrustedEnvelopeFirstSeen? registration)
+        => JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(JsonSerializer.Serialize(new { Registration = registration })).ShouldNotBeNull();
+
+    private static void AssertRejectionPreservesState(RegisterTrustedEnvelopeFirstSeen command, TrustedEnvelopeReplayState state, string reason,
+        CommandEnvelope? envelope = null)
+    {
+        string before = JsonSerializer.Serialize(state);
+        var result = TrustedEnvelopeReplayAggregate.Handle(command, state, envelope ?? Envelope(command));
+
+        JsonSerializer.Serialize(state).ShouldBe(before);
+        result.IsRejection.ShouldBeTrue();
+        var rejected = result.Events.Single().ShouldBeOfType<TrustedEnvelopeReplayRejected>();
+        rejected.Reason.ShouldBe(reason);
+        state.Apply(rejected);
+        JsonSerializer.Serialize(state).ShouldBe(before);
     }
 
     private static RegisterTrustedEnvelopeFirstSeen Original()
