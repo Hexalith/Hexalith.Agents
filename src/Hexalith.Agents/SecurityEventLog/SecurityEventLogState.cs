@@ -8,17 +8,21 @@ public sealed class SecurityEventLogState
     /// <summary>Gets acknowledged original observations by exact id.</summary>
     public Dictionary<string, RecordSecurityEvent> Observations { get; set; } = new(StringComparer.Ordinal);
 
-    /// <summary>Applies one original; contradictory accepted history is invalid.</summary>
+    /// <summary>Records each original once and preserves it on exact replay.</summary>
+    /// <exception cref="InvalidOperationException">The index is unavailable or the recorded history conflicts.</exception>
     public void Apply(SecurityEventRecorded item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (Observations.TryGetValue(item.Observation.SecurityObservationId, out RecordSecurityEvent? original)
-            && original != item.Observation)
+        if (Observations is null)
+        {
+            throw new InvalidOperationException("Security observation index is unavailable.");
+        }
+
+        string id = item.Observation.SecurityObservationId;
+        if (!Observations.TryAdd(id, item.Observation) && Observations[id] != item.Observation)
         {
             throw new InvalidOperationException("Security observation history conflicts with its original.");
         }
-
-        Observations[item.Observation.SecurityObservationId] = item.Observation;
     }
 
     /// <summary>Preserves acknowledged observations when a rejection is replayed.</summary>

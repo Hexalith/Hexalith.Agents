@@ -26,6 +26,77 @@ public sealed class SecurityEventLogTests
         state.Observations[command.SecurityObservationId].ShouldBe(command);
     }
 
+    /// <summary>Verifies that a missing observation index stops recovery without disclosing denial details.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void RecordedReplayStopsOnExplicitlyNullIndex(bool otherScope, bool replayRejectionFirst)
+    {
+        var restored = JsonSerializer.Deserialize<SecurityEventLogState>("""{"Observations":null}""").ShouldNotBeNull();
+        string before = JsonSerializer.Serialize(restored);
+        var observation = otherScope ? ForeignObservation("tenant-b", 15) : Original();
+        if (replayRejectionFirst)
+        {
+            restored.Apply(new SecurityEventRejected("InvalidObservation"));
+            JsonSerializer.Serialize(restored).ShouldBe(before);
+        }
+
+        var error = Should.Throw<InvalidOperationException>(() => restored.Apply(new SecurityEventRecorded(observation)));
+
+        error.ShouldBeOfType<InvalidOperationException>();
+        error.Message.ShouldBe("Security observation index is unavailable.");
+        restored.Observations.ShouldBeNull();
+        JsonSerializer.Serialize(restored).ShouldBe(before);
+    }
+
+    /// <summary>Verifies that an omitted or empty index accepts the first recorded observation.</summary>
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"Observations":{}}""")]
+    public void RecordedReplayAddsFirstObservationToEmptyIndex(string snapshot)
+    {
+        var restored = JsonSerializer.Deserialize<SecurityEventLogState>(snapshot).ShouldNotBeNull();
+        var original = Original();
+
+        restored.Apply(new SecurityEventRecorded(original));
+
+        restored.Observations.Single().Key.ShouldBe(original.SecurityObservationId);
+        restored.Observations[original.SecurityObservationId].ShouldBe(original);
+    }
+
+    /// <summary>Verifies that replaying equal facts retains the restored original.</summary>
+    [Fact]
+    public void DuplicateRecordedReplayPreservesOriginal()
+    {
+        var original = Original();
+        var restored = Restore(original);
+        var entry = restored.Observations.Single().Value;
+        string before = JsonSerializer.Serialize(restored);
+
+        restored.Apply(new SecurityEventRecorded(original));
+
+        JsonSerializer.Serialize(restored).ShouldBe(before);
+        restored.Observations.Single().Value.ShouldBeSameAs(entry);
+    }
+
+    /// <summary>Verifies that contradictory recorded facts stop recovery without replacing the original.</summary>
+    [Fact]
+    public void ConflictingRecordedReplayPreservesOriginal()
+    {
+        var original = Original();
+        var restored = Restore(original);
+        string before = JsonSerializer.Serialize(restored);
+        var changed = original with { ReasonCode = "invalid-tag" };
+
+        var error = Should.Throw<InvalidOperationException>(() => restored.Apply(new SecurityEventRecorded(changed)));
+
+        error.ShouldBeOfType<InvalidOperationException>();
+        error.Message.ShouldBe("Security observation history conflicts with its original.");
+        JsonSerializer.Serialize(restored).ShouldBe(before);
+    }
+
     /// <summary>Verifies that lost acknowledgement retry after snapshot produces one original daily event.</summary>
     [Fact]
     public void LostAcknowledgementRetryAfterSnapshotProducesOneOriginalDailyEvent()
