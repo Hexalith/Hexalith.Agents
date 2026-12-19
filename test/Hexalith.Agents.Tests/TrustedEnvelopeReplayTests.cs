@@ -9,6 +9,9 @@ namespace Hexalith.Agents.Tests;
 /// <summary>Pure local replay folds and serialized end-state; no private host or live seam is exercised.</summary>
 public sealed class TrustedEnvelopeReplayTests
 {
+    private const string MissingRegistrationMessage = "First-seen replay event registration is missing.";
+    private const string HistoryConflictMessage = "Replay history conflicts with the original registration.";
+
     /// <summary>First use records the command once for both absent and empty state.</summary>
     [Theory]
     [InlineData(false)]
@@ -24,6 +27,101 @@ public sealed class TrustedEnvelopeReplayTests
         state.Registration.ShouldBeNull();
         state.Apply(recorded);
         JsonSerializer.Serialize(state.Registration).ShouldBe(JsonSerializer.Serialize(command));
+    }
+
+    /// <summary>Replaying a null-registration first-seen event stops on empty state without mutating it.</summary>
+    [Theory]
+    [InlineData("new", "{}")]
+    [InlineData("new", "{\"Registration\":null}")]
+    [InlineData("new", "direct")]
+    [InlineData("{}", "{}")]
+    [InlineData("{}", "{\"Registration\":null}")]
+    [InlineData("{}", "direct")]
+    [InlineData("{\"Registration\":null}", "{}")]
+    [InlineData("{\"Registration\":null}", "{\"Registration\":null}")]
+    [InlineData("{\"Registration\":null}", "direct")]
+    public void NullFirstSeenRegistrationStopsReplayOnEmptyState(string stateKind, string eventKind)
+    {
+        var state = CreateState(stateKind);
+        string before = JsonSerializer.Serialize(state);
+
+        _ = AssertMissingRegistration(state, before, CreateNullRegistrationEvent(eventKind));
+
+        state.Registration.ShouldBeNull();
+    }
+
+    /// <summary>Replaying a null-registration first-seen event stops on populated state with the same fixed message.</summary>
+    [Theory]
+    [InlineData("original", "{}")]
+    [InlineData("original", "{\"Registration\":null}")]
+    [InlineData("original", "direct")]
+    [InlineData("alternate", "{}")]
+    [InlineData("alternate", "{\"Registration\":null}")]
+    [InlineData("alternate", "direct")]
+    [InlineData("corrupt-non-utc", "{}")]
+    [InlineData("corrupt-non-utc", "{\"Registration\":null}")]
+    [InlineData("corrupt-non-utc", "direct")]
+    public void NullFirstSeenRegistrationStopsReplayOnPopulatedState(string snapshotKind, string eventKind)
+    {
+        var original = Original();
+        var registration = snapshotKind switch
+        {
+            "original" => original,
+            "alternate" => new RegisterTrustedEnvelopeFirstSeen(
+                "issuer-z",
+                "nonce-z",
+                "tenant-z",
+                "logical-z",
+                "key-z",
+                new string('f', 64),
+                original.FirstSeenAt.AddDays(1),
+                original.FirstSeenAt.AddDays(1).AddSeconds(604800)),
+            "corrupt-non-utc" => original with
+            {
+                FirstSeenAt = original.FirstSeenAt.ToOffset(TimeSpan.FromHours(1)),
+                RetainUntil = original.RetainUntil.ToOffset(TimeSpan.FromHours(-1)),
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(snapshotKind)),
+        };
+        var state = Restore(registration);
+        string before = JsonSerializer.Serialize(state);
+        var beforeRegistration = state.Registration;
+
+        var error = AssertMissingRegistration(state, before, CreateNullRegistrationEvent(eventKind));
+
+        state.Registration.ShouldBeSameAs(beforeRegistration);
+        error.Message.ShouldNotContain(registration.Issuer);
+        error.Message.ShouldNotContain(registration.DeliveryNonce);
+        error.Message.ShouldNotContain(registration.TargetTenantId);
+        error.Message.ShouldNotContain(registration.LogicalCommandId);
+        error.Message.ShouldNotContain(registration.SigningKeyVersion);
+        error.Message.ShouldNotContain(registration.CanonicalAndTagDigest);
+        if (snapshotKind == "corrupt-non-utc")
+        {
+            AssertRejectionPreservesState(original, state, "InvalidRegistration", Envelope(original));
+        }
+    }
+
+    /// <summary>Null first-seen event throws ArgumentNullException and rejection replay preserves state.</summary>
+    [Theory]
+    [InlineData("new")]
+    [InlineData("{}")]
+    [InlineData("{\"Registration\":null}")]
+    [InlineData("populated")]
+    public void NullFirstSeenEventAndRejectionReplayPreserveState(string stateKind)
+    {
+        var state = stateKind == "populated" ? Restore(Original()) : CreateState(stateKind);
+        string before = JsonSerializer.Serialize(state);
+        var beforeRegistration = state.Registration;
+
+        Record.Exception(() => state.Apply((TrustedEnvelopeFirstSeen)null!)).ShouldBeOfType<ArgumentNullException>();
+        JsonSerializer.Serialize(state).ShouldBe(before);
+        state.Registration.ShouldBeSameAs(beforeRegistration);
+
+        state.Apply(new TrustedEnvelopeReplayRejected("InvalidRegistration"));
+        state.Apply(new TrustedEnvelopeReplayRejected("ReplayConflict"));
+        JsonSerializer.Serialize(state).ShouldBe(before);
+        state.Registration.ShouldBeSameAs(beforeRegistration);
     }
 
     /// <summary>An independently deserialized first-seen event is an exact duplicate after recovery.</summary>
@@ -300,8 +398,34 @@ public sealed class TrustedEnvelopeReplayTests
         string preserved = JsonSerializer.Serialize(state);
         preserved.ShouldBe(snapshot);
         state.Registration.ShouldBeSameAs(before);
-        error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Replay history conflicts with the original registration.");
+        error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe(HistoryConflictMessage);
         return preserved;
+    }
+
+    private static TrustedEnvelopeReplayState CreateState(string stateKind)
+        => stateKind == "new"
+            ? new TrustedEnvelopeReplayState()
+            : JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(stateKind).ShouldNotBeNull();
+
+    private static TrustedEnvelopeFirstSeen CreateNullRegistrationEvent(string eventKind)
+    {
+        var malformed = eventKind == "direct"
+            ? new TrustedEnvelopeFirstSeen(null!)
+            : JsonSerializer.Deserialize<TrustedEnvelopeFirstSeen>(eventKind).ShouldNotBeNull();
+        malformed.Registration.ShouldBeNull();
+        return malformed;
+    }
+
+    private static InvalidOperationException AssertMissingRegistration(
+        TrustedEnvelopeReplayState state,
+        string expectedJson,
+        TrustedEnvelopeFirstSeen malformed)
+    {
+        var error = Record.Exception(() => state.Apply(malformed)).ShouldBeOfType<InvalidOperationException>();
+        error.Message.ShouldBe(MissingRegistrationMessage);
+        error.Message.ShouldNotBe(HistoryConflictMessage);
+        JsonSerializer.Serialize(state).ShouldBe(expectedJson);
+        return error;
     }
 
     private static TrustedEnvelopeReplayState Restore(RegisterTrustedEnvelopeFirstSeen? registration)

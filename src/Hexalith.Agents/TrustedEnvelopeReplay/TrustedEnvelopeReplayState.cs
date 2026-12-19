@@ -9,10 +9,17 @@ public sealed class TrustedEnvelopeReplayState
     [System.Text.Json.Serialization.JsonInclude]
     public RegisterTrustedEnvelopeFirstSeen? Registration { get; private set; }
 
-    /// <summary>Applies the original event; contradictory accepted history cannot silently overwrite it.</summary>
+    /// <summary>Applies the original event; malformed or contradictory accepted history cannot silently overwrite it.</summary>
+    /// <exception cref="ArgumentNullException">The event is null.</exception>
+    /// <exception cref="InvalidOperationException">The event registration is missing or conflicts with the original registration.</exception>
     public void Apply(TrustedEnvelopeFirstSeen item)
     {
         ArgumentNullException.ThrowIfNull(item);
+        if (item.Registration is null)
+        {
+            throw new InvalidOperationException("First-seen replay event registration is missing.");
+        }
+
         if (Registration is null)
         {
             Registration = item.Registration;
