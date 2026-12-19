@@ -13,7 +13,7 @@ context:
   - _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-reject-malformed-or-foreign-recovered-replay-records.md
   - CONTRIBUTING.md
 after: [17]
-refined: false
+refined: true
 hitl: false
 risk: medium
 ---
@@ -69,4 +69,4 @@ On the baseline, demonstrate that `{}` and `{"Registration":null}` silently succ
 ## Notes
 
 - Risk is medium because silently accepting a null-registration first-seen event leaves stream state empty and allows later events or commands to overwrite replay history.
-- Assumption: Stop null-registration `TrustedEnvelopeFirstSeen` replay on both empty and populated state with a fixed, content-free `InvalidOperationException` distinct from `Replay history conflicts with the original registration.` (mirroring Story 5.15's null-index replay pattern).
+- Decision: 2026-12-19 — Approved the local replay requirements, medium risk, and verification for a separate build. A null registration stops `TrustedEnvelopeFirstSeen` replay on both empty and populated state with a fixed, content-free `InvalidOperationException` distinct from `Replay history conflicts with the original registration.`, leaving exact wording to implementation and serialized state unchanged.
