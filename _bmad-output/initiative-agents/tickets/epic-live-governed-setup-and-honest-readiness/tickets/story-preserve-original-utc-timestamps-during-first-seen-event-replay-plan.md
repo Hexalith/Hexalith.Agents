@@ -3,7 +3,7 @@ title: Preserve original UTC timestamps during first-seen event replay
 type: bugfix
 ticket: 17
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: '2962859a0d05ece97d3e62a332c87cb8e2323f96'
 route: oneshot
 route_source: auto
