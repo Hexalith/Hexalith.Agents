@@ -26,6 +26,68 @@ public sealed class TrustedEnvelopeReplayTests
         JsonSerializer.Serialize(state.Registration).ShouldBe(JsonSerializer.Serialize(command));
     }
 
+    /// <summary>An independently deserialized first-seen event is an exact duplicate after recovery.</summary>
+    [Fact]
+    public void ExactFirstSeenEventPreservesRestoredState()
+    {
+        var recorded = new TrustedEnvelopeFirstSeen(Original());
+        string snapshot = FirstSeenSnapshot(recorded);
+        var restored = JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(snapshot).ShouldNotBeNull();
+        var duplicate = JsonSerializer.Deserialize<TrustedEnvelopeFirstSeen>(JsonSerializer.Serialize(recorded)).ShouldNotBeNull();
+
+        restored.Apply(duplicate);
+
+        JsonSerializer.Serialize(restored).ShouldBe(snapshot);
+    }
+
+    /// <summary>Offset changes conflict in recorded history but remain irrelevant to command retries.</summary>
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(0, -1)]
+    [InlineData(1, -1)]
+    public void ChangedEventOffsetsPreserveOriginalEvidenceForRetries(int firstHours, int retentionHours)
+    {
+        var original = Original();
+        var changed = original with
+        {
+            FirstSeenAt = original.FirstSeenAt.ToOffset(TimeSpan.FromHours(firstHours)),
+            RetainUntil = original.RetainUntil.ToOffset(TimeSpan.FromHours(retentionHours)),
+        };
+        string snapshot = FirstSeenSnapshot(new TrustedEnvelopeFirstSeen(original));
+        var preserved = AssertHistoryConflict(snapshot, changed);
+
+        var restored = JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(preserved).ShouldNotBeNull();
+        var envelope = Envelope(original);
+        var retry = TrustedEnvelopeReplayAggregate.Handle(changed, restored, envelope);
+        retry.IsNoOp.ShouldBeTrue();
+        retry.Events.ShouldBeEmpty();
+        JsonSerializer.Serialize(restored).ShouldBe(snapshot);
+        AssertRejectionPreservesState(changed with { TargetTenantId = "tenant-b" }, restored, "ReplayConflict", envelope);
+    }
+
+    /// <summary>Changes to any authenticated field or instant conflict even with a valid retention interval.</summary>
+    [Fact]
+    public void ChangedFirstSeenFactsCannotReplaceRecordedHistory()
+    {
+        var original = Original();
+        string snapshot = FirstSeenSnapshot(new TrustedEnvelopeFirstSeen(original));
+        foreach (var changed in new[]
+        {
+            original with { Issuer = "Issuer-a" },
+            original with { DeliveryNonce = "Nonce-a" },
+            original with { TargetTenantId = "tenant-b" },
+            original with { LogicalCommandId = "logical-b" },
+            original with { SigningKeyVersion = "key-b" },
+            original with { CanonicalAndTagDigest = new string('b', 64) },
+            original with { FirstSeenAt = original.FirstSeenAt.AddTicks(1) },
+            original with { RetainUntil = original.RetainUntil.AddTicks(1) },
+            original with { FirstSeenAt = original.FirstSeenAt.AddTicks(1), RetainUntil = original.RetainUntil.AddTicks(1) },
+        })
+        {
+            AssertHistoryConflict(snapshot, changed);
+        }
+    }
+
     /// <summary>Foreign stream identities and malformed authenticated fields invalidate recovered state.</summary>
     [Theory]
     [InlineData("issuer")]
@@ -180,6 +242,25 @@ public sealed class TrustedEnvelopeReplayTests
         AssertRejectionPreservesState(command, Restore(command), "InvalidRegistration", envelope with { Domain = "other" });
         AssertRejectionPreservesState(command, Restore(command), "InvalidRegistration", envelope with { AggregateId = "other" });
         TrustedEnvelopeReplayIdentity.Create("issuer-a", "nonce-a").ShouldNotBe(TrustedEnvelopeReplayIdentity.Create("issuer-b", "nonce-a"));
+    }
+
+    private static string FirstSeenSnapshot(TrustedEnvelopeFirstSeen recorded)
+    {
+        var state = new TrustedEnvelopeReplayState();
+        state.Apply(recorded);
+        JsonSerializer.Serialize(state.Registration).ShouldBe(JsonSerializer.Serialize(recorded.Registration));
+        return JsonSerializer.Serialize(state);
+    }
+
+    private static string AssertHistoryConflict(string snapshot, RegisterTrustedEnvelopeFirstSeen changed)
+    {
+        var state = JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(snapshot).ShouldNotBeNull();
+        var error = Record.Exception(() => state.Apply(new TrustedEnvelopeFirstSeen(changed)));
+
+        string preserved = JsonSerializer.Serialize(state);
+        preserved.ShouldBe(snapshot);
+        error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Replay history conflicts with the original registration.");
+        return preserved;
     }
 
     private static TrustedEnvelopeReplayState Restore(RegisterTrustedEnvelopeFirstSeen? registration)
