@@ -206,3 +206,15 @@ after = [14]
 hitl = false
 risk = "medium"
 refine = true
+
+[[entry]]
+id = 18
+type = "story"
+title = "Stop first-seen replay on a null registration"
+description = "The local trusted-envelope replay fold stops recovery when a replayed first-seen event has a null registration. Empty and populated stream states remain unchanged, while Story 5.17’s exact-duplicate and offset-conflict rules stay intact."
+verify = "Deserialize first-seen events with omitted or null registration JSON, replay them against empty and populated snapshots, and confirm the distinct content-free InvalidOperationException and unchanged serialized state alongside valid controls in TrustedEnvelopeReplayTests and the full Domain suite."
+covers = ["R8", "R10", "R13"]
+after = [17]
+hitl = false
+risk = "medium"
+refine = true
