@@ -13,12 +13,19 @@ public sealed class TrustedEnvelopeReplayState
     public void Apply(TrustedEnvelopeFirstSeen item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (Registration is not null && Registration != item.Registration)
+        if (Registration is null)
+        {
+            Registration = item.Registration;
+            return;
+        }
+
+        // Record equality compares DateTimeOffset instants only. History must also preserve both offsets.
+        if (Registration != item.Registration
+            || Registration.FirstSeenAt.Offset != item.Registration.FirstSeenAt.Offset
+            || Registration.RetainUntil.Offset != item.Registration.RetainUntil.Offset)
         {
             throw new InvalidOperationException("Replay history conflicts with the original registration.");
         }
-
-        Registration = item.Registration;
     }
 
     /// <summary>Preserves original facts when a rejected command is replayed.</summary>
