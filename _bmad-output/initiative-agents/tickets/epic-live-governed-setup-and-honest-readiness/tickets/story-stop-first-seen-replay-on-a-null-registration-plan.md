@@ -3,7 +3,7 @@ title: 'Stop first-seen replay on a null registration'
 type: bugfix
 ticket: 18
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: 'ce02841b486b9fe051e447487040a6db213cf4b9'
 route: oneshot
 route_source: auto
