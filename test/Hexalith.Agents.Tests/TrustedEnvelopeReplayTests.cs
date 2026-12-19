@@ -12,6 +12,70 @@ public sealed class TrustedEnvelopeReplayTests
     private const string MissingRegistrationMessage = "First-seen replay event registration is missing.";
     private const string HistoryConflictMessage = "Replay history conflicts with the original registration.";
 
+    private static readonly string[] EmptyStates = ["new", "{}", """{"Registration":null}"""];
+
+    /// <summary>Pairs each blank identifier with every empty state representation.</summary>
+    public static MatrixTheoryData<string, string, string?> BlankIdentityCases => new(
+        EmptyStates, ["issuer", "nonce", "tenant", "logical", "key"], [null, "", " \t"]);
+
+    /// <summary>A blank stream or authenticated identifier cannot establish replay history.</summary>
+    [Theory]
+    [MemberData(nameof(BlankIdentityCases))]
+    public void BlankIdentityStopsFirstSeenReplay(string stateKind, string field, string? value)
+    {
+        var original = Original();
+        var malformed = field switch
+        {
+            "issuer" => original with { Issuer = value! },
+            "nonce" => original with { DeliveryNonce = value! },
+            "tenant" => original with { TargetTenantId = value! },
+            "logical" => original with { LogicalCommandId = value! },
+            "key" => original with { SigningKeyVersion = value! },
+            _ => throw new ArgumentOutOfRangeException(nameof(field)),
+        };
+
+        AssertMalformedRegistration(stateKind, JsonSerializer.Serialize(new TrustedEnvelopeFirstSeen(malformed)));
+    }
+
+    /// <summary>Pairs missing facts, malformed digests and invalid bounds with each empty state.</summary>
+    public static MatrixTheoryData<string, string> MalformedRegistrationCases => new(
+        EmptyStates, ["empty-object", "short-digest", "long-digest", "unicode-digit", "non-hex", "null-digest",
+            "default-first", "default-end", "offset-first", "offset-end", "short", "long"]);
+
+    /// <summary>Malformed non-null registrations must stop replay before the first write.</summary>
+    [Theory]
+    [MemberData(nameof(MalformedRegistrationCases))]
+    public void MalformedRegistrationStopsFirstSeenReplay(string stateKind, string defect)
+    {
+        string json = defect switch
+        {
+            "empty-object" => """{"Registration":{}}""",
+            "short-digest" or "long-digest" or "unicode-digit" or "non-hex" or "null-digest"
+                => JsonSerializer.Serialize(new TrustedEnvelopeFirstSeen(WithInvalidField(Original(), defect))),
+            _ => JsonSerializer.Serialize(new TrustedEnvelopeFirstSeen(WithInvalidRetention(Original(), defect))),
+        };
+
+        AssertMalformedRegistration(stateKind, json);
+    }
+
+    private static void AssertMalformedRegistration(string stateKind, string json)
+    {
+        var item = JsonSerializer.Deserialize<TrustedEnvelopeFirstSeen>(json).ShouldNotBeNull();
+        item.Registration.ShouldNotBeNull();
+        var state = CreateState(stateKind);
+        state.Registration.ShouldBeNull();
+        string before = JsonSerializer.Serialize(state);
+
+        var error = Record.Exception(() => state.Apply(item));
+
+        JsonSerializer.Serialize(state).ShouldBe(before);
+        state.Registration.ShouldBeNull();
+        string message = error.ShouldBeOfType<InvalidOperationException>().Message;
+        message.ShouldBe("First-seen replay event registration is malformed.");
+        message.ShouldNotBe(MissingRegistrationMessage);
+        message.ShouldNotBe(HistoryConflictMessage);
+    }
+
     /// <summary>First use records the command once for both absent and empty state.</summary>
     [Theory]
     [InlineData(false)]
@@ -125,14 +189,25 @@ public sealed class TrustedEnvelopeReplayTests
     }
 
     /// <summary>An independently deserialized first-seen event is an exact duplicate after recovery.</summary>
-    [Fact]
-    public void ExactFirstSeenEventPreservesRestoredState()
+    [Theory]
+    [InlineData('a', 'f')]
+    [InlineData('A', 'F')]
+    [InlineData('a', 'F')]
+    public void ExactFirstSeenEventPreservesRestoredState(char start, char end)
     {
-        var recorded = new TrustedEnvelopeFirstSeen(Original());
+        var original = Original() with { Issuer = " issuer-a ", CanonicalAndTagDigest = new string(start, 63) + end };
+        string json = JsonSerializer.Serialize(new TrustedEnvelopeFirstSeen(original));
+        var recorded = JsonSerializer.Deserialize<TrustedEnvelopeFirstSeen>(json).ShouldNotBeNull();
         string snapshot = FirstSeenSnapshot(recorded);
+        AssertExactDuplicate(snapshot, json);
+    }
+
+    private static void AssertExactDuplicate(string snapshot, string json)
+    {
         var restored = JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(snapshot).ShouldNotBeNull();
-        var original = restored.Registration;
-        var duplicate = JsonSerializer.Deserialize<TrustedEnvelopeFirstSeen>(JsonSerializer.Serialize(recorded)).ShouldNotBeNull();
+        var original = restored.Registration.ShouldNotBeNull();
+        var duplicate = JsonSerializer.Deserialize<TrustedEnvelopeFirstSeen>(json).ShouldNotBeNull();
+        duplicate.Registration.ShouldNotBeSameAs(original);
 
         restored.Apply(duplicate);
 
@@ -183,6 +258,7 @@ public sealed class TrustedEnvelopeReplayTests
             RetainUntil = original.RetainUntil.ToOffset(TimeSpan.FromMinutes(retentionMinutes)),
         };
         string corruptSnapshot = JsonSerializer.Serialize(Restore(corrupt));
+        AssertExactDuplicate(corruptSnapshot, JsonSerializer.Serialize(new TrustedEnvelopeFirstSeen(corrupt)));
         string preserved = AssertHistoryConflict(corruptSnapshot, original);
 
         var restored = JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(preserved).ShouldNotBeNull();
@@ -197,6 +273,7 @@ public sealed class TrustedEnvelopeReplayTests
     [InlineData("logical")]
     [InlineData("key")]
     [InlineData("digest")]
+    [InlineData("malformed-digest")]
     [InlineData("digest-case")]
     [InlineData("first-tick")]
     [InlineData("retention-tick")]
@@ -213,6 +290,7 @@ public sealed class TrustedEnvelopeReplayTests
             "logical" => original with { LogicalCommandId = "logical-b" },
             "key" => original with { SigningKeyVersion = "key-b" },
             "digest" => original with { CanonicalAndTagDigest = new string('b', 64) },
+            "malformed-digest" => original with { CanonicalAndTagDigest = "short" },
             "digest-case" => original with { CanonicalAndTagDigest = new string('A', 64) },
             "first-tick" => original with { FirstSeenAt = original.FirstSeenAt.AddTicks(1) },
             "retention-tick" => original with { RetainUntil = original.RetainUntil.AddTicks(1) },
@@ -240,7 +318,13 @@ public sealed class TrustedEnvelopeReplayTests
     public void InvalidRecoveredFieldsRejectReplay(string defect)
     {
         var command = Original();
-        var recovered = defect switch
+        var recovered = WithInvalidField(command, defect);
+
+        AssertRejectionPreservesState(command, Restore(recovered), "InvalidRegistration");
+    }
+
+    private static RegisterTrustedEnvelopeFirstSeen WithInvalidField(RegisterTrustedEnvelopeFirstSeen command, string defect)
+        => defect switch
         {
             "issuer" => command with { Issuer = "issuer-b" },
             "issuer-case" => command with { Issuer = "Issuer-a" },
@@ -252,13 +336,10 @@ public sealed class TrustedEnvelopeReplayTests
             "short-digest" => command with { CanonicalAndTagDigest = new string('a', 63) },
             "long-digest" => command with { CanonicalAndTagDigest = new string('a', 65) },
             "unicode-digit" => command with { CanonicalAndTagDigest = new string('a', 63) + "\u0661" },
-            "non-hex" => command with { CanonicalAndTagDigest = new string('g', 64) },
+            "non-hex" => command with { CanonicalAndTagDigest = new string('a', 63) + 'g' },
             "null-digest" => command with { CanonicalAndTagDigest = null! },
             _ => throw new ArgumentOutOfRangeException(nameof(defect)),
         };
-
-        AssertRejectionPreservesState(command, Restore(recovered), "InvalidRegistration");
-    }
 
     /// <summary>Malformed command fields fail validation on first use and retry.</summary>
     [Fact]
@@ -295,7 +376,13 @@ public sealed class TrustedEnvelopeReplayTests
     public void InvalidRecoveredRetentionRejectsReplay(string defect, bool changed)
     {
         var command = Original();
-        var recovered = defect switch
+        var recovered = WithInvalidRetention(command, defect);
+        var retry = changed ? command with { TargetTenantId = "tenant-b" } : command;
+        AssertRejectionPreservesState(retry, Restore(recovered), "InvalidRegistration");
+    }
+
+    private static RegisterTrustedEnvelopeFirstSeen WithInvalidRetention(RegisterTrustedEnvelopeFirstSeen command, string defect)
+        => defect switch
         {
             "default-first" => command with { FirstSeenAt = default, RetainUntil = DateTimeOffset.MinValue.AddDays(7) },
             "default-end" => command with { RetainUntil = default },
@@ -305,9 +392,6 @@ public sealed class TrustedEnvelopeReplayTests
             "long" => command with { RetainUntil = command.RetainUntil.AddTicks(1) },
             _ => throw new ArgumentOutOfRangeException(nameof(defect)),
         };
-        var retry = changed ? command with { TargetTenantId = "tenant-b" } : command;
-        AssertRejectionPreservesState(retry, Restore(recovered), "InvalidRegistration");
-    }
 
     /// <summary>Verifies that exact later replay retains original first seen and retention after snapshot.</summary>
     [Fact]
@@ -441,7 +525,9 @@ public sealed class TrustedEnvelopeReplayTests
         result.IsRejection.ShouldBeTrue();
         var rejected = result.Events.Single().ShouldBeOfType<TrustedEnvelopeReplayRejected>();
         rejected.Reason.ShouldBe(reason);
-        state.Apply(rejected);
+        var replayed = JsonSerializer.Deserialize<TrustedEnvelopeReplayRejected>(JsonSerializer.Serialize(rejected)).ShouldNotBeNull();
+        replayed.Reason.ShouldBe(reason);
+        state.Apply(replayed);
         JsonSerializer.Serialize(state).ShouldBe(before);
     }
 

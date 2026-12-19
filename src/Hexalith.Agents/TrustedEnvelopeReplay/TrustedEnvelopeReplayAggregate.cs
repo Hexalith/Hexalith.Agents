@@ -15,7 +15,7 @@ public sealed class TrustedEnvelopeReplayAggregate : EventStoreAggregate<Trusted
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(envelope);
         if (envelope.TenantId != TrustedEnvelopeReplayIdentity.Tenant || envelope.Domain != TrustedEnvelopeReplayIdentity.Domain
-            || string.IsNullOrWhiteSpace(command.Issuer) || string.IsNullOrWhiteSpace(command.DeliveryNonce)
+            || !HasValidStreamIdentity(command)
             || envelope.AggregateId != TrustedEnvelopeReplayIdentity.Create(command.Issuer, command.DeliveryNonce)
             || !HasValidAuthenticatedFields(command))
         {
@@ -43,6 +43,13 @@ public sealed class TrustedEnvelopeReplayAggregate : EventStoreAggregate<Trusted
 
         return DomainResult.Success([new TrustedEnvelopeFirstSeen(command)]);
     }
+
+    /// <summary>Checks the first registration facts available during replay without a command envelope.</summary>
+    internal static bool IsValidFirstRegistration(RegisterTrustedEnvelopeFirstSeen registration)
+        => HasValidStreamIdentity(registration) && HasValidAuthenticatedFields(registration) && HasValidRetention(registration);
+
+    private static bool HasValidStreamIdentity(RegisterTrustedEnvelopeFirstSeen registration)
+        => !string.IsNullOrWhiteSpace(registration.Issuer) && !string.IsNullOrWhiteSpace(registration.DeliveryNonce);
 
     private static bool HasValidAuthenticatedFields(RegisterTrustedEnvelopeFirstSeen registration)
         => !string.IsNullOrWhiteSpace(registration.TargetTenantId) && !string.IsNullOrWhiteSpace(registration.LogicalCommandId)

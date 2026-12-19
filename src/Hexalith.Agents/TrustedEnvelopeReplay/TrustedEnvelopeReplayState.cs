@@ -11,7 +11,7 @@ public sealed class TrustedEnvelopeReplayState
 
     /// <summary>Applies the original event; malformed or contradictory accepted history cannot silently overwrite it.</summary>
     /// <exception cref="ArgumentNullException">The event is null.</exception>
-    /// <exception cref="InvalidOperationException">The event registration is missing or conflicts with the original registration.</exception>
+    /// <exception cref="InvalidOperationException">The event registration is missing, is malformed on first use, or conflicts with the original registration.</exception>
     public void Apply(TrustedEnvelopeFirstSeen item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -22,6 +22,11 @@ public sealed class TrustedEnvelopeReplayState
 
         if (Registration is null)
         {
+            if (!TrustedEnvelopeReplayAggregate.IsValidFirstRegistration(item.Registration))
+            {
+                throw new InvalidOperationException("First-seen replay event registration is malformed.");
+            }
+
             Registration = item.Registration;
             return;
         }
