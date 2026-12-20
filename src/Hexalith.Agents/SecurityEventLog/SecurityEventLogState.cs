@@ -1,3 +1,4 @@
+using System.Globalization;
 using Hexalith.Agents.Contracts.SecurityEventLog;
 
 namespace Hexalith.Agents.SecurityEventLog;
@@ -9,7 +10,7 @@ public sealed class SecurityEventLogState
     public Dictionary<string, RecordSecurityEvent> Observations { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary>Records each original once and preserves it on exact replay.</summary>
-    /// <exception cref="InvalidOperationException">The index is unavailable or the recorded history conflicts.</exception>
+    /// <exception cref="InvalidOperationException">The index is unavailable, the history conflicts or the daily scope is invalid.</exception>
     public void Apply(SecurityEventRecorded item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -18,11 +19,30 @@ public sealed class SecurityEventLogState
             throw new InvalidOperationException("Security observation index is unavailable.");
         }
 
-        string id = item.Observation.SecurityObservationId;
-        if (!Observations.TryAdd(id, item.Observation) && Observations[id] != item.Observation)
+        RecordSecurityEvent incoming = item.Observation;
+        if (Observations.TryGetValue(incoming.SecurityObservationId, out RecordSecurityEvent? original))
         {
-            throw new InvalidOperationException("Security observation history conflicts with its original.");
+            if (original != incoming)
+            {
+                throw new InvalidOperationException("Security observation history conflicts with its original.");
+            }
+
+            return;
         }
+
+        if (string.IsNullOrWhiteSpace(incoming.RoutingTenantId)
+            || incoming.ObservedAt == default || incoming.ObservedAt.Offset != TimeSpan.Zero
+            || incoming.UtcDay != incoming.ObservedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            || Observations.Values.Any(stored => stored is null
+                || stored.RoutingTenantId != incoming.RoutingTenantId
+                || stored.UtcDay != incoming.UtcDay
+                || stored.ObservedAt == default || stored.ObservedAt.Offset != TimeSpan.Zero
+                || stored.ObservedAt.Date != incoming.ObservedAt.Date))
+        {
+            throw new InvalidOperationException("Security observation daily scope is invalid.");
+        }
+
+        Observations.Add(incoming.SecurityObservationId, incoming);
     }
 
     /// <summary>Preserves acknowledged observations when a rejection is replayed.</summary>

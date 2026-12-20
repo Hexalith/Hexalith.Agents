@@ -39,11 +39,12 @@ public sealed class SecurityEventLogTests
         var observation = otherScope ? ForeignObservation("tenant-b", 15) : Original();
         if (replayRejectionFirst)
         {
-            restored.Apply(new SecurityEventRejected("InvalidObservation"));
+            restored.Apply(RoundTrip(new SecurityEventRejected("InvalidObservation")));
             JsonSerializer.Serialize(restored).ShouldBe(before);
         }
 
-        var error = Should.Throw<InvalidOperationException>(() => restored.Apply(new SecurityEventRecorded(observation)));
+        var item = RoundTrip(new SecurityEventRecorded(observation));
+        var error = Should.Throw<InvalidOperationException>(() => restored.Apply(item));
 
         error.ShouldBeOfType<InvalidOperationException>();
         error.Message.ShouldBe("Security observation index is unavailable.");
@@ -51,19 +52,132 @@ public sealed class SecurityEventLogTests
         JsonSerializer.Serialize(restored).ShouldBe(before);
     }
 
-    /// <summary>Verifies that an omitted or empty index accepts the first recorded observation.</summary>
+    /// <summary>Each empty index can establish either daily partition and retain both originals on duplicate replay.</summary>
     [Theory]
-    [InlineData("{}")]
-    [InlineData("""{"Observations":{}}""")]
-    public void RecordedReplayAddsFirstObservationToEmptyIndex(string snapshot)
+    [InlineData(null, "tenant-a")]
+    [InlineData("{}", "tenant-a")]
+    [InlineData("""{"Observations":{}}""", "tenant-a")]
+    [InlineData(null, "system")]
+    [InlineData("{}", "system")]
+    [InlineData("""{"Observations":{}}""", "system")]
+    public void RecordedReplayAddsFirstObservationToEmptyIndex(string? snapshot, string tenant)
     {
-        var restored = JsonSerializer.Deserialize<SecurityEventLogState>(snapshot).ShouldNotBeNull();
+        var state = snapshot is null ? new SecurityEventLogState() : JsonSerializer.Deserialize<SecurityEventLogState>(snapshot).ShouldNotBeNull();
+        var original = Original() with { RoutingTenantId = tenant };
+        var first = RoundTrip(new SecurityEventRecorded(original));
+        var later = RoundTrip(new SecurityEventRecorded(original with { SecurityObservationId = new string('c', 64), ObservedAt = original.ObservedAt.AddHours(1) }));
+
+        state.Apply(first);
+        state.Observations.Single().Key.ShouldBe(original.SecurityObservationId);
+        state.Observations[original.SecurityObservationId].ShouldBe(original);
+        state.Apply(later);
+        state.Observations.Count.ShouldBe(2);
+        state.Observations[original.SecurityObservationId].ShouldBeSameAs(first.Observation);
+        state.Observations[later.Observation.SecurityObservationId].ShouldBeSameAs(later.Observation);
+
+        string before = JsonSerializer.Serialize(state);
+        state.Apply(RoundTrip(first));
+        JsonSerializer.Serialize(state).ShouldBe(before);
+        state.Observations[original.SecurityObservationId].ShouldBeSameAs(first.Observation);
+        state.Observations[later.Observation.SecurityObservationId].ShouldBeSameAs(later.Observation);
+    }
+
+    /// <summary>Crossing a daily partition stops replay and keeps the original retry available.</summary>
+    [Theory]
+    [InlineData("tenant-b", 14)]
+    [InlineData("Tenant-a", 14)]
+    [InlineData("tenant-a", 15)]
+    [InlineData("tenant-b", 15)]
+    public void ForeignRecordedReplayStopsBeforeInsertion(string tenant, int day)
+    {
         var original = Original();
+        var foreign = ForeignObservation(tenant, day);
+        foreach (var command in new[] { original, foreign })
+        {
+            var result = SecurityEventLogAggregate.Handle(command, null, Envelope(command));
+            result.Events.Single().ShouldBe(new SecurityEventRecorded(command));
+        }
 
-        restored.Apply(new SecurityEventRecorded(original));
+        var restored = Restore(original);
+        restored.ShouldSatisfyAllConditions(
+            state => AssertScopeStop(state, foreign),
+            state =>
+            {
+                var retry = SecurityEventLogAggregate.Handle(original, state, Envelope(original));
+                retry.Events.ShouldBeEmpty();
+                retry.IsNoOp.ShouldBeTrue();
+            });
+    }
 
-        restored.Observations.Single().Key.ShouldBe(original.SecurityObservationId);
-        restored.Observations[original.SecurityObservationId].ShouldBe(original);
+    /// <summary>One matching entry cannot authorize an append to a mixed log.</summary>
+    [Theory]
+    [InlineData("tenant-b", 14, false)]
+    [InlineData("tenant-b", 14, true)]
+    [InlineData("tenant-a", 15, false)]
+    [InlineData("tenant-a", 15, true)]
+    public void MixedHistoryStopsRecordedReplay(string tenant, int day, bool foreignFirst)
+    {
+        var original = Original();
+        var foreign = ForeignObservation(tenant, day);
+        var restored = foreignFirst ? RestoreCorrupt(foreign, original) : RestoreCorrupt(original, foreign);
+
+        AssertScopeStop(restored, MatchingObservation('c'));
+        AssertRejectionPreservesState(original, RoundTrip(restored), "InvalidObservation");
+    }
+
+    /// <summary>Exercises each scope defect on first replay, append and both stored positions.</summary>
+    public static MatrixTheoryData<string, string> InvalidScopeCases => new(
+        ["null-tenant", "empty-tenant", "blank-tenant", "missing-day", "empty-day", "noncanonical-day",
+            "default-time", "offset", "wrong-day", "wrong-month", "wrong-year"],
+        ["first", "append", "stored-first", "stored-last"]);
+
+    /// <summary>Unusable scope cannot establish a daily log or permit an insertion.</summary>
+    [Theory]
+    [MemberData(nameof(InvalidScopeCases))]
+    public void InvalidScopeStopsRecordedReplay(string defect, string position)
+    {
+        var original = ValidObservationFor(defect);
+        var other = original with { SecurityObservationId = new string('e', 64) };
+        var malformed = defect switch
+        {
+            "null-tenant" => other with { RoutingTenantId = null! },
+            "empty-tenant" => other with { RoutingTenantId = "" },
+            "blank-tenant" => other with { RoutingTenantId = " " },
+            "missing-day" => other with { UtcDay = null! },
+            "empty-day" => other with { UtcDay = "" },
+            "noncanonical-day" => other with { UtcDay = "2026/10/14" },
+            "wrong-year" => other with { ObservedAt = other.ObservedAt.AddYears(1) },
+            _ => WithMalformedFact(other, defect),
+        };
+        var restored = position switch
+        {
+            "first" => Restore(),
+            "append" => Restore(original),
+            "stored-first" => RestoreCorrupt(malformed, original),
+            "stored-last" => RestoreCorrupt(original, malformed),
+            _ => throw new ArgumentOutOfRangeException(nameof(position)),
+        };
+        var incoming = position is "first" or "append" ? malformed : original with { SecurityObservationId = new string('c', 64) };
+
+        AssertScopeStop(restored, incoming);
+    }
+
+    /// <summary>A null stored observation has no daily scope.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NullEntryStopsRecordedReplay(bool nullFirst)
+    {
+        var restored = nullFirst ? RestoreCorrupt(null, Original()) : RestoreCorrupt(Original(), null);
+        AssertScopeStop(restored, MatchingObservation('c'));
+    }
+
+    /// <summary>A null recorded event remains an argument error.</summary>
+    [Fact]
+    public void NullRecordedEventPreservesOriginal()
+    {
+        var restored = Restore(Original());
+        AssertReplayFailure(restored, null).ShouldBeOfType<ArgumentNullException>();
     }
 
     /// <summary>Verifies that replaying equal facts retains the restored original.</summary>
@@ -75,26 +189,31 @@ public sealed class SecurityEventLogTests
         var entry = restored.Observations.Single().Value;
         string before = JsonSerializer.Serialize(restored);
 
-        restored.Apply(new SecurityEventRecorded(original));
+        restored.Apply(RoundTrip(new SecurityEventRecorded(original)));
 
         JsonSerializer.Serialize(restored).ShouldBe(before);
         restored.Observations.Single().Value.ShouldBeSameAs(entry);
     }
 
     /// <summary>Verifies that contradictory recorded facts stop recovery without replacing the original.</summary>
-    [Fact]
-    public void ConflictingRecordedReplayPreservesOriginal()
+    [Theory]
+    [InlineData("tenant")]
+    [InlineData("day")]
+    [InlineData("reason")]
+    public void ConflictingRecordedReplayPreservesOriginal(string field)
     {
         var original = Original();
         var restored = Restore(original);
-        string before = JsonSerializer.Serialize(restored);
-        var changed = original with { ReasonCode = "invalid-tag" };
+        var changed = field switch
+        {
+            "tenant" => original with { RoutingTenantId = "tenant-b" },
+            "day" => ForeignObservation("tenant-a", 15) with { SecurityObservationId = original.SecurityObservationId },
+            "reason" => original with { ReasonCode = "invalid-tag" },
+            _ => throw new ArgumentOutOfRangeException(nameof(field)),
+        };
 
-        var error = Should.Throw<InvalidOperationException>(() => restored.Apply(new SecurityEventRecorded(changed)));
-
-        error.ShouldBeOfType<InvalidOperationException>();
-        error.Message.ShouldBe("Security observation history conflicts with its original.");
-        JsonSerializer.Serialize(restored).ShouldBe(before);
+        var error = AssertReplayFailure(restored, RoundTrip(new SecurityEventRecorded(changed)));
+        error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Security observation history conflicts with its original.");
     }
 
     /// <summary>Verifies that lost acknowledgement retry after snapshot produces one original daily event.</summary>
@@ -143,7 +262,7 @@ public sealed class SecurityEventLogTests
         var recorded = result.Events.Single().ShouldBeOfType<SecurityEventRecorded>();
         recorded.Observation.ShouldBe(next);
         restored.Observations.Count.ShouldBe(3);
-        restored.Apply(recorded);
+        restored.Apply(RoundTrip(recorded));
         restored.Observations.Count.ShouldBe(4);
         restored.Observations[original.SecurityObservationId].ShouldBe(original);
         restored.Observations[second.SecurityObservationId].ShouldBe(second);
@@ -165,8 +284,8 @@ public sealed class SecurityEventLogTests
         var foreign = ForeignObservation(tenant, day);
         var restored = foreignFirst switch
         {
-            true => Restore(foreign, original),
-            false => Restore(original, foreign),
+            true => RestoreCorrupt(foreign, original),
+            false => RestoreCorrupt(original, foreign),
             null => Restore(foreign),
         };
 
@@ -184,7 +303,7 @@ public sealed class SecurityEventLogTests
     {
         var original = Original();
         var foreign = ForeignObservation(tenant, day);
-        var restored = foreignFirst ? Restore(foreign, original) : Restore(original, foreign);
+        var restored = foreignFirst ? RestoreCorrupt(foreign, original) : RestoreCorrupt(original, foreign);
         var retry = changeFacts ? original with { ReasonCode = "invalid-tag" } : original;
 
         AssertRejectionPreservesState(retry, restored, "InvalidObservation");
@@ -194,11 +313,9 @@ public sealed class SecurityEventLogTests
     [Fact]
     public void NullEntryBeforeForeignObservationIsRejectedWithoutChangingRestoredState()
     {
-        var state = new SecurityEventLogState();
-        state.Observations.Add(new string('e', 64), null!);
-        state.Apply(new SecurityEventRecorded(ForeignObservation("tenant-b", 14)));
+        var restored = RestoreCorrupt(null, ForeignObservation("tenant-b", 14));
 
-        AssertRejectionPreservesState(MatchingObservation('c'), RoundTrip(state), "InvalidObservation");
+        AssertRejectionPreservesState(MatchingObservation('c'), restored, "InvalidObservation");
     }
 
     /// <summary>Verifies that malformed recovered indexes prevent appends and retry acknowledgements.</summary>
@@ -246,7 +363,7 @@ public sealed class SecurityEventLogTests
     {
         var original = Original();
         var state = new SecurityEventLogState();
-        state.Apply(new SecurityEventRecorded(original));
+        state.Observations.Add(original.SecurityObservationId, original);
         state.Observations.Add(new string('f', 64), MatchingObservation('e'));
         var changed = original with { ReasonCode = "invalid-tag" };
 
@@ -274,7 +391,7 @@ public sealed class SecurityEventLogTests
         var original = ValidObservationFor(defect);
         var other = original with { SecurityObservationId = new string('e', 64) };
         var malformed = WithMalformedFact(other, defect);
-        var restored = malformedFirst ? Restore(malformed, original) : Restore(original, malformed);
+        var restored = malformedFirst ? RestoreCorrupt(malformed, original) : RestoreCorrupt(original, malformed);
         var command = operation switch
         {
             "append" => original with { SecurityObservationId = new string('c', 64) },
@@ -340,7 +457,7 @@ public sealed class SecurityEventLogTests
         var append = SecurityEventLogAggregate.Handle(next, restored, Envelope(next));
         JsonSerializer.Serialize(restored).ShouldBe(beforeAppend);
 
-        restored.Apply(append.Events.Single().ShouldBeOfType<SecurityEventRecorded>());
+        restored.Apply(RoundTrip(append.Events.Single().ShouldBeOfType<SecurityEventRecorded>()));
         JsonSerializer.Serialize(restored).ShouldBe(JsonSerializer.Serialize(Restore(original, next)));
         string before = JsonSerializer.Serialize(restored);
         var retry = SecurityEventLogAggregate.Handle(original, restored, Envelope(original));
@@ -430,14 +547,56 @@ public sealed class SecurityEventLogTests
         var state = new SecurityEventLogState();
         foreach (var observation in observations)
         {
-            state.Apply(new SecurityEventRecorded(observation));
+            state.Apply(RoundTrip(new SecurityEventRecorded(observation)));
         }
 
         return RoundTrip(state);
     }
 
-    private static SecurityEventLogState RoundTrip(SecurityEventLogState state)
-        => JsonSerializer.Deserialize<SecurityEventLogState>(JsonSerializer.Serialize(state)).ShouldNotBeNull();
+    private static SecurityEventLogState RestoreCorrupt(params RecordSecurityEvent?[] observations)
+    {
+        var state = new SecurityEventLogState();
+        foreach (var observation in observations)
+        {
+            state.Observations.Add(observation?.SecurityObservationId ?? new string('e', 64), observation!);
+        }
+
+        return RoundTrip(state);
+    }
+
+    private static T RoundTrip<T>(T value) where T : class
+        => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value)).ShouldNotBeNull();
+
+    private static void AssertScopeStop(SecurityEventLogState state, RecordSecurityEvent incoming)
+    {
+        var item = RoundTrip(new SecurityEventRecorded(incoming));
+        var error = AssertReplayFailure(state, item);
+        error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Security observation daily scope is invalid.");
+    }
+
+    private static Exception? AssertReplayFailure(SecurityEventLogState state, SecurityEventRecorded? item)
+    {
+        string before = JsonSerializer.Serialize(state);
+        var index = state.Observations;
+        var entries = index.ToArray();
+
+        var error = Record.Exception(() => state.Apply(item!));
+
+        state.Observations.ShouldBeSameAs(index);
+        if (item is not null && entries.All(entry => entry.Key != item.Observation.SecurityObservationId))
+        {
+            index.ContainsKey(item.Observation.SecurityObservationId).ShouldBeFalse();
+        }
+
+        index.Count.ShouldBe(entries.Length);
+        JsonSerializer.Serialize(state).ShouldBe(before);
+        foreach (var (id, original) in entries)
+        {
+            index[id].ShouldBeSameAs(original);
+        }
+
+        return error;
+    }
 
     private static void AssertRejectionPreservesState(RecordSecurityEvent command, SecurityEventLogState? restored, string reason)
     {
@@ -449,7 +608,7 @@ public sealed class SecurityEventLogTests
         result.IsRejection.ShouldBeTrue();
         var rejected = result.Events.Single().ShouldBeOfType<SecurityEventRejected>();
         rejected.Reason.ShouldBe(reason);
-        restored?.Apply(rejected);
+        restored?.Apply(RoundTrip(rejected));
         JsonSerializer.Serialize(restored).ShouldBe(before);
     }
 
