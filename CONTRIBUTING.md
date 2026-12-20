@@ -145,6 +145,42 @@ its consumer, kind, package, version, path and SHA-256. Versions of packages
 from the Builds central catalog are recorded as `$catalog` and the produced
 Agents UI version as `$produced`.
 
+## Local Aspire validation
+
+Run Aspire from the module root after [setup](#setup). Pass
+`--apphost references/Hexalith.Platform/apphost.cs` to select the Platform
+host. Keep hosting configuration in the Platform repository.
+The archived host under `_bmad-output` pins .NET 10 and inherits the module's
+.NET 11 target when built in place. Keep that snapshot intact.
+
+To check the Platform host build and its dependency pins locally, run
+
+```bash
+run-with-temp bash references/Hexalith.Platform/eng/verify-agents-host.sh --mode LocalScaffold
+```
+
+For a local Platform startup check, reuse the source preparation from
+[Build and test](#build-and-test) in the same shell. Check that the selected
+Dapr CLI and runtime match the Builds catalog. If `HEXALITH_DAPR_HOME` selects
+an older runtime and the system installation matches, use `env -u HEXALITH_DAPR_HOME`
+before `aspire start` for this launch.
+
+```bash
+(
+  set -eu
+  apphost=references/Hexalith.Platform/apphost.cs
+  mapping_hash=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["buildPreparation"]["mappingHash"])' < "$source_run_dir/receipt.json")
+  export Platform__SourceMapping__Path="$source_run_dir/prepared/source-mapping/mapping.json"
+  export Platform__SourceMapping__Hash="$mapping_hash"
+  aspire start --isolated --non-interactive --apphost "$apphost"
+  trap 'aspire stop --non-interactive --apphost "$apphost"' EXIT
+  aspire describe --non-interactive --apphost "$apphost"
+)
+```
+
+The default Platform environment and the local scaffold check do not establish
+Agents Live readiness. See the [Platform host contract](references/Hexalith.Platform/docs/ext-host-1-agents-composition.md).
+
 ## Commits and pull requests
 
 Use Conventional Commits for commit messages and PR titles, for example
