@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Hexalith.Agents.Contracts.SecurityEventLog;
 using Hexalith.Agents.SecurityEventLog;
@@ -82,6 +83,43 @@ public sealed class SecurityEventLogTests
         state.Observations[later.Observation.SecurityObservationId].ShouldBeSameAs(later.Observation);
     }
 
+    /// <summary>Replay uses the original Gregorian UTC day even under a Buddhist calendar.</summary>
+    [Fact]
+    public void RecordedReplayUsesInvariantUtcDay()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("th-TH", useUserOverride: false);
+            var original = Original();
+            string localDay = original.ObservedAt.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture);
+            localDay.ShouldBe("2569-10-14");
+
+            var restored = Restore(original);
+            restored.Observations.Single().Key.ShouldBe(original.SecurityObservationId);
+            restored.Observations[original.SecurityObservationId].ShouldBe(original);
+            AssertScopeStop(Restore(), original with { UtcDay = localDay });
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    /// <summary>Replay compares tenant labels literally, including trailing whitespace.</summary>
+    [Fact]
+    public void RecordedReplayDoesNotTrimTenant()
+    {
+        var original = Original();
+        var restored = Restore(original);
+
+        AssertScopeStop(restored, ForeignObservation("tenant-a ", 14));
+
+        var retry = SecurityEventLogAggregate.Handle(original, restored, Envelope(original));
+        retry.IsNoOp.ShouldBeTrue();
+        retry.Events.ShouldBeEmpty();
+    }
+
     /// <summary>Crossing a daily partition stops replay and keeps the original retry available.</summary>
     [Theory]
     [InlineData("tenant-b", 14)]
@@ -123,6 +161,32 @@ public sealed class SecurityEventLogTests
 
         AssertScopeStop(restored, MatchingObservation('c'));
         AssertRejectionPreservesState(original, RoundTrip(restored), "InvalidObservation");
+    }
+
+    /// <summary>Matching entries at both ends cannot hide a foreign observation in the middle.</summary>
+    [Fact]
+    public void ForeignInteriorEntryStopsRecordedReplay()
+    {
+        var restored = RestoreCorrupt(Original(), ForeignObservation("tenant-b", 14), MatchingObservation('e'));
+
+        AssertScopeStop(restored, MatchingObservation('c'));
+    }
+
+    /// <summary>Replay preserves unknown reasons while command validation still rejects them.</summary>
+    [Fact]
+    public void RecordedReplayPreservesUnknownReason()
+    {
+        var restored = Restore(Original());
+        var unknown = WithMalformedFact(MatchingObservation('e'), "unknown-reason");
+        var item = RoundTrip(new SecurityEventRecorded(unknown));
+
+        restored.Apply(item);
+        restored.Apply(RoundTrip(new SecurityEventRecorded(MatchingObservation('c'))));
+
+        restored.Observations.Count.ShouldBe(3);
+        restored.Observations[unknown.SecurityObservationId].ShouldBeSameAs(item.Observation);
+        restored.Observations[unknown.SecurityObservationId].ShouldBe(unknown);
+        AssertRejectionPreservesState(Original(), RoundTrip(restored), "InvalidObservation");
     }
 
     /// <summary>Exercises each scope defect on first replay, append and both stored positions.</summary>
@@ -195,9 +259,25 @@ public sealed class SecurityEventLogTests
         restored.Observations.Single().Value.ShouldBeSameAs(entry);
     }
 
+    /// <summary>An exact duplicate preserves the restored original even in a mixed log.</summary>
+    [Fact]
+    public void DuplicateInMixedHistoryPreservesOriginal()
+    {
+        var original = Original();
+        var restored = RestoreCorrupt(ForeignObservation("tenant-b", 14), original);
+        var entry = restored.Observations[original.SecurityObservationId];
+        string before = JsonSerializer.Serialize(restored);
+
+        restored.Apply(RoundTrip(new SecurityEventRecorded(original)));
+
+        JsonSerializer.Serialize(restored).ShouldBe(before);
+        restored.Observations[original.SecurityObservationId].ShouldBeSameAs(entry);
+    }
+
     /// <summary>Verifies that contradictory recorded facts stop recovery without replacing the original.</summary>
     [Theory]
     [InlineData("tenant")]
+    [InlineData("blank-tenant")]
     [InlineData("day")]
     [InlineData("reason")]
     public void ConflictingRecordedReplayPreservesOriginal(string field)
@@ -207,6 +287,7 @@ public sealed class SecurityEventLogTests
         var changed = field switch
         {
             "tenant" => original with { RoutingTenantId = "tenant-b" },
+            "blank-tenant" => original with { RoutingTenantId = " " },
             "day" => ForeignObservation("tenant-a", 15) with { SecurityObservationId = original.SecurityObservationId },
             "reason" => original with { ReasonCode = "invalid-tag" },
             _ => throw new ArgumentOutOfRangeException(nameof(field)),
