@@ -3,7 +3,7 @@ title: 'Reject malformed first-seen events on empty replay state'
 type: bugfix
 ticket: 19
 created: '2026-12-19'
-status: built
+status: done
 baseline_revision: 'db26eaf984bab9207738de2de8e2a3ef4d476fa4'
 route: oneshot
 route_source: auto
