@@ -80,6 +80,8 @@ In `run.GI4fzcp5`, both Debug/source builds passed with zero warnings or errors.
 
 Quick review found no issues against R8, R10, R13, C1, C3, C4 and C5. Counts were zero high, medium, low, false and maybe-false. No patches or deferrals.
 
+The follow-up Quick review found no open issues after the six regression additions. The saved source hashes matched the working tree, and the focused and Domain reports included all prior cases plus the same six additions.
+
 ## Design Notes
 
 Resolve existing IDs before checking scope. Format the incoming zero-offset date once using invariant yyyy-MM-dd. Require ordinal labels and the same full UTC date for every stored value. Keep the broader command checks separate.
@@ -91,3 +93,32 @@ Follow [Build and test](../../../../../CONTRIBUTING.md#build-and-test) and [Debu
 1. Run `source_dotnet "$test_dll" -class Hexalith.Agents.Tests.SecurityEventLogTests -result-xml "$evidence/$phase.xml"` before and after the fix. Only stop cases may fail on baseline. Verify insertion and InvalidObservation on the four boundary retries.
 2. Run `source_dotnet test --project "$project" -c Debug --artifacts-path "$artifacts" --no-build --fail-skips on --report-xunit-xml --report-xunit-xml-filename domain.xml --results-directory "$evidence"` after focused success.
 3. Require matching focused cases and nonempty passing reports with no skips, runner errors or unrun cases. Save commands, revision, hashes, receipts, logs, exit codes and XML under `${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-20-denial-replay-scope`.
+
+## Code Review
+
+### 2026-12-20
+
+**Code review complete.** 0 decision-needed, 6 patch, 0 defer, 2 rejected.
+
+The thorough review found no production defect against R8, R10 or R13. All six review findings are covered by regression tests. Production code is unchanged.
+
+**Medium**
+
+- [x] [Review][Patch] Replay `"tenant-a "` against `"tenant-a"` and verify the stop and original retry. Exercise the padded value directly in replay because a command envelope rejects spaces. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:111]
+- [x] [Review][Patch] Under `th-TH`, accept `2026-10-14` and reject `2569-10-14` for the same instant on independent empty states. Restore the prior culture after the test. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:88]
+
+**Low**
+
+- [x] [Review][Patch] Place a foreign entry between two matching entries and verify replay stops before inserting a fourth ID. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:168]
+- [x] [Review][Patch] Verify a known ID with a blank tenant still raises the history conflict before scope validation. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:283]
+- [x] [Review][Patch] Replay an exact duplicate in a mixed snapshot and verify the original object and state remain unchanged. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:264]
+- [x] [Review][Patch] Replay a same-scope record with an unknown reason to guard the separation between replay scope checks and command validation. [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:177]
+
+**Local verification.** The stored baseline matched the source hashes and showed insertion in all 54 stop cases, including four retries returning `InvalidObservation`. The independent Debug/source run at `160c03d` passed 271 focused and 1,519 Domain tests with zero skips, unrun cases or runner errors. Evidence is in `review.7lAfGnEU` under the story evidence root. All withdrawal and qualification holds remain in force.
+
+**After review patches.** The Debug/source build had zero warnings and errors. All 277 focused and 1,525 Domain cases passed with zero skips, unrun cases or runner errors. Both reports retained every previous case and added the same six regressions. Evidence is in `patch.3SxyXlkB/tests` under the story evidence root.
+
+**Rejected**
+
+- Low — Each unseen ID requires a scan of all stored entries. A separate volume benchmark would add work without an agreed daily volume or recovery target.
+- False — The four required boundary retries already assert an empty no-op. Every malformed append checks unchanged JSON and identical index and entry references, so repeating the pure retry for every defect is redundant.
