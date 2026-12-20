@@ -10,7 +10,10 @@ public sealed class SecurityEventLogState
     public Dictionary<string, RecordSecurityEvent> Observations { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary>Records each original once and preserves it on exact replay.</summary>
-    /// <exception cref="InvalidOperationException">The index is unavailable, the history conflicts or the daily scope or payload is invalid.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The index is unavailable, the history conflicts, the daily scope or payload is invalid,
+    /// or the incoming ID is already stored under another key.
+    /// </exception>
     public void Apply(SecurityEventRecorded item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -52,6 +55,11 @@ public sealed class SecurityEventLogState
             || !SecurityEventLogAggregate.HasValidFacts(incoming))
         {
             throw new InvalidOperationException(invalidPayload);
+        }
+
+        if (Observations.Values.Any(stored => string.Equals(stored.SecurityObservationId, incoming.SecurityObservationId, StringComparison.Ordinal)))
+        {
+            throw new InvalidOperationException("Security observation ID is stored under another key.");
         }
 
         Observations.Add(incoming.SecurityObservationId, incoming);

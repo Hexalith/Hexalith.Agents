@@ -350,25 +350,129 @@ public sealed class SecurityEventLogTests
         AssertRejectionPreservesState(original, restored, "InvalidObservation");
     }
 
-    /// <summary>Replay leaves an unrelated mismatched key intact for command validation.</summary>
-    [Fact]
-    public void UnrelatedMismatchedKeyAllowsReplayButInvalidatesRetry()
+    /// <summary>Exercises equal and changed facts for both key defects across the daily index.</summary>
+    public static MatrixTheoryData<bool, bool, string, string, string> MisplacedIdCases => new(
+        [false, true], [false, true], ["first", "middle", "last"], ["", "security-observation-"], ["tenant-a", "system"]);
+
+    /// <summary>A lookup miss cannot append another copy of an ID already stored under a different key.</summary>
+    [Theory]
+    [MemberData(nameof(MisplacedIdCases))]
+    public void MisplacedIdStopsRecordedReplay(bool caseOnlyKey, bool changeReason, string position, string prefix, string tenant)
     {
-        var original = Original();
+        var other = Original() with { SecurityObservationId = prefix + new string('e', 64), RoutingTenantId = tenant };
+        var last = position == "middle" ? MatchingObservation('c') with { RoutingTenantId = tenant } : null;
+        var restored = RestoreMisplaced(other, caseOnlyKey, position == "first", last);
+        var incoming = changeReason ? other with { ReasonCode = "invalid-tag" } : other;
+
+        var error = AssertReplayPreservesState(restored, RoundTrip(new SecurityEventRecorded(incoming)));
+
+        error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Security observation ID is stored under another key.");
+    }
+
+    /// <summary>Both tenant and matching UTC day checks precede the misplaced ID check.</summary>
+    [Theory]
+    [InlineData("tenant-b", 14)]
+    [InlineData("tenant-a", 15)]
+    public void ForeignScopePrecedesMisplacedId(string tenant, int day)
+    {
         var other = MatchingObservation('e');
-        string wrongKey = new('f', 64);
-        var state = Restore(original);
-        state.Observations.Add(wrongKey, other);
-        var restored = RoundTrip(state);
-        var misplaced = restored.Observations[wrongKey];
-        var item = RoundTrip(new SecurityEventRecorded(MatchingObservation('c')));
+        var incoming = ForeignObservation(tenant, day) with { SecurityObservationId = other.SecurityObservationId };
+
+        AssertScopeStop(RestoreMisplaced(other), incoming);
+    }
+
+    /// <summary>A misplaced ID early in the index cannot hide a later foreign scope.</summary>
+    [Fact]
+    public void LaterScopeDefectPrecedesMisplacedId()
+    {
+        var other = MatchingObservation('e');
+        var restored = RestoreMisplaced(other, first: true, last: ForeignObservation("tenant-b", 14));
+
+        AssertScopeStop(restored, other);
+    }
+
+    /// <summary>A malformed incoming payload stops replay before checking stored IDs.</summary>
+    [Fact]
+    public void InvalidPayloadPrecedesMisplacedId()
+    {
+        var other = MatchingObservation('e');
+        var item = RoundTrip(new SecurityEventRecorded(other with { ReasonCode = "unknown" }));
+
+        var error = AssertReplayPreservesState(RestoreMisplaced(other), item);
+
+        error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Security observation payload is invalid.");
+    }
+
+    /// <summary>An exact key resolves the original even with a misplaced copy earlier in the index.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExactKeyPrecedesMisplacedId(bool changeReason)
+    {
+        var other = MatchingObservation('e');
+        var restored = RestoreMisplaced(other, last: other);
+        var incoming = changeReason ? other with { ReasonCode = "invalid-tag" } : other;
+
+        var error = AssertReplayPreservesState(restored, RoundTrip(new SecurityEventRecorded(incoming)));
+
+        if (changeReason)
+        {
+            error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Security observation history conflicts with its original.");
+        }
+        else
+        {
+            error.ShouldBeNull();
+        }
+    }
+
+    /// <summary>Replay compares exact IDs and leaves unrelated key and case defects for command validation.</summary>
+    [Theory]
+    [InlineData("unrelated")]
+    [InlineData("add-prefix")]
+    [InlineData("remove-prefix")]
+    [InlineData("lowercase")]
+    public void UnrelatedMismatchedKeyAllowsReplayButInvalidatesRetry(string variant)
+    {
+        var bare = MatchingObservation('e');
+        var prefixed = bare with { SecurityObservationId = "security-observation-" + bare.SecurityObservationId };
+        var (other, incoming) = variant switch
+        {
+            "unrelated" => (bare, MatchingObservation('c')),
+            "add-prefix" => (bare, prefixed),
+            "remove-prefix" => (prefixed, bare),
+            "lowercase" => (MatchingObservation('E'), bare),
+            _ => throw new ArgumentOutOfRangeException(nameof(variant)),
+        };
+        var restored = RestoreMisplaced(other);
+        var index = restored.Observations;
+        var entries = index.ToArray();
+        var item = RoundTrip(new SecurityEventRecorded(incoming));
 
         restored.Apply(item);
 
-        restored.Observations.Count.ShouldBe(3);
-        restored.Observations[wrongKey].ShouldBeSameAs(misplaced);
-        restored.Observations[item.Observation.SecurityObservationId].ShouldBeSameAs(item.Observation);
-        AssertRejectionPreservesState(original, restored, "InvalidObservation");
+        restored.Observations.ShouldBeSameAs(index);
+        index.Count.ShouldBe(3);
+        foreach (var (key, prior) in entries)
+        {
+            index[key].ShouldBeSameAs(prior);
+        }
+
+        index[incoming.SecurityObservationId].ShouldBeSameAs(item.Observation);
+        AssertRejectionPreservesState(Original(), restored, "InvalidObservation");
+    }
+
+    /// <summary>An intact original can be acknowledged only when the rest of the restored index is valid.</summary>
+    [Fact]
+    public void MisplacedIdInvalidatesIndependentOriginalRetry()
+    {
+        var original = Original();
+        var other = MatchingObservation('e');
+        AssertRejectionPreservesState(original, RestoreMisplaced(other), "InvalidObservation");
+
+        var valid = Restore(original, other);
+        var retry = SecurityEventLogAggregate.Handle(original, valid, Envelope(original));
+        retry.IsNoOp.ShouldBeTrue();
+        retry.Events.ShouldBeEmpty();
     }
 
     /// <summary>Exercises each scope defect on first replay, append and both stored positions.</summary>
@@ -831,6 +935,24 @@ public sealed class SecurityEventLogTests
         return RoundTrip(state);
     }
 
+    private static SecurityEventLogState RestoreMisplaced(RecordSecurityEvent misplaced, bool caseOnlyKey = false, bool first = false, RecordSecurityEvent? last = null)
+    {
+        var original = Original() with { RoutingTenantId = misplaced.RoutingTenantId };
+        string key = caseOnlyKey ? misplaced.SecurityObservationId.ToUpperInvariant() : new string('f', 64);
+        var state = new SecurityEventLogState
+        {
+            Observations = first
+                ? new() { [key] = misplaced, [original.SecurityObservationId] = original }
+                : new() { [original.SecurityObservationId] = original, [key] = misplaced },
+        };
+        if (last is not null)
+        {
+            state.Observations.Add(last.SecurityObservationId, last);
+        }
+
+        return RoundTrip(state);
+    }
+
     private static T RoundTrip<T>(T value) where T : class
         => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value)).ShouldNotBeNull();
 
@@ -870,6 +992,8 @@ public sealed class SecurityEventLogTests
         state.Observations.ShouldBeSameAs(index);
         if (item?.Observation?.SecurityObservationId is { } incomingId && entries.All(entry => entry.Key != incomingId))
         {
+            int priorCopies = entries.Count(entry => entry.Value?.SecurityObservationId == incomingId);
+            index.Values.Count(stored => stored?.SecurityObservationId == incomingId).ShouldBe(priorCopies);
             index.ContainsKey(incomingId).ShouldBeFalse();
         }
 
