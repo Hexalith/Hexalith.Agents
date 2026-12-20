@@ -3,7 +3,7 @@ title: Reject malformed denial payloads during replay
 type: bugfix
 ticket: 21
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '4bb20427dd3fc10f2c6fdd5c32681684ef8f041f'
 route: full
 route_source: auto
@@ -79,7 +79,7 @@ The 13 direct submodule checkouts moved during planning. Preserve them and use l
 
 Replay now checks for an observation and ID before lookup. For unseen IDs it checks daily scope before calling the aggregate’s existing format predicates. Commands and known-ID comparisons are unchanged.
 
-A separate workspace sync committed the approved plan and advanced dependency pins during the build. Both Debug/source comparisons used parent `de4f778bc407a60713e77c47c014d52b6f234138` in disposable checkouts. Baseline production hashes match the planning revision. The isolated local AppHost started with the documented Dapr override and stopped after inspection. Preparation advised that the local Platform release tag was missing.
+A separate workspace sync committed the approved plan and advanced dependency pins during the build. Both Debug/source comparisons used parent `de4f778bc407a60713e77c47c014d52b6f234138` in disposable checkouts. Both used the recorded Platform revision `7205c58`. The separate local checkout at `080c1ec` was outside verification. Baseline production hashes match the planning revision. The isolated local AppHost started with the documented Dapr override and stopped after inspection. Preparation advised that the local Platform release tag was missing.
 
 Evidence directories `run.KMSmuJpf` and `audit.JtgPRviM` under the verification root each show 64 malformed insertions and eight missing-data exceptions on baseline. All 32 invalid appends that entered the log caused InvalidObservation on retry. Both fixed runs passed 356 focused and 1,604 Domain cases with zero skips, unrun cases or runner errors. All six matrix rows were exercised.
 
@@ -100,3 +100,27 @@ Follow [Build and test](../../../../../CONTRIBUTING.md#build-and-test) and [Debu
 1. Run the documented SecurityEventLogTests command before production edits. Only stop cases may fail. Distinguish missing-data exceptions from insertions and show the unknown reason causes InvalidObservation on retry.
 2. Repeat identical cases after the fix, then run the linked `source_dotnet test --project` command for all Hexalith.Agents.Tests.
 3. Require nonempty passing reports with zero skips, unrun cases or runner errors. Save revision, hashes, commands, preparation receipts, logs, exit codes and XML in fresh directories under `${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-21-denial-replay-payloads`.
+
+## Code Review
+
+### 2026-12-20
+
+**Code review complete.** 0 decision-needed, 6 patch, 0 defer, 1 rejected.
+
+**Medium**
+
+- [x] [Review][Patch] Check duplicate and conflicting replay for a stored malformed ID [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:297]
+- [x] [Review][Patch] Check daily scope before rejecting a malformed unseen ID [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:290]
+- [x] [Review][Patch] Keep unrelated stored key mismatches under command validation [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:355]
+- [x] [Review][Patch] Verify preservation and retries for multiple prior entries [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:246]
+- [x] [Review][Patch] Reject an interior nonhex digit in bare and prefixed IDs [test/Hexalith.Agents.Tests/SecurityEventLogTests.cs:229]
+
+**Low**
+
+- [x] [Review][Patch] Identify the Platform revision used for verification [_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-reject-malformed-denial-payloads-during-replay-plan.md:82]
+
+**Local verification.** The thorough review covered history and scope precedence, snapshot integrity, and ID format. The edge-case reviewer returned an empty list. No production change was needed. With ten added cases, `review.CVMYatA9` compared the `4bb2042` fold with `dccf412` using identical reviewed tests and the latter’s recorded pins. Only the 77 expected stop cases failed on baseline. There were 69 insertions and eight missing-data errors. All 34 malformed single-original appends that entered the log invalidated the retry. Both Debug/source builds were warning-free. All 366 focused and 1,614 Domain tests passed on the fix, including all previous cases, with zero skips, unrun cases or runner errors. This verifies the private fold only.
+
+**Rejected**
+
+- False — The separate dependency sync belongs to the baseline comparison. It did not change the replay contract.

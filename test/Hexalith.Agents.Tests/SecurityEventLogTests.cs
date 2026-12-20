@@ -226,7 +226,8 @@ public sealed class SecurityEventLogTests
 
     /// <summary>Checks the same ID suffix boundaries with and without the spool prefix.</summary>
     public static MatrixTheoryData<string, string, bool> InvalidIdCases => new(
-        [new string('e', 63), new string('e', 65), new string('e', 63) + "E", new string('e', 63) + "１", new string('e', 63) + "g"],
+        [new string('e', 63), new string('e', 65), new string('e', 63) + "E", new string('e', 63) + "１", new string('e', 63) + "g",
+            new string('e', 31) + "g" + new string('e', 32)],
         ["", "security-observation-"],
         [false, true]);
 
@@ -238,6 +239,26 @@ public sealed class SecurityEventLogTests
         var malformed = Original() with { SecurityObservationId = prefix + suffix };
 
         AssertPayloadStop(RoundTrip(new SecurityEventRecorded(malformed)), append);
+    }
+
+    /// <summary>A rejected append preserves both acknowledged originals and their independent retries.</summary>
+    [Fact]
+    public void InvalidPayloadPreservesEveryAcknowledgement()
+    {
+        var original = Original();
+        var second = MatchingObservation('d');
+        var restored = Restore(original, second);
+        var item = RoundTrip(new SecurityEventRecorded(WithMalformedFact(MatchingObservation('e'), "unknown-reason")));
+
+        var error = AssertReplayPreservesState(restored, item);
+
+        error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Security observation payload is invalid.");
+        foreach (var prior in new[] { original, second })
+        {
+            var retry = SecurityEventLogAggregate.Handle(prior, restored, Envelope(prior));
+            retry.IsNoOp.ShouldBeTrue();
+            retry.Events.ShouldBeEmpty();
+        }
     }
 
     /// <summary>An unavailable index takes precedence over a missing observation.</summary>
@@ -261,6 +282,35 @@ public sealed class SecurityEventLogTests
     [InlineData("tenant-a", 15)]
     public void ForeignScopePrecedesInvalidPayload(string tenant, int day)
         => AssertScopeStop(Restore(Original()), WithMalformedFact(ForeignObservation(tenant, day), "unknown-reason"));
+
+    /// <summary>A malformed non-null ID cannot hide a foreign daily scope.</summary>
+    [Theory]
+    [InlineData("tenant-b", 14)]
+    [InlineData("tenant-a", 15)]
+    public void ForeignScopePrecedesInvalidId(string tenant, int day)
+        => AssertScopeStop(Restore(Original()), ForeignObservation(tenant, day) with { SecurityObservationId = "invalid-id" });
+
+    /// <summary>Lookup resolves even a malformed stored ID before validating a new payload.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KnownMalformedIdResolvesBeforePayloadValidation(bool changeReason)
+    {
+        var original = Original() with { SecurityObservationId = "invalid-id" };
+        var restored = RestoreCorrupt(original);
+        var incoming = changeReason ? original with { ReasonCode = "invalid-tag" } : original;
+
+        var error = AssertReplayPreservesState(restored, RoundTrip(new SecurityEventRecorded(incoming)));
+
+        if (changeReason)
+        {
+            error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Security observation history conflicts with its original.");
+        }
+        else
+        {
+            error.ShouldBeNull();
+        }
+    }
 
     /// <summary>A known ID retains its original even when the stored reason is unknown.</summary>
     [Theory]
@@ -296,6 +346,27 @@ public sealed class SecurityEventLogTests
         restored.Observations.Count.ShouldBe(3);
         restored.Observations[original.SecurityObservationId].ShouldBeSameAs(first);
         restored.Observations[unknown.SecurityObservationId].ShouldBeSameAs(second);
+        restored.Observations[item.Observation.SecurityObservationId].ShouldBeSameAs(item.Observation);
+        AssertRejectionPreservesState(original, restored, "InvalidObservation");
+    }
+
+    /// <summary>Replay leaves an unrelated mismatched key intact for command validation.</summary>
+    [Fact]
+    public void UnrelatedMismatchedKeyAllowsReplayButInvalidatesRetry()
+    {
+        var original = Original();
+        var other = MatchingObservation('e');
+        string wrongKey = new('f', 64);
+        var state = Restore(original);
+        state.Observations.Add(wrongKey, other);
+        var restored = RoundTrip(state);
+        var misplaced = restored.Observations[wrongKey];
+        var item = RoundTrip(new SecurityEventRecorded(MatchingObservation('c')));
+
+        restored.Apply(item);
+
+        restored.Observations.Count.ShouldBe(3);
+        restored.Observations[wrongKey].ShouldBeSameAs(misplaced);
         restored.Observations[item.Observation.SecurityObservationId].ShouldBeSameAs(item.Observation);
         AssertRejectionPreservesState(original, restored, "InvalidObservation");
     }
@@ -352,7 +423,7 @@ public sealed class SecurityEventLogTests
     public void NullRecordedEventPreservesOriginal()
     {
         var restored = Restore(Original());
-        AssertReplayFailure(restored, null).ShouldBeOfType<ArgumentNullException>();
+        AssertReplayPreservesState(restored, null).ShouldBeOfType<ArgumentNullException>();
     }
 
     /// <summary>Verifies that replaying equal facts retains the restored original.</summary>
@@ -408,7 +479,7 @@ public sealed class SecurityEventLogTests
             _ => throw new ArgumentOutOfRangeException(nameof(field)),
         };
 
-        var error = AssertReplayFailure(restored, RoundTrip(new SecurityEventRecorded(changed)));
+        var error = AssertReplayPreservesState(restored, RoundTrip(new SecurityEventRecorded(changed)));
         error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Security observation history conflicts with its original.");
     }
 
@@ -768,7 +839,7 @@ public sealed class SecurityEventLogTests
         var original = Original();
         var restored = append ? Restore(original) : Restore();
         restored.ShouldSatisfyAllConditions(
-            state => AssertReplayFailure(state, item).ShouldBeOfType<InvalidOperationException>()
+            state => AssertReplayPreservesState(state, item).ShouldBeOfType<InvalidOperationException>()
                 .Message.ShouldBe("Security observation payload is invalid."),
             state =>
             {
@@ -784,11 +855,11 @@ public sealed class SecurityEventLogTests
     private static void AssertScopeStop(SecurityEventLogState state, RecordSecurityEvent incoming)
     {
         var item = RoundTrip(new SecurityEventRecorded(incoming));
-        var error = AssertReplayFailure(state, item);
+        var error = AssertReplayPreservesState(state, item);
         error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Security observation daily scope is invalid.");
     }
 
-    private static Exception? AssertReplayFailure(SecurityEventLogState state, SecurityEventRecorded? item)
+    private static Exception? AssertReplayPreservesState(SecurityEventLogState state, SecurityEventRecorded? item)
     {
         string before = JsonSerializer.Serialize(state);
         var index = state.Observations;
