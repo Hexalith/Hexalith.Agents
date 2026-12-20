@@ -1,0 +1,92 @@
+---
+title: Reject malformed denial payloads during replay
+type: bugfix
+ticket: 21
+created: '2026-12-20'
+status: ready-for-dev
+baseline_revision: '4bb20427dd3fc10f2c6fdd5c32681684ef8f041f'
+route: full
+route_source: auto
+risk: medium
+review: ''
+review_source: ''
+lenses_ran: []
+review_loop_iteration: 0
+context:
+  - _bmad-output/initiative-agents/advanced-custody-withdrawal-2026-12-08.md
+  - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
+  - _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-keep-replayed-denials-in-one-tenant-and-utc-day.md
+  - _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-keep-replayed-denials-in-one-tenant-and-utc-day-plan.md
+  - _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-reject-malformed-recovered-denial-facts.md
+  - _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-reject-malformed-recovered-denial-indexes.md
+  - CONTRIBUTING.md
+  - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/IMPLEMENTATION-CONVENTIONS.md
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Traces:** R8, R10, R13, C1, C3, C4, C5
+
+An unknown denial reason can enter a daily log during recovery and invalidate a legitimate retry. Stop malformed first records and same-day appends before they change the log.
+
+## Boundaries & Constraints
+
+**Always:** Preserve C1 tenant and UTC day isolation, C3 dependency gates, C4 immutable audit evidence and C5 local evidence only. Keep the private fold pure and retain all [qualification holds](../../../advanced-custody-withdrawal-2026-12-08.md).
+
+**Never:** Change command behavior, rejection replay, routing or schemas. No repair, normalization, skipping, synthetic rejection, key lookup, HMAC recomputation, stream authentication, spool or host changes. No Live, Full, Phase 0 or owner qualification.
+
+## I/O & Edge-Case Matrix
+
+| ID | Input | Required result |
+|---|---|---|
+| R10, C3 | Null event or null index with missing payload | Preserve ArgumentNullException or the unavailable-index error respectively |
+| R10, R13 | Known ID, including a stored unknown reason | Equal facts retain the original, including equal instants with different offsets. Changed facts raise the history conflict |
+| R8, C1 | Unseen ID with foreign tenant or day and unknown reason | Existing daily scope error wins |
+| R13, C4 | New state, omitted or empty index, then later same-day append for tenant-a or system | Keep bare and prefixed forms of the same digest separately. Accept all six command reasons, mixed-case HMAC and nonblank versions unchanged |
+| R13, C5 | Valid restored commands | Append records once. Changed valid reason yields only ObservationConflict. Rejection replay preserves state |
+| R13, C4 | Directly seeded unknown reason alongside a valid original | Valid same-scope third record appends once. Retrying the original yields only InvalidObservation. Replaying rejection preserves history |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `src/Hexalith.Agents/SecurityEventLog/SecurityEventLogState.cs` — guard Apply before lookup and insertion.
+- `src/Hexalith.Agents/SecurityEventLog/SecurityEventLogAggregate.cs` — reuse IsObservationId and HasValidFacts.
+- `test/Hexalith.Agents.Tests/SecurityEventLogTests.cs` — reuse Restore, RestoreCorrupt, WithMalformedFact and AssertRejectionPreservesState. AssertReplayFailure must tolerate missing data.
+
+## Tasks & Acceptance
+
+- [ ] `test/Hexalith.Agents.Tests/SecurityEventLogTests.cs` — replace RecordedReplayPreservesUnknownReason with separate incoming and seeded controls. Cover the [story matrix](story-reject-malformed-denial-payloads-during-replay.md#verification) using JSON snapshots and events, including true omissions. Isolate each defect on empty and valid populated logs. Capture baseline failures.
+- [ ] `src/Hexalith.Agents/SecurityEventLog/SecurityEventLogAggregate.cs` and `src/Hexalith.Agents/SecurityEventLog/SecurityEventLogState.cs` — share the existing predicates internally and guard replay in the specified order. Verify both suites.
+
+**Acceptance criteria**
+
+- R10 — IF the observation or ID is missing or null, replay shall stop before lookup.
+- R10 — IF an unseen in-scope ID lacks exactly 64 lowercase ASCII hex digits after at most one optional `security-observation-` prefix, replay shall stop before insertion.
+- R10 — IF its reason differs from all six exact command reasons, replay shall stop before insertion.
+- R10 — IF its HMAC is missing or fails the 64 ASCII hex digit rule in either case, replay shall stop before insertion.
+- R10 — IF its key version is missing, null or blank, replay shall stop before insertion.
+- R8 — WHEN payload validation stops replay, it shall throw exactly InvalidOperationException with the fixed message `Security observation payload is invalid.`
+- R13 — WHEN replay stops, serialized state, count, index identity and every entry reference shall remain unchanged.
+- R13 — WHEN a valid unseen observation establishes or matches scope, replay shall store the original once under its exact ID.
+- R13 — WHEN independently retried against preserved valid history, the original command shall return a no-op with zero events.
+
+## Implementation Notes
+
+## Plan Change Log
+
+## Review Triage Log
+
+## Design Notes
+
+Resolve known IDs, then scope, then payload. Leave stored keys and non-scope facts to commands. Never resume failed replay.
+
+## Verification
+
+Follow [Build and test](../../../../../CONTRIBUTING.md#build-and-test) and [Debug/source commands](story-reject-malformed-recovered-denial-indexes.md#debugsource-commands) in separate red and green `run-with-temp bash` sessions with fresh artifacts under `$TMPDIR`.
+
+1. Run the documented SecurityEventLogTests command before production edits. Only stop cases may fail. Distinguish missing-data exceptions from insertions and show the unknown reason causes InvalidObservation on retry.
+2. Repeat identical cases after the fix, then run the linked `source_dotnet test --project` command for all Hexalith.Agents.Tests.
+3. Require nonempty passing reports with zero skips, unrun cases or runner errors. Save revision, hashes, commands, preparation receipts, logs, exit codes and XML in fresh directories under `${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-21-denial-replay-payloads`.
