@@ -10,7 +10,7 @@ public sealed class SecurityEventLogState
     public Dictionary<string, RecordSecurityEvent> Observations { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary>Records each original once and preserves it on exact replay.</summary>
-    /// <exception cref="InvalidOperationException">The index is unavailable, the history conflicts or the daily scope is invalid.</exception>
+    /// <exception cref="InvalidOperationException">The index is unavailable, the history conflicts or the daily scope or payload is invalid.</exception>
     public void Apply(SecurityEventRecorded item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -19,7 +19,13 @@ public sealed class SecurityEventLogState
             throw new InvalidOperationException("Security observation index is unavailable.");
         }
 
+        const string invalidPayload = "Security observation payload is invalid.";
         RecordSecurityEvent incoming = item.Observation;
+        if (incoming?.SecurityObservationId is null)
+        {
+            throw new InvalidOperationException(invalidPayload);
+        }
+
         if (Observations.TryGetValue(incoming.SecurityObservationId, out RecordSecurityEvent? original))
         {
             if (original != incoming)
@@ -40,6 +46,12 @@ public sealed class SecurityEventLogState
                 || stored.ObservedAt.Date != incoming.ObservedAt.Date))
         {
             throw new InvalidOperationException("Security observation daily scope is invalid.");
+        }
+
+        if (!SecurityEventLogAggregate.IsObservationId(incoming.SecurityObservationId)
+            || !SecurityEventLogAggregate.HasValidFacts(incoming))
+        {
+            throw new InvalidOperationException(invalidPayload);
         }
 
         Observations.Add(incoming.SecurityObservationId, incoming);

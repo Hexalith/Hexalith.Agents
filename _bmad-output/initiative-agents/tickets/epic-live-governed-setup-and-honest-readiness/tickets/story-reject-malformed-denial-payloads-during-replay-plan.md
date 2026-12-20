@@ -3,14 +3,14 @@ title: Reject malformed denial payloads during replay
 type: bugfix
 ticket: 21
 created: '2026-12-20'
-status: ready-for-dev
+status: built
 baseline_revision: '4bb20427dd3fc10f2c6fdd5c32681684ef8f041f'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-agents/advanced-custody-withdrawal-2026-12-08.md
@@ -58,8 +58,8 @@ An unknown denial reason can enter a daily log during recovery and invalidate a 
 
 ## Tasks & Acceptance
 
-- [ ] `test/Hexalith.Agents.Tests/SecurityEventLogTests.cs` — replace RecordedReplayPreservesUnknownReason with separate incoming and seeded controls. Cover the [story matrix](story-reject-malformed-denial-payloads-during-replay.md#verification) using JSON snapshots and events, including true omissions. Isolate each defect on empty and valid populated logs. Capture baseline failures.
-- [ ] `src/Hexalith.Agents/SecurityEventLog/SecurityEventLogAggregate.cs` and `src/Hexalith.Agents/SecurityEventLog/SecurityEventLogState.cs` — share the existing predicates internally and guard replay in the specified order. Verify both suites.
+- [x] `test/Hexalith.Agents.Tests/SecurityEventLogTests.cs` — replace RecordedReplayPreservesUnknownReason with separate incoming and seeded controls. Cover the [story matrix](story-reject-malformed-denial-payloads-during-replay.md#verification) using JSON snapshots and events, including true omissions. Isolate each defect on empty and valid populated logs. Capture baseline failures.
+- [x] `src/Hexalith.Agents/SecurityEventLog/SecurityEventLogAggregate.cs` and `src/Hexalith.Agents/SecurityEventLog/SecurityEventLogState.cs` — share the existing predicates internally and guard replay in the specified order. Verify both suites.
 
 **Acceptance criteria**
 
@@ -75,9 +75,19 @@ An unknown denial reason can enter a daily log during recovery and invalidate a 
 
 ## Implementation Notes
 
+The 13 direct submodule checkouts moved during planning. Preserve them and use local disposable copies at the parent pins under $TMPDIR for verification. No remote Git operations or commits. Follow AGENTS.md and references/Hexalith.AI.Tools/hexalith-llm-instructions.md, including the local Aspire startup check in CONTRIBUTING.md before editing code.
+
+Replay now checks for an observation and ID before lookup. For unseen IDs it checks daily scope before calling the aggregate’s existing format predicates. Commands and known-ID comparisons are unchanged.
+
+A separate workspace sync committed the approved plan and advanced dependency pins during the build. Both Debug/source comparisons used parent `de4f778bc407a60713e77c47c014d52b6f234138` in disposable checkouts. Baseline production hashes match the planning revision. The isolated local AppHost started with the documented Dapr override and stopped after inspection. Preparation advised that the local Platform release tag was missing.
+
+Evidence directories `run.KMSmuJpf` and `audit.JtgPRviM` under the verification root each show 64 malformed insertions and eight missing-data exceptions on baseline. All 32 invalid appends that entered the log caused InvalidObservation on retry. Both fixed runs passed 356 focused and 1,604 Domain cases with zero skips, unrun cases or runner errors. All six matrix rows were exercised.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Quick review found no issues against R8, R10, R13, C1, C3, C4 and C5. Counts were zero high, medium, low, false and maybe-false. No patches or deferrals.
 
 ## Design Notes
 

@@ -44,7 +44,8 @@ public sealed class SecurityEventLogAggregate : EventStoreAggregate<SecurityEven
         return DomainResult.Success([new SecurityEventRecorded(command)]);
     }
 
-    private static bool HasValidFacts(RecordSecurityEvent observation)
+    /// <summary>Checks UTC time, the denial reason, digest format and key version for commands and replay.</summary>
+    internal static bool HasValidFacts(RecordSecurityEvent observation)
     {
         if (observation.ObservedAt == default || observation.ObservedAt.Offset != TimeSpan.Zero
             || string.IsNullOrWhiteSpace(observation.DigestKeyVersion)
@@ -66,7 +67,7 @@ public sealed class SecurityEventLogAggregate : EventStoreAggregate<SecurityEven
     }
 
     /// <summary>Accepts only a derived lowercase SHA-256 identity, optionally with the spool's purpose prefix, so no raw or claimed text is stored.</summary>
-    private static bool IsObservationId(string? value)
+    internal static bool IsObservationId(string? value)
     {
         const string prefix = "security-observation-";
         if (value is null)
