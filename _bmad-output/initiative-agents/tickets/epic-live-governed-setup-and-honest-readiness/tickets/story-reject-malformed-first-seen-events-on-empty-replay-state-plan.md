@@ -70,3 +70,35 @@ Evidence is in `${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-19
 Both pairs produced these results. All 81 baseline failures showed a stored object replacing a null registration. They comprised 45 blank identifiers and 36 empty-object, digest or time cases. Both focused runs and the full suite matched by case name and arguments. All four builds had zero warnings and errors. Preparation reported the nonblocking HXW011 Platform tag advisory. No Live gate changed.
 
 The run retains `run-phase.sh`, command logs, revisions, pins, diffs, source and assembly hashes, preparation receipts, build and test logs, exit codes, xUnit XML and `verify.py`. For reproduction, copy the script, verifier, baseline revision and isolated C# inputs into a fresh evidence directory under the same story root. From the module root, run `run-with-temp bash "$evidence/run-phase.sh" red` followed by `python3 "$evidence/verify.py" red`. Repeat both with `green` after confirming the baseline failures.
+
+## Code Review
+
+### 2026-12-20
+
+The thorough review of `b0d9332` against `db26eaf` identified five test gaps (two medium, three low). None required a decision, deferral or rejection. Locations refer to the reviewed commit.
+
+- [x] [Review][Patch] Verify that blank issuer and nonce commands return `InvalidRegistration` before stream key construction on first use and retry [test/Hexalith.Agents.Tests/TrustedEnvelopeReplayTests.cs:346]
+- [x] [Review][Patch] Accept ASCII digits in a valid digest through first and duplicate replay [test/Hexalith.Agents.Tests/TrustedEnvelopeReplayTests.cs:196]
+- [x] [Review][Patch] Reject a non-hex character before a valid digest suffix [test/Hexalith.Agents.Tests/TrustedEnvelopeReplayTests.cs:338]
+- [x] [Review][Patch] Reject matching nonzero offsets even with exact seven-day retention [test/Hexalith.Agents.Tests/TrustedEnvelopeReplayTests.cs:389]
+- [x] [Review][Patch] Compare the deserialized registration with the original input to catch normalization [test/Hexalith.Agents.Tests/TrustedEnvelopeReplayTests.cs:200]
+
+#### Acceptance and compatibility
+
+The fold checks all five identifiers, the 64-character ASCII hexadecimal digest and nondefault UTC bounds exactly 604,800 seconds apart before the first assignment. Every malformed first write preserves empty state and raises the same content-free exception. Valid input retains its original values.
+
+Story 5.18’s null argument and missing registration guards run first. Story 5.17’s populated comparison preserves exact duplicates, including corrupt offsets, and rejects differences as history conflicts without repair. Story 5.14’s command checks still reject corrupt history, ignore verifier times on matching retries and reject a changed tenant. Rejection replay preserves serialized state. The private `system` issuer/nonce route and schemas are unchanged.
+
+#### Verification evidence
+
+Verified both pairs in `run.ZpGA1a9f` against the original sources and pins, including the preparation receipts, checksums, exit codes and all six XML reports. The original 81 failures were confined to malformed first writes. Both fixed reports contained all 163 focused cases and both full suites passed 1,455 tests.
+
+Review evidence is in `review.wcEvAkqW` under the same story root. The `isolated/` and `checkout/` pairs used the same reviewed tests within each pair, with the latter retaining the pre-existing Story 5.18 edits. Each baseline passed 82 cases and failed only the 84 malformed first writes (45 identity and 39 other cases). Each fixed run passed **166/166 focused and 1,458/1,458 Domain tests**. Case names and arguments matched across all six reports with zero skips, runner errors or unrun cases. All four Debug/source builds passed with zero warnings or errors. The Platform tag advisory `HXW011` remains.
+
+The first isolated fixed runner failed to start a worker thread and produced no report. Its logs are in `isolated/failed-launch/`. The replacement ran alone in a fresh workspace with `DOTNET_PROCESSOR_COUNT=4` and unchanged test selection. See `check-review.log` for the source, case and preservation checks.
+
+**Outcome — clean after five test fixes.** All local acceptance criteria pass. No production changes or outstanding findings. Story 5.19 remains built for Sofia’s closure review. Advanced custody remains withdrawn and all Live, dependency and release holds remain in force.
+
+#### Rejected
+
+None.

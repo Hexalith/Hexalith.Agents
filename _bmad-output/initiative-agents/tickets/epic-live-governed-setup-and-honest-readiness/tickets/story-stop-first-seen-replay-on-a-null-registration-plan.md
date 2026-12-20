@@ -39,24 +39,42 @@ Limit this slice strictly to null-registration validation on `TrustedEnvelopeFir
 
 ## Implementation Notes
 
-Routed `oneshot` (`auto`): the fix is a single null guard in `src/Hexalith.Agents/TrustedEnvelopeReplay/TrustedEnvelopeReplayState.cs` plus focused regression tests in `test/Hexalith.Agents.Tests/TrustedEnvelopeReplayTests.cs`.
+In `c924411`, [TrustedEnvelopeReplayState.Apply](../../../../../src/Hexalith.Agents/TrustedEnvelopeReplay/TrustedEnvelopeReplayState.cs) checks `item.Registration` immediately after the null-event check. A missing registration throws `InvalidOperationException("First-seen replay event registration is missing.")` before any state change or history comparison. The aggregate, contracts and schemas are unchanged.
 
-Added an early null check on `item.Registration` in `TrustedEnvelopeReplayState.Apply(TrustedEnvelopeFirstSeen)` right after `ArgumentNullException.ThrowIfNull(item)`, throwing `InvalidOperationException("First-seen replay event registration is missing.")` on both empty and populated state without mutating `Registration` or altering the `Replay history conflicts with the original registration.` path. `TrustedEnvelopeReplayAggregate`, contracts, and schemas are unchanged.
+[TrustedEnvelopeReplayTests](../../../../../test/Hexalith.Agents.Tests/TrustedEnvelopeReplayTests.cs) covers the [Story 5.18 verification matrix](story-stop-first-seen-replay-on-a-null-registration.md#verification).
 
-Added 22 new xUnit test cases in `test/Hexalith.Agents.Tests/TrustedEnvelopeReplayTests.cs` covering all Story 5.18 verification rows: 9 empty-state cases (`new`, `{}`, `{"Registration":null}` × `{}`, `{"Registration":null}`, direct null), 9 populated-state cases (`original`, distinct `alternate`, and `corrupt-non-utc` × `{}`, `{"Registration":null}`, direct null, verifying content-free message, unchanged JSON/reference, and no snapshot repair), and 4 null-event (`ArgumentNullException`) + rejection-replay preservation cases across empty and populated states.
-
-Retained Debug/source verification under `${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-18-null-registration-replay` across two separate `run-with-temp bash` sessions (`/tmp/hexalith-job.AFseytLD` for `red`, `/tmp/hexalith-job.USjwQpg3` for `green`) at baseline `ce02841b486b9fe051e447487040a6db213cf4b9` (`mode: source`, `mappingHash: fee59e6d3a01d5c5a034ccb1cce9bef0b67690c6fd4a3b678497de3b0eeaebed`, non-blocking `HXW011` Platform-tag advisory, 0 build warnings/errors):
-- `red.xml` (`TrustedEnvelopeReplayState.cs` SHA-256 `64d9835e...`, `TrustedEnvelopeReplayTests.cs` SHA-256 `f2acf2ef...`): 79 total, 61 passed, 18 failed, 0 skipped — all 9 empty-state cases silently succeeded and all 9 populated-state cases raised the history-conflict message.
-- `green.xml` & `domain.xml` (`TrustedEnvelopeReplayState.cs` SHA-256 `f65b2006...`, `TrustedEnvelopeReplayAggregate.cs` SHA-256 `343d0454...`, `TrustedEnvelopeReplayTests.cs` SHA-256 `f2acf2ef...`): 79/79 focused `TrustedEnvelopeReplayTests` and 1,371/1,371 full `Hexalith.Agents.Tests` passed with 0 failures and 0 skips. Local replay verification only; all Live and dependency holds remain unchanged.
+- **Rows 1–3, 22 new cases.** Replay events deserialized from `{}` and `{"Registration":null}`, plus `new TrustedEnvelopeFirstSeen(null!)`, against three empty states and three populated snapshots (18 cases). Four more cases cover a null event argument and both rejection reasons.
+- **Row 4, existing tests.** `FirstRegistrationRecordsOriginalCommand` and `ExactFirstSeenEventPreservesRestoredState` check first use and exact duplicates.
+- **Row 5, extended tests.** `ChangedFirstSeenFactsCannotReplaceRecordedHistory` and `ChangedEventOffsetsPreserveOriginalEvidenceForRetries` check both a matching retry and a changed-tenant retry after each fact, instant or offset conflict.
 
 ## Plan Change Log
 
+The review strengthened tests and verification instructions. The approved scope and production code remain unchanged.
+
 ## Review Triage Log
 
-Quick review (`quick`) found 0 issues (0 high, 0 medium, 0 low, 0 false, 0 maybe-false) against R8, R10, R13, C1, C3, C4, and C5. No findings were deferred.
+The quick review found no issues against the listed requirements and invariants. No findings were deferred.
+
+The follow-up BMAD review added checks for restored fixture values, state preservation after each rejection and both retry outcomes. It also clarified test coverage, isolated rerun evidence and reconciled the [Story 5.17 follow-up](../../../deferred-work.md#deferred-from-code-review-of-story-preserve-original-utc-timestamps-during-first-seen-event-replay-plan-2026-12-19).
 
 ## Verification
 
-- Follow [Build and test](../../../../../CONTRIBUTING.md#build-and-test) and the [Story 5.14 Debug/source commands](story-reject-malformed-or-foreign-recovered-replay-records.md#debugsource-commands) in separate `run-with-temp bash` sessions with fresh artifacts under `$TMPDIR`. Retain commands, revision, source hashes, preparation receipts, logs, and xUnit XML under `${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-18-null-registration-replay`.
-- Baseline (`phase=red`): demonstrate that `TrustedEnvelopeFirstSeen` deserialized from `{}` and `{"Registration":null}` (plus direct null registration) silently succeed on empty state (`new`, `{}`, `{"Registration":null}`) and raise the history-conflict message (`Replay history conflicts with the original registration.`) on populated state.
-- Post-fix (`phase=green`): require nonempty, passing `TrustedEnvelopeReplayTests` and full `Hexalith.Agents.Tests` XML reports with zero failures and zero skips, covering all rows of the [Story 5.18 verification matrix](story-stop-first-seen-replay-on-a-null-registration.md#verification).
+Debug/source run `run.Iemiu8jK` reproduced all 18 expected baseline failures. Replay silently succeeded in all nine empty-state cases and threw the history-conflict exception in all nine populated-state cases. The other 61 tests passed.
+
+After the fix, **79/79 focused tests and 1,371/1,371 domain tests passed** with zero skips. Both builds had zero warnings and errors. Preparation reported the non-blocking `HXW011` Platform tag advisory. This is local evidence only. All Live and dependency holds remain unchanged.
+
+### Reproduce the checks
+
+1. Create a fresh directory for each pair of runs and export it before opening separate `run-with-temp bash` sessions for red and green.
+
+   ```bash
+   root="${XDG_STATE_HOME:-$HOME/.local/state}/hexalith-agents/story-5-18-null-registration-replay"
+   mkdir -p "$root"
+   evidence=$(mktemp -d "$root/run.XXXXXXXX")
+   export evidence
+   ```
+
+2. Use disposable checkouts and fresh artifacts under each session's `$TMPDIR`. Use `ce02841` for red and `c924411` for green. Copy the same reviewed `TrustedEnvelopeReplayTests.cs` into both checkouts. The original run used the test file from `c924411` in both phases.
+3. Follow [Build and test](../../../../../CONTRIBUTING.md#build-and-test) and the [Story 5.14 Debug/source commands](story-reject-malformed-or-foreign-recovered-replay-records.md#debugsource-commands). **Omit the Story 5.14 `evidence=` assignment** and use the checks below. Retain commands, revisions, source hashes, preparation receipts, logs, exit codes and xUnit XML in `$evidence`. Match each assembly path to its session and receipt.
+4. For `phase=red`, require exit code 1 and exactly the nine missing exceptions and nine wrong messages described above. Reject any other failures, runner errors, skips or unrun cases before starting green.
+5. For `phase=green`, require nonempty, fully passing focused and domain reports with zero errors, skips or unrun cases. Compare names and theory arguments across both focused reports. Every case must match and pass in the domain report too.

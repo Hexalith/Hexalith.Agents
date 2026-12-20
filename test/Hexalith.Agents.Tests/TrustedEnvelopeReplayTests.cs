@@ -40,7 +40,7 @@ public sealed class TrustedEnvelopeReplayTests
     /// <summary>Pairs missing facts, malformed digests and invalid bounds with each empty state.</summary>
     public static MatrixTheoryData<string, string> MalformedRegistrationCases => new(
         EmptyStates, ["empty-object", "short-digest", "long-digest", "unicode-digit", "non-hex", "null-digest",
-            "default-first", "default-end", "offset-first", "offset-end", "short", "long"]);
+            "default-first", "default-end", "offset-first", "offset-end", "offset-both", "short", "long"]);
 
     /// <summary>Malformed non-null registrations must stop replay before the first write.</summary>
     [Theory]
@@ -148,8 +148,9 @@ public sealed class TrustedEnvelopeReplayTests
             _ => throw new ArgumentOutOfRangeException(nameof(snapshotKind)),
         };
         var state = Restore(registration);
+        var beforeRegistration = state.Registration.ShouldNotBeNull();
+        JsonSerializer.Serialize(beforeRegistration).ShouldBe(JsonSerializer.Serialize(registration));
         string before = JsonSerializer.Serialize(state);
-        var beforeRegistration = state.Registration;
 
         var error = AssertMissingRegistration(state, before, CreateNullRegistrationEvent(eventKind));
 
@@ -183,6 +184,9 @@ public sealed class TrustedEnvelopeReplayTests
         state.Registration.ShouldBeSameAs(beforeRegistration);
 
         state.Apply(new TrustedEnvelopeReplayRejected("InvalidRegistration"));
+        JsonSerializer.Serialize(state).ShouldBe(before);
+        state.Registration.ShouldBeSameAs(beforeRegistration);
+
         state.Apply(new TrustedEnvelopeReplayRejected("ReplayConflict"));
         JsonSerializer.Serialize(state).ShouldBe(before);
         state.Registration.ShouldBeSameAs(beforeRegistration);
@@ -195,9 +199,10 @@ public sealed class TrustedEnvelopeReplayTests
     [InlineData('a', 'F')]
     public void ExactFirstSeenEventPreservesRestoredState(char start, char end)
     {
-        var original = Original() with { Issuer = " issuer-a ", CanonicalAndTagDigest = new string(start, 63) + end };
+        var original = Original() with { Issuer = " issuer-a ", CanonicalAndTagDigest = "0123456789" + new string(start, 53) + end };
         string json = JsonSerializer.Serialize(new TrustedEnvelopeFirstSeen(original));
         var recorded = JsonSerializer.Deserialize<TrustedEnvelopeFirstSeen>(json).ShouldNotBeNull();
+        JsonSerializer.Serialize(recorded.Registration).ShouldBe(JsonSerializer.Serialize(original));
         string snapshot = FirstSeenSnapshot(recorded);
         AssertExactDuplicate(snapshot, json);
     }
@@ -234,14 +239,7 @@ public sealed class TrustedEnvelopeReplayTests
         };
         string snapshot = FirstSeenSnapshot(new TrustedEnvelopeFirstSeen(original));
         var preserved = AssertHistoryConflict(snapshot, changed);
-
-        var restored = JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(preserved).ShouldNotBeNull();
-        var envelope = Envelope(original);
-        var retry = TrustedEnvelopeReplayAggregate.Handle(changed, restored, envelope);
-        retry.IsNoOp.ShouldBeTrue();
-        retry.Events.ShouldBeEmpty();
-        JsonSerializer.Serialize(restored).ShouldBe(snapshot);
-        AssertRejectionPreservesState(changed with { TargetTenantId = "tenant-b" }, restored, "ReplayConflict", envelope);
+        AssertRetriesAfterConflict(preserved, changed);
     }
 
     /// <summary>Replaying a UTC event over a corrupt non-UTC snapshot conflicts without repairing the snapshot.</summary>
@@ -298,7 +296,8 @@ public sealed class TrustedEnvelopeReplayTests
             _ => throw new ArgumentOutOfRangeException(nameof(mutation)),
         };
 
-        AssertHistoryConflict(snapshot, changed);
+        var preserved = AssertHistoryConflict(snapshot, changed);
+        AssertRetriesAfterConflict(preserved, original);
     }
 
     /// <summary>Foreign stream identities and malformed authenticated fields invalidate recovered state.</summary>
@@ -336,7 +335,7 @@ public sealed class TrustedEnvelopeReplayTests
             "short-digest" => command with { CanonicalAndTagDigest = new string('a', 63) },
             "long-digest" => command with { CanonicalAndTagDigest = new string('a', 65) },
             "unicode-digit" => command with { CanonicalAndTagDigest = new string('a', 63) + "\u0661" },
-            "non-hex" => command with { CanonicalAndTagDigest = new string('a', 63) + 'g' },
+            "non-hex" => command with { CanonicalAndTagDigest = 'g' + new string('a', 63) },
             "null-digest" => command with { CanonicalAndTagDigest = null! },
             _ => throw new ArgumentOutOfRangeException(nameof(defect)),
         };
@@ -346,16 +345,23 @@ public sealed class TrustedEnvelopeReplayTests
     public void InvalidIncomingFieldsCannotRegisterOrConflict()
     {
         var original = Original();
+        var envelope = Envelope(original);
         foreach (var invalid in new[]
         {
+            original with { Issuer = null! },
+            original with { Issuer = "" },
+            original with { Issuer = " " },
+            original with { DeliveryNonce = null! },
+            original with { DeliveryNonce = "" },
+            original with { DeliveryNonce = " " },
             original with { TargetTenantId = " " },
             original with { LogicalCommandId = " " },
             original with { SigningKeyVersion = " " },
             original with { CanonicalAndTagDigest = "short" },
         })
         {
-            AssertRejectionPreservesState(invalid, Restore(null), "InvalidRegistration");
-            AssertRejectionPreservesState(invalid, Restore(original), "InvalidRegistration");
+            AssertRejectionPreservesState(invalid, Restore(null), "InvalidRegistration", envelope);
+            AssertRejectionPreservesState(invalid, Restore(original), "InvalidRegistration", envelope);
         }
     }
 
@@ -388,6 +394,11 @@ public sealed class TrustedEnvelopeReplayTests
             "default-end" => command with { RetainUntil = default },
             "offset-first" => command with { FirstSeenAt = command.FirstSeenAt.ToOffset(TimeSpan.FromHours(1)) },
             "offset-end" => command with { RetainUntil = command.RetainUntil.ToOffset(TimeSpan.FromHours(1)) },
+            "offset-both" => command with
+            {
+                FirstSeenAt = command.FirstSeenAt.ToOffset(TimeSpan.FromHours(-1)),
+                RetainUntil = command.RetainUntil.ToOffset(TimeSpan.FromHours(-1)),
+            },
             "short" => command with { RetainUntil = command.RetainUntil.AddTicks(-1) },
             "long" => command with { RetainUntil = command.RetainUntil.AddTicks(1) },
             _ => throw new ArgumentOutOfRangeException(nameof(defect)),
@@ -484,6 +495,17 @@ public sealed class TrustedEnvelopeReplayTests
         state.Registration.ShouldBeSameAs(before);
         error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe(HistoryConflictMessage);
         return preserved;
+    }
+
+    private static void AssertRetriesAfterConflict(string snapshot, RegisterTrustedEnvelopeFirstSeen matching)
+    {
+        var restored = JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(snapshot).ShouldNotBeNull();
+        var envelope = Envelope(matching);
+        var retry = TrustedEnvelopeReplayAggregate.Handle(matching, restored, envelope);
+        retry.IsNoOp.ShouldBeTrue();
+        retry.Events.ShouldBeEmpty();
+        JsonSerializer.Serialize(restored).ShouldBe(snapshot);
+        AssertRejectionPreservesState(matching with { TargetTenantId = "tenant-b" }, restored, "ReplayConflict", envelope);
     }
 
     private static TrustedEnvelopeReplayState CreateState(string stateKind)
