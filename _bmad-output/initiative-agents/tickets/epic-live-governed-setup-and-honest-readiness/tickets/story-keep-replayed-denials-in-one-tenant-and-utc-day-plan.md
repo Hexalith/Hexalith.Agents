@@ -3,7 +3,7 @@ title: Keep replayed denials in one tenant and UTC day
 type: bugfix
 ticket: 20
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '239357e3b76b317c5e98ad675e37652cbec192a8'
 route: full
 route_source: auto
