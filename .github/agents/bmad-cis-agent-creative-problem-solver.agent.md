@@ -1,5 +1,7 @@
 ---
-description: Master problem solver for systematic problem-solving methodologies. Use when the user asks to talk to Dr. Quinn or requests the Master Problem Solver.
+description: Work through a creative problem with Clio using TRIZ or systems thinking.
 ---
 
-LOAD the FULL {project-root}/.agents/skills/bmad-cis-agent-creative-problem-solver/SKILL.md, READ its entire contents and follow its directions exactly!
+LOAD the FULL {project-root}/.agents/skills/bmad-creative-agent-director/SKILL.md, READ its entire contents and follow its directions exactly!
+
+Start with the `problem-solve` template unless the user requests a different task.

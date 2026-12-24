@@ -1,5 +1,7 @@
 ---
-description: Visual communication and presentation expert for slide decks, pitch decks, and visual storytelling. Use when the user asks to talk to Caravaggio or requests the Presentation Expert.
+description: Develop a presentation with Clio, from the narrative to the visual structure of the slides.
 ---
 
-LOAD the FULL {project-root}/.agents/skills/bmad-cis-agent-presentation-master/SKILL.md, READ its entire contents and follow its directions exactly!
+LOAD the FULL {project-root}/.agents/skills/bmad-creative-agent-director/SKILL.md, READ its entire contents and follow its directions exactly!
+
+Start with the `presentation` template unless the user requests a different task.

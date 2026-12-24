@@ -1,5 +1,7 @@
 ---
-description: Design thinking maestro for human-centered design processes. Use when the user asks to talk to Maya or requests the Design Thinking Maestro.
+description: Guide a human-centered design session with Clio.
 ---
 
-LOAD the FULL {project-root}/.agents/skills/bmad-cis-agent-design-thinking-coach/SKILL.md, READ its entire contents and follow its directions exactly!
+LOAD the FULL {project-root}/.agents/skills/bmad-creative-agent-director/SKILL.md, READ its entire contents and follow its directions exactly!
+
+Start with the `design-thinking` template unless the user requests a different task.
