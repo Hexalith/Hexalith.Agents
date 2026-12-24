@@ -12,7 +12,7 @@ public sealed class SecurityEventLogState
     /// <summary>Records each original once and preserves it on exact replay.</summary>
     /// <exception cref="InvalidOperationException">
     /// The index is unavailable, the history conflicts, the daily scope or payload is invalid,
-    /// or the incoming ID is already stored under another key.
+    /// or an exact key lookup misses and the incoming ID is stored under another key.
     /// </exception>
     public void Apply(SecurityEventRecorded item)
     {
