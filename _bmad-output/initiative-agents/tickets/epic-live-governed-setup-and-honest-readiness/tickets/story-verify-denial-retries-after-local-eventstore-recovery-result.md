@@ -3,7 +3,7 @@ title: Verify denial retries after local EventStore recovery
 type: chore
 ticket: 23
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: 'fdf88a7e954f5c0c9c02762b76bf41bc22623a3c'
 route: full
 route_source: auto
