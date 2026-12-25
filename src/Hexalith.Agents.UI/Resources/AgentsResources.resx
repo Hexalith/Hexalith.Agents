@@ -700,9 +700,10 @@
   <data name="Agents.LaunchReadiness.Blocker.MissingCostControlPosture" xml:space="preserve"><value>No cost-control posture is recorded.</value></data>
   <data name="Agents.LaunchReadiness.Blocker.ProhibitedCostControlPosture" xml:space="preserve"><value>The historical cost posture is prohibited. Record enforced quotas, budgets, or Provider/model limits before enabling generation.</value></data>
   <data name="Agents.LaunchReadiness.Blocker.UnresolvedAuditGovernance" xml:space="preserve"><value>Audit-evidence governance is unresolved.</value></data>
+  <data name="Agents.LaunchReadiness.Blocker.PayloadProtectionUnavailable" xml:space="preserve"><value>Payload protection is unavailable. Check the protection attestation with Security before enabling generation.</value></data>
   <data name="Agents.LaunchReadiness.Enable.Label" xml:space="preserve"><value>Enable production-like generation</value></data>
   <data name="Agents.LaunchReadiness.Enable.Button" xml:space="preserve"><value>Enable production-like generation</value></data>
-  <data name="Agents.LaunchReadiness.Enable.Submitted" xml:space="preserve"><value>Enablement request submitted.</value></data>
+  <data name="Agents.LaunchReadiness.Enable.Unavailable" xml:space="preserve"><value>This page is read-only. Production-like generation requires a recorded RQ-1 approval and current payload protection.</value></data>
   <data name="Agents.ProviderCatalog.DataHandling.RetentionDays" xml:space="preserve"><value>Retention days</value></data>
   <data name="Agents.ProviderCatalog.DataHandling.TrainingUse" xml:space="preserve"><value>Allow training use</value></data>
   <data name="Agents.ProviderCatalog.DataHandling.ProcessingRegions" xml:space="preserve"><value>Processing regions (comma separated)</value></data>

@@ -494,7 +494,7 @@ public sealed class LocalizationResourceTests
         yield return "Agents.LaunchReadiness.CostPosture.Label";
         yield return "Agents.LaunchReadiness.Enable.Label";
         yield return "Agents.LaunchReadiness.Enable.Button";
-        yield return "Agents.LaunchReadiness.Enable.Submitted";
+        yield return "Agents.LaunchReadiness.Enable.Unavailable";
     }
 
     public static IEnumerable<object[]> EnumDerivedKeyCases() => EnumDerivedKeys().Distinct().Select(key => new object[] { key });

@@ -8,8 +8,7 @@
    (numerator/denominator/target/window/cohort + classification), the per-mode latency targets (Automatic +
    Confirmation), the cost-control posture, the launch-readiness blockers grouped by recovery action, and the
    production-like-enablement state — from SAFE governance data only, never secrets/content (AD-14). All non-success
-   states route through AgentSurfaceState. The live read-model is deferred (Projections/ is .gitkeep-only); against the
-   default DI graph the gateway fails closed and this page renders PermissionDenied. *@
+   states route through AgentSurfaceState. The default gateway denies the read and has no enablement operation. *@
 <FcPageLayout Mode="FcPageLayoutMode.FullWidth">
     <FcContentLabel LabelledBy="@HeadingId" />
     <FluentStack Orientation="Orientation.Vertical" VerticalGap="24px" Class="agents-launch-readiness" data-testid="agents-launch-readiness">
@@ -30,19 +29,19 @@
         {
             <AgentSurfaceState Kind="AgentSurfaceKind.PermissionDenied" TestId="agents-launch-readiness-state" />
         }
-        else if (_result.Status is LaunchReadinessInspectionStatus.Unavailable)
+        else if (_result.Status is LaunchReadinessInspectionStatus.NotFound && _result.Readiness is null)
+        {
+            <AgentSurfaceState Kind="AgentSurfaceKind.Empty" TestId="agents-launch-readiness-state" />
+        }
+        else if (_result.Status is not LaunchReadinessInspectionStatus.Success
+            || _result.Readiness is not { Metrics: not null, LatencyTargets: not null, Blockers: not null } readiness
+            || readiness.Metrics.Any(metric => metric is null)
+            || readiness.LatencyTargets.Any(target => target is null))
         {
             <AgentSurfaceState Kind="AgentSurfaceKind.Unavailable" TestId="agents-launch-readiness-state" />
         }
-        else if (_result.Readiness is null)
-        {
-            @* NotFound or an empty success carries no readiness view — render the authorized Empty surface (no leak; AD-12). *@
-            <AgentSurfaceState Kind="AgentSurfaceKind.Empty" TestId="agents-launch-readiness-state" />
-        }
         else
         {
-            AgentLaunchReadinessView readiness = _result.Readiness;
-
             <LaunchReadinessPanel Readiness="@readiness" />
 
             <section class="agents-launch-readiness__prerequisites"
@@ -131,16 +130,14 @@
             <section class="agents-launch-readiness__enable"
                      aria-label="@Localizer["Agents.LaunchReadiness.Enable.Label"]"
                      data-testid="agents-launch-readiness-enable">
-                <FluentButton Appearance="ButtonAppearance.Primary"
-                              Disabled="@(readiness.Blockers.Count > 0 || readiness.ProductionLikeGenerationEnabled)"
-                              data-testid="agents-launch-readiness-enable-button"
-                              OnClick="EnableProductionLikeGeneration">
+                <FluentButton Appearance="ButtonAppearance.Primary" Disabled="true"
+                              aria-describedby="agents-launch-readiness-enable-status"
+                              data-testid="agents-launch-readiness-enable-button">
                     @Localizer["Agents.LaunchReadiness.Enable.Button"]
                 </FluentButton>
-                @if (_enableMessage is { } message)
-                {
-                    <p role="status" aria-live="polite" data-testid="agents-launch-readiness-enable-status">@message</p>
-                }
+                <p id="agents-launch-readiness-enable-status" data-testid="agents-launch-readiness-enable-status">
+                    @Localizer["Agents.LaunchReadiness.Enable.Unavailable"]
+                </p>
             </section>
         }
     </FluentStack>
@@ -151,7 +148,6 @@
 
     private FcPageHeader? _header;
     private LaunchReadinessResult? _result;
-    private string? _enableMessage;
     private bool _focusHeadingPending = true;
 
     protected override async Task OnInitializedAsync()
@@ -165,11 +161,6 @@
             await _header.FocusHeadingAsync().ConfigureAwait(false);
         }
     }
-
-    // The live enablement command dispatch is deferred (the read/write read-model path is not bound in this story), so
-    // the affordance acknowledges submission with a safe localized status message rather than fabricating a result.
-    private void EnableProductionLikeGeneration()
-        => _enableMessage = Localizer["Agents.LaunchReadiness.Enable.Submitted"];
 
     private string PresenceLabel(bool present)
         => Localizer[present ? "Agents.LaunchReadiness.Present" : "Agents.LaunchReadiness.Missing"];

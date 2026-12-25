@@ -677,7 +677,7 @@ public class AgentAggregate : EventStoreAggregate<AgentState>
             return DomainResult.Rejection([new AgentProductionLikeGenerationBlockedRejection(agentId, blockers)]);
         }
 
-        // Only currently valid readiness can make a retry an idempotent success.
+        // FR-34 also applies to a retry after historical enablement.
         return state.ProductionLikeGenerationEnabled
             ? AgentSetupDomainResult.AlreadyApplied(state.ConfigurationVersion)
             : AgentSetupDomainResult.Applied(
@@ -998,7 +998,7 @@ public class AgentAggregate : EventStoreAggregate<AgentState>
                 return "A launch metric definition is required.";
             }
 
-            if (metric.Classification == LaunchMetricClassification.Unknown)
+            if (!AgentLaunchReadinessPolicy.IsMetricClassificationValid(metric.Classification))
             {
                 return "Each launch metric must specify a classification.";
             }
@@ -1033,7 +1033,7 @@ public class AgentAggregate : EventStoreAggregate<AgentState>
                 return "A latency target is required.";
             }
 
-            if (target.Mode == AgentResponseMode.Unknown)
+            if (target.Mode is not (AgentResponseMode.Automatic or AgentResponseMode.Confirmation))
             {
                 return "Each latency target must specify a response mode.";
             }

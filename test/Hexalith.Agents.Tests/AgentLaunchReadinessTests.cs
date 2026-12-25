@@ -17,7 +17,7 @@ namespace Hexalith.Agents.Tests;
 /// (AC1, AC2, AC3, AC4). Covers: recording a readiness decision and bumping both the launch-readiness and configuration
 /// versions while lifecycle stays unchanged; structural rejections (incomplete metric, malformed latency target,
 /// unknown cost posture); idempotent re-assert no-op; the production-like enablement gate as a pure state check (no
-/// envelope verdict beyond the trusted audit-governance flag can affirmatively enable, and a missing flag fails closed);
+/// envelope flag can attest payload protection, and missing audit governance fails closed);
 /// the deterministic blocker order; authorization / not-found fail-closed behaviour; and the launch-readiness gate being
 /// distinct from the baseline activation gate.
 /// </summary>
@@ -83,6 +83,8 @@ public sealed class AgentLaunchReadinessTests
         SampleLaunchReadiness with { Metrics = [new LaunchMetricDefinition("SM-2", LaunchMetricClassification.Unknown, "numerator", "denominator", 0.3m, "window", "cohort")] },
         // A latency target with an unspecified mode.
         SampleLaunchReadiness with { LatencyTargets = [new ResponseModeLatencyTarget(AgentResponseMode.Unknown, 4000)] },
+        SampleLaunchReadiness with { LatencyTargets = [new ResponseModeLatencyTarget((AgentResponseMode)999, 4000)] },
+        SampleLaunchReadiness with { Metrics = [SampleLaunchReadiness.Metrics[0] with { Classification = (LaunchMetricClassification)999 }] },
         // A latency target with a non-positive milliseconds value.
         SampleLaunchReadiness with { LatencyTargets = [new ResponseModeLatencyTarget(AgentResponseMode.Automatic, 0)] },
         // Duplicate response modes in the latency list.
@@ -193,36 +195,43 @@ public sealed class AgentLaunchReadinessTests
 
     // ===== AC1/AC4: production-like enablement gate (pure state check; fail closed) =====
 
-    [Fact]
-    public void Enable_on_a_launch_ready_agent_with_resolved_audit_governance_succeeds()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Resolved_audit_and_even_asserted_protection_cannot_supply_an_attestation(bool asserted)
     {
         AgentState state = StateLaunchReady(ValidCreate());
-        int expectedConfigVersion = state.ConfigurationVersion + 1;
+        int version = state.ConfigurationVersion;
+        var envelope = EnableEnvelope(auditGovernanceResolved: true);
+        if (asserted)
+        {
+            envelope.Extensions.ShouldNotBeNull()["trust:payloadProtectionAvailable"] = "true";
+        }
 
-        DomainResult result = AgentAggregate.Handle(new EnableProductionLikeGeneration(), state, EnableEnvelope(auditGovernanceResolved: true));
+        DomainResult result = AgentAggregate.Handle(new EnableProductionLikeGeneration(), state, envelope);
 
-        result.IsSuccess.ShouldBeTrue();
-        AgentProductionLikeGenerationEnabled enabled = result.Events[0].ShouldBeOfType<AgentProductionLikeGenerationEnabled>();
-        enabled.AgentId.ShouldBe(AgentId);
-        enabled.ConfigurationVersion.ShouldBe(expectedConfigVersion);
-
+        result.IsRejection.ShouldBeTrue();
+        var blocked = result.Events.ShouldHaveSingleItem().ShouldBeOfType<AgentProductionLikeGenerationBlockedRejection>();
+        blocked.AgentId.ShouldBe(AgentId);
+        blocked.Blockers.ShouldBe([AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
+        AgentLaunchReadinessInspection.GetLaunchReadiness(state, true, true).Readiness.ShouldNotBeNull().Blockers.ShouldBe(blocked.Blockers);
+        AgentInspection.GetStatus(state, true).Agent.ShouldNotBeNull().LaunchReadinessBlockers.ShouldBe(blocked.Blockers);
         ApplyAll(state, result);
-        state.ProductionLikeGenerationEnabled.ShouldBeTrue();
-        state.ConfigurationVersion.ShouldBe(expectedConfigVersion);
+        state.ProductionLikeGenerationEnabled.ShouldBeFalse();
+        state.ConfigurationVersion.ShouldBe(version);
     }
 
     [Fact]
     public void Enable_on_a_launch_ready_agent_without_audit_governance_fails_closed_with_unresolved_audit_governance()
     {
-        // The whole launch-readiness gate is otherwise satisfied; only the trusted audit-governance flag is absent (a
-        // direct-gateway enablement that never resolved it). It must fail closed and keep generation disabled (AC4).
+        // A missing audit verdict is reported alongside absent payload protection.
         AgentState state = StateLaunchReady(ValidCreate());
 
         DomainResult result = AgentAggregate.Handle(new EnableProductionLikeGeneration(), state, EnableEnvelope(includeAuditGovernance: false));
 
         result.IsRejection.ShouldBeTrue();
         result.Events[0].ShouldBeOfType<AgentProductionLikeGenerationBlockedRejection>()
-            .Blockers.ShouldBe([AgentLaunchReadinessBlocker.UnresolvedAuditGovernance]);
+            .Blockers.ShouldBe([AgentLaunchReadinessBlocker.UnresolvedAuditGovernance, AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
 
         ApplyAll(state, result);
         state.ProductionLikeGenerationEnabled.ShouldBeFalse();
@@ -260,6 +269,7 @@ public sealed class AgentLaunchReadinessTests
                 AgentLaunchReadinessBlocker.MissingConfirmationLatencyTarget,
                 AgentLaunchReadinessBlocker.MissingCostControlPosture,
                 AgentLaunchReadinessBlocker.UnresolvedAuditGovernance,
+                AgentLaunchReadinessBlocker.PayloadProtectionUnavailable,
             ]);
     }
 
@@ -275,20 +285,50 @@ public sealed class AgentLaunchReadinessTests
 
         result.IsRejection.ShouldBeTrue();
         result.Events[0].ShouldBeOfType<AgentProductionLikeGenerationBlockedRejection>()
-            .Blockers.ShouldBe([AgentLaunchReadinessBlocker.MissingConfirmationLatencyTarget]);
+            .Blockers.ShouldBe([AgentLaunchReadinessBlocker.MissingConfirmationLatencyTarget, AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
     }
 
     [Fact]
-    public void Enable_is_idempotent_once_already_enabled()
+    public void Historical_enablement_is_preserved_but_cannot_grant_a_successful_retry()
     {
         AgentState state = StateLaunchReady(ValidCreate());
-        ApplyAll(state, AgentAggregate.Handle(new EnableProductionLikeGeneration(), state, EnableEnvelope(auditGovernanceResolved: true)));
+        int version = state.ConfigurationVersion + 1;
+        state.Apply(new AgentProductionLikeGenerationEnabled(AgentId, version));
+
+        DomainResult result = AgentAggregate.Handle(new EnableProductionLikeGeneration(), state, EnableEnvelope());
+
+        result.IsRejection.ShouldBeTrue();
+        result.IsNoOp.ShouldBeFalse();
+        result.Events.ShouldHaveSingleItem().ShouldBeOfType<AgentProductionLikeGenerationBlockedRejection>()
+            .Blockers.ShouldBe([AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
+        ApplyAll(state, result);
+        state.ConfigurationVersion.ShouldBe(version);
         state.ProductionLikeGenerationEnabled.ShouldBeTrue();
+    }
 
-        DomainResult result = AgentAggregate.Handle(new EnableProductionLikeGeneration(), state, EnableEnvelope(auditGovernanceResolved: true));
-
-        result.IsNoOp.ShouldBeTrue();
-        result.Events.ShouldBeEmpty();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Invalid_replayed_metrics_and_latency_targets_cannot_satisfy_readiness(bool duplicate)
+    {
+        var automatic = new ResponseModeLatencyTarget(AgentResponseMode.Automatic, 4000);
+        var readiness = SampleLaunchReadiness with
+        {
+            Metrics = [SampleLaunchReadiness.Metrics[0] with { Classification = (LaunchMetricClassification)999 }],
+            LatencyTargets = duplicate
+                ? [automatic, automatic, new ResponseModeLatencyTarget(AgentResponseMode.Confirmation, -1)]
+                : [null!, automatic with { TargetMilliseconds = 0 }],
+        };
+        AgentState state = StateLaunchReady(ValidCreate(), readiness);
+        var view = AgentLaunchReadinessInspection.GetLaunchReadiness(state, true, true).Readiness.ShouldNotBeNull();
+        view.Blockers.ShouldBe([
+            AgentLaunchReadinessBlocker.IncompleteLaunchMetricDefinition,
+            AgentLaunchReadinessBlocker.MissingAutomaticLatencyTarget,
+            AgentLaunchReadinessBlocker.MissingConfirmationLatencyTarget,
+            AgentLaunchReadinessBlocker.PayloadProtectionUnavailable,
+        ]);
+        AgentAggregate.Handle(new EnableProductionLikeGeneration(), state, EnableEnvelope())
+            .Events.ShouldHaveSingleItem().ShouldBeOfType<AgentProductionLikeGenerationBlockedRejection>().Blockers.ShouldBe(view.Blockers);
     }
 
     [Fact]
@@ -358,7 +398,7 @@ public sealed class AgentLaunchReadinessTests
     // ===== AC4: the inspection read path surfaces blockers in lock-step with what enablement would reject =====
 
     [Fact]
-    public void Inspection_surfaces_a_launch_ready_view_and_no_blockers_when_audit_governance_is_resolved()
+    public void Inspection_keeps_the_protection_blocker_when_audit_governance_is_resolved()
     {
         AgentState state = StateLaunchReady(ValidCreate());
 
@@ -369,7 +409,7 @@ public sealed class AgentLaunchReadinessTests
         view.HasContentSafetyPolicy.ShouldBeTrue();
         view.HasContextPolicy.ShouldBeTrue();
         view.Metrics.Count.ShouldBe(2);
-        view.Blockers.ShouldBeEmpty();
+        view.Blockers.ShouldBe([AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
         view.ProductionLikeGenerationEnabled.ShouldBeFalse();
     }
 
@@ -396,7 +436,7 @@ public sealed class AgentLaunchReadinessTests
             .GetLaunchReadiness(state, isAuthorized: true, auditGovernanceResolved: false)
             .Readiness.ShouldNotBeNull();
 
-        view.Blockers.ShouldBe([AgentLaunchReadinessBlocker.UnresolvedAuditGovernance]);
+        view.Blockers.ShouldBe([AgentLaunchReadinessBlocker.UnresolvedAuditGovernance, AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
     }
 
     // ===== AC2: metric-completeness gate — the pure policy distinguishes "no metrics" from "incomplete metric" =====
@@ -407,8 +447,7 @@ public sealed class AgentLaunchReadinessTests
     [Fact]
     public void Compute_blockers_flags_a_present_but_incomplete_metric_as_incomplete_not_missing()
     {
-        // A metric present but missing one of its five governance descriptors (blank denominator) is INCOMPLETE — every
-        // other gate passes, so the only blocker is IncompleteLaunchMetricDefinition (AC2).
+        // A blank denominator is an incomplete definition, independent of payload protection.
         var incomplete = SampleLaunchReadiness with
         {
             Metrics = [new LaunchMetricDefinition("SM-2", LaunchMetricClassification.Primary, "numerator", "  ", 0.3m, "window", "cohort")],
@@ -420,7 +459,7 @@ public sealed class AgentLaunchReadinessTests
             incomplete,
             auditGovernanceResolved: true);
 
-        blockers.ShouldBe([AgentLaunchReadinessBlocker.IncompleteLaunchMetricDefinition]);
+        blockers.ShouldBe([AgentLaunchReadinessBlocker.IncompleteLaunchMetricDefinition, AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
     }
 
     [Fact]
@@ -435,7 +474,7 @@ public sealed class AgentLaunchReadinessTests
             noMetrics,
             auditGovernanceResolved: true);
 
-        blockers.ShouldBe([AgentLaunchReadinessBlocker.MissingLaunchMetrics]);
+        blockers.ShouldBe([AgentLaunchReadinessBlocker.MissingLaunchMetrics, AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
         blockers.ShouldNotContain(AgentLaunchReadinessBlocker.IncompleteLaunchMetricDefinition);
     }
 
@@ -519,12 +558,10 @@ public sealed class AgentLaunchReadinessTests
             .Blockers.ShouldContain(AgentLaunchReadinessBlocker.MissingContentSafetyPolicy);
 
         AgentState ready = StateLaunchReady(ValidCreate(), SampleLaunchReadiness with { CostPosture = posture });
-        DomainResult accepted = AgentAggregate.Handle(new EnableProductionLikeGeneration(), ready, EnableEnvelope(true));
-        accepted.IsSuccess.ShouldBeTrue();
-        ApplyAll(ready, accepted);
-        int enabledVersion = ready.ConfigurationVersion;
-        AgentAggregate.Handle(new EnableProductionLikeGeneration(), ready, EnableEnvelope(true)).IsNoOp.ShouldBeTrue();
-        ready.ConfigurationVersion.ShouldBe(enabledVersion);
+        DomainResult attempt = AgentAggregate.Handle(new EnableProductionLikeGeneration(), ready, EnableEnvelope(true));
+        attempt.Events.ShouldHaveSingleItem().ShouldBeOfType<AgentProductionLikeGenerationBlockedRejection>()
+            .Blockers.ShouldBe([AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
+        ready.ProductionLikeGenerationEnabled.ShouldBeFalse();
     }
 
     [Theory]
@@ -549,7 +586,7 @@ public sealed class AgentLaunchReadinessTests
                 .GetLaunchReadiness(state, true, true).Readiness.ShouldNotBeNull();
             inspection.CostPosture.ShouldBe((CostControlPosture)ordinal);
             inspection.ProductionLikeGenerationEnabled.ShouldBe(alreadyEnabled);
-            inspection.Blockers.ShouldBe([expected]);
+            inspection.Blockers.ShouldBe([expected, AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
             AgentInspection.GetStatus(state, true).Agent.ShouldNotBeNull().LaunchReadinessBlockers
                 .ShouldBe(inspection.Blockers);
 
@@ -618,7 +655,7 @@ public sealed class AgentLaunchReadinessTests
             int previousVersion = state.ConfigurationVersion;
             int previousReadinessVersion = state.LaunchReadinessVersion;
             AgentLaunchReadinessInspection.GetLaunchReadiness(state, true, true).Readiness.ShouldNotBeNull().Blockers
-                .ShouldBe([AgentLaunchReadinessBlocker.ProhibitedCostControlPosture]);
+                .ShouldBe([AgentLaunchReadinessBlocker.ProhibitedCostControlPosture, AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
             RecordAgentLaunchReadiness command = RecordCommand(SampleLaunchReadiness with { CostPosture = accepted });
 
             DomainResult result = AgentAggregate.Handle(command, state, Envelope(command));
@@ -630,20 +667,17 @@ public sealed class AgentLaunchReadinessTests
             ApplyAll(state, result);
             state.LaunchReadiness.ShouldNotBeNull().CostPosture.ShouldBe(accepted);
             state.ProductionLikeGenerationEnabled.ShouldBe(alreadyEnabled);
-            AgentLaunchReadinessInspection.GetLaunchReadiness(state, true, true).Readiness.ShouldNotBeNull().Blockers.ShouldBeEmpty();
-            AgentInspection.GetStatus(state, true).Agent.ShouldNotBeNull().LaunchReadinessBlockers.ShouldBeEmpty();
+            AgentLaunchReadinessInspection.GetLaunchReadiness(state, true, true).Readiness.ShouldNotBeNull().Blockers.ShouldBe([AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
+            AgentInspection.GetStatus(state, true).Agent.ShouldNotBeNull().LaunchReadinessBlockers.ShouldBe([AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
             AgentAggregate.Handle(command, state, Envelope(command)).IsNoOp.ShouldBeTrue();
             state.ConfigurationVersion.ShouldBe(previousVersion + 1);
             state.LaunchReadinessVersion.ShouldBe(previousReadinessVersion + 1);
             DomainResult enabled = AgentAggregate.Handle(new EnableProductionLikeGeneration(), state, EnableEnvelope(true));
-            if (alreadyEnabled)
-            {
-                enabled.IsNoOp.ShouldBeTrue();
-            }
-            else
-            {
-                enabled.Events.ShouldHaveSingleItem().ShouldBeOfType<AgentProductionLikeGenerationEnabled>();
-            }
+            enabled.IsRejection.ShouldBeTrue();
+            enabled.IsNoOp.ShouldBeFalse();
+            enabled.Events.ShouldHaveSingleItem().ShouldBeOfType<AgentProductionLikeGenerationBlockedRejection>()
+                .Blockers.ShouldBe([AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
+            state.ProductionLikeGenerationEnabled.ShouldBe(alreadyEnabled);
         }
     }
 

@@ -298,7 +298,7 @@ public sealed class AgentContractsRoundTripTests
     {
         var rejection = new AgentProductionLikeGenerationBlockedRejection(
             "hexa",
-            [AgentLaunchReadinessBlocker.MissingLaunchMetrics, AgentLaunchReadinessBlocker.UnresolvedAuditGovernance]);
+            [AgentLaunchReadinessBlocker.MissingLaunchMetrics, AgentLaunchReadinessBlocker.UnresolvedAuditGovernance, AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
 
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(rejection);
 
@@ -319,7 +319,7 @@ public sealed class AgentContractsRoundTripTests
             HasContentSafetyPolicy: true,
             HasContextPolicy: true,
             ProductionLikeGenerationEnabled: false,
-            [AgentLaunchReadinessBlocker.UnresolvedAuditGovernance]);
+            [AgentLaunchReadinessBlocker.UnresolvedAuditGovernance, AgentLaunchReadinessBlocker.PayloadProtectionUnavailable]);
 
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(view);
 
@@ -351,6 +351,7 @@ public sealed class AgentContractsRoundTripTests
         ((int)AgentLaunchReadinessBlocker.MissingCostControlPosture).ShouldBe(7);
         ((int)AgentLaunchReadinessBlocker.UnresolvedAuditGovernance).ShouldBe(8);
         ((int)AgentLaunchReadinessBlocker.ProhibitedCostControlPosture).ShouldBe(9);
+        ((int)AgentLaunchReadinessBlocker.PayloadProtectionUnavailable).ShouldBe(10);
     }
 
     [Fact]
@@ -394,6 +395,7 @@ public sealed class AgentContractsRoundTripTests
     public void Launch_readiness_enums_serialize_by_name_and_fail_safe_to_unknown()
     {
         default(AgentLaunchReadinessBlocker).ShouldBe(AgentLaunchReadinessBlocker.Unknown);
+        JsonSerializer.Serialize(AgentLaunchReadinessBlocker.PayloadProtectionUnavailable).ShouldBe("\"PayloadProtectionUnavailable\"");
         default(LaunchMetricClassification).ShouldBe(LaunchMetricClassification.Unknown);
         default(CostControlPosture).ShouldBe(CostControlPosture.Unknown);
         JsonSerializer.Deserialize<AgentLaunchReadinessBlocker>("\"Unknown\"").ShouldBe(AgentLaunchReadinessBlocker.Unknown);

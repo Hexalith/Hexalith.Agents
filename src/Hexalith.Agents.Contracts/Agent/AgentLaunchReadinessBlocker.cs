@@ -49,4 +49,7 @@ public enum AgentLaunchReadinessBlocker
 
     /// <summary>A historical prohibited cost posture requires replacement with quotas, budgets, or Provider/model limits.</summary>
     ProhibitedCostControlPosture = 9,
+
+    /// <summary>No current, qualified payload-protection attestation exists for this deployment (FR-34).</summary>
+    PayloadProtectionUnavailable = 10,
 }

@@ -24,7 +24,7 @@ internal static class AgentLaunchReadinessPolicy
     /// Computes the current launch-readiness blockers preventing production-like enablement (AC1, AC4). An empty list
     /// means the Agent may have production-like generation enabled. Order is stable and deterministic: content safety
     /// → context policy → launch metrics present → metric definitions complete → automatic latency target →
-    /// confirmation latency target → cost posture → audit governance.
+    /// confirmation latency target → cost posture → audit governance → payload protection.
     /// </summary>
     /// <param name="hasContentSafetyPolicy">Whether an active Content Safety Policy is configured (Story 1.7 state).</param>
     /// <param name="hasContextPolicy">Whether a Conversation Context Policy is in force (the recorded context-policy reference is present).</param>
@@ -60,12 +60,12 @@ internal static class AgentLaunchReadinessPolicy
         }
 
         IReadOnlyList<ResponseModeLatencyTarget> latencyTargets = readiness?.LatencyTargets ?? [];
-        if (!latencyTargets.Any(target => target.Mode == AgentResponseMode.Automatic))
+        if (!HasLatencyTarget(latencyTargets, AgentResponseMode.Automatic))
         {
             blockers.Add(AgentLaunchReadinessBlocker.MissingAutomaticLatencyTarget);
         }
 
-        if (!latencyTargets.Any(target => target.Mode == AgentResponseMode.Confirmation))
+        if (!HasLatencyTarget(latencyTargets, AgentResponseMode.Confirmation))
         {
             blockers.Add(AgentLaunchReadinessBlocker.MissingConfirmationLatencyTarget);
         }
@@ -80,8 +80,19 @@ internal static class AgentLaunchReadinessPolicy
             blockers.Add(AgentLaunchReadinessBlocker.UnresolvedAuditGovernance);
         }
 
+        // FR-34 requires a fresh, qualified engine attestation. This build has no such binding.
+        // Neither historical enablement nor a command extension can supply that proof.
+        blockers.Add(AgentLaunchReadinessBlocker.PayloadProtectionUnavailable);
         return blockers;
     }
+
+    // Historical data must meet the same per-mode constraints as a new recording.
+    private static bool HasLatencyTarget(IReadOnlyList<ResponseModeLatencyTarget> targets, AgentResponseMode mode)
+        => targets.Count(target => target?.Mode == mode) == 1
+            && targets.Any(target => target?.Mode == mode && target.TargetMilliseconds > 0);
+
+    internal static bool IsMetricClassificationValid(LaunchMetricClassification classification)
+        => classification is LaunchMetricClassification.Primary or LaunchMetricClassification.Secondary or LaunchMetricClassification.Counter;
 
     /// <summary>Classifies the cost posture for both recording and readiness evaluation, failing closed for undefined values.</summary>
     /// <param name="posture">The submitted or historically recorded posture.</param>
@@ -106,7 +117,7 @@ internal static class AgentLaunchReadinessPolicy
     /// <returns><see langword="true"/> when complete.</returns>
     internal static bool IsMetricComplete(LaunchMetricDefinition metric)
         => metric is not null
-            && metric.Classification != LaunchMetricClassification.Unknown
+            && IsMetricClassificationValid(metric.Classification)
             && !string.IsNullOrWhiteSpace(metric.MetricId)
             && !string.IsNullOrWhiteSpace(metric.Numerator)
             && !string.IsNullOrWhiteSpace(metric.Denominator)

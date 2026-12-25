@@ -23,6 +23,7 @@ public sealed class LaunchReadinessPresentationTests
     [InlineData(AgentLaunchReadinessBlocker.MissingConfirmationLatencyTarget, RecoveryActionGroup.FixPolicy)]
     [InlineData(AgentLaunchReadinessBlocker.MissingCostControlPosture, RecoveryActionGroup.FixPolicy)]
     [InlineData(AgentLaunchReadinessBlocker.UnresolvedAuditGovernance, RecoveryActionGroup.InspectAudit)]
+    [InlineData(AgentLaunchReadinessBlocker.PayloadProtectionUnavailable, RecoveryActionGroup.InspectAudit)]
     [InlineData(AgentLaunchReadinessBlocker.ProhibitedCostControlPosture, RecoveryActionGroup.FixPolicy)]
     public void Every_blocker_maps_to_its_recovery_action_group(AgentLaunchReadinessBlocker blocker, RecoveryActionGroup expected)
         => LaunchReadinessPresentation.GroupForBlocker(blocker).ShouldBe(expected);

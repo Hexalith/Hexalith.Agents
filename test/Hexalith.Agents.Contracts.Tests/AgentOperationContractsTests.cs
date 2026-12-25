@@ -688,7 +688,8 @@ public sealed class AgentOperationContractsTests
             (AgentLaunchReadinessBlocker.MissingConfirmationLatencyTarget, 6),
             (AgentLaunchReadinessBlocker.MissingCostControlPosture, 7),
             (AgentLaunchReadinessBlocker.UnresolvedAuditGovernance, 8),
-            (AgentLaunchReadinessBlocker.ProhibitedCostControlPosture, 9));
+            (AgentLaunchReadinessBlocker.ProhibitedCostControlPosture, 9),
+            (AgentLaunchReadinessBlocker.PayloadProtectionUnavailable, 10));
 
         Pin(
             (AgentReadinessStatus.Unknown, 0),

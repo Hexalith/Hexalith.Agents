@@ -140,26 +140,59 @@ public sealed class LaunchReadinessSurfaceTests : AgentsTestContext
     }
 
     [Fact]
-    public void Enable_button_is_actionable_and_announces_submission_when_all_gates_pass()
+    public void Read_only_gateway_never_claims_submission_even_with_an_empty_static_blocker_list()
     {
-        // AC4 — with no blockers and not yet enabled, the operator can request enablement; a safe localized status is shown.
         LaunchReadinessGateway.GetLaunchReadinessAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(AgentUiTestData.LaunchReadinessResultSuccess(
                 AgentUiTestData.LaunchReadinessView(blockers: [], productionLikeGenerationEnabled: false))));
 
         IRenderedComponent<LaunchReadiness> cut = RenderLaunchReadiness();
 
-        IElement button = null!;
         cut.WaitForAssertion(() =>
         {
-            button = cut.Find("[data-testid='agents-launch-readiness-enable-button']");
-            button.HasAttribute("disabled").ShouldBeFalse();
+            IElement button = cut.Find("[data-testid='agents-launch-readiness-enable-button']");
+            button.HasAttribute("disabled").ShouldBeTrue();
+            button.GetAttribute("aria-describedby").ShouldBe("agents-launch-readiness-enable-status");
+            cut.Find("#agents-launch-readiness-enable-status").TextContent.Trim()
+                .ShouldBe("Agents.LaunchReadiness.Enable.Unavailable");
+            cut.Markup.ShouldNotContain("Agents.LaunchReadiness.Enable.Submitted");
         });
+    }
 
-        button.Click();
+    [Theory]
+    [InlineData(LaunchReadinessInspectionStatus.Unknown)]
+    [InlineData(LaunchReadinessInspectionStatus.NotFound)]
+    [InlineData(LaunchReadinessInspectionStatus.Unavailable)]
+    [InlineData((LaunchReadinessInspectionStatus)999)]
+    public void A_view_attached_to_a_failed_read_is_never_disclosed(LaunchReadinessInspectionStatus status)
+    {
+        LaunchReadinessGateway.GetLaunchReadinessAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new LaunchReadinessResult(status, AgentUiTestData.LaunchReadinessView())));
 
-        cut.Find("[data-testid='agents-launch-readiness-enable-status']").TextContent.Trim()
-            .ShouldBe("Agents.LaunchReadiness.Enable.Submitted");
+        IRenderedComponent<LaunchReadiness> cut = RenderLaunchReadiness();
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find("[data-testid='agents-launch-readiness-state']").ClassList.ShouldContain("agent-surface-state--unavailable");
+            cut.FindAll("[data-testid='agents-launch-readiness-panel']").ShouldBeEmpty();
+            cut.FindAll("[data-testid='agents-launch-readiness-enable-button']").ShouldBeEmpty();
+        });
+    }
+
+    [Fact]
+    public void Malformed_historical_latency_data_renders_unavailable_without_an_action()
+    {
+        var view = AgentUiTestData.LaunchReadinessView() with { LatencyTargets = [null!] };
+        LaunchReadinessGateway.GetLaunchReadinessAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(LaunchReadinessResult.Success(view)));
+
+        IRenderedComponent<LaunchReadiness> cut = RenderLaunchReadiness();
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find("[data-testid='agents-launch-readiness-state']").ClassList.ShouldContain("agent-surface-state--unavailable");
+            cut.FindAll("[data-testid='agents-launch-readiness-enable-button']").ShouldBeEmpty();
+        });
     }
 
     [Fact]
@@ -180,6 +213,29 @@ public sealed class LaunchReadinessSurfaceTests : AgentsTestContext
     }
 
     private IRenderedComponent<LaunchReadiness> RenderLaunchReadiness() => RenderPage<LaunchReadiness>();
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MissingProtectionBlocksEnablementEvenAfterHistoricalSuccess(bool enabled)
+    {
+        var view = AgentUiTestData.LaunchReadinessView(
+            blockers: [AgentLaunchReadinessBlocker.PayloadProtectionUnavailable], productionLikeGenerationEnabled: enabled);
+        LaunchReadinessGateway.GetLaunchReadinessAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(AgentUiTestData.LaunchReadinessResultSuccess(view)));
+
+        IRenderedComponent<LaunchReadiness> cut = RenderLaunchReadiness();
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Find("[data-testid='agents-launch-readiness-panel-group-InspectAudit'] [data-testid='agents-launch-readiness-blocker-PayloadProtectionUnavailable']")
+                .TextContent.Trim().ShouldBe("Agents.LaunchReadiness.Blocker.PayloadProtectionUnavailable");
+            cut.Find("[data-testid='agents-launch-readiness-enable-button']").HasAttribute("disabled").ShouldBeTrue();
+            cut.Find("[data-testid='agents-launch-readiness-panel-enablement']").TextContent.ShouldContain(enabled
+                ? "Agents.LaunchReadiness.ProductionLike.HistoricallyEnabledBlocked"
+                : "Agents.LaunchReadiness.ProductionLike.Blocked");
+        });
+    }
 
     [Theory]
     [InlineData(4, "ReportingOnlyMonitoring", false)]

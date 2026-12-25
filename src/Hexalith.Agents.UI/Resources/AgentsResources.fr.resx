@@ -700,9 +700,10 @@
   <data name="Agents.LaunchReadiness.Blocker.MissingCostControlPosture" xml:space="preserve"><value>Aucune posture de maîtrise des coûts n'est enregistrée.</value></data>
   <data name="Agents.LaunchReadiness.Blocker.ProhibitedCostControlPosture" xml:space="preserve"><value>La posture de coût historique est interdite. Enregistrez des quotas, des budgets ou des limites de fournisseur/modèle avec contrôle effectif avant d’activer la génération.</value></data>
   <data name="Agents.LaunchReadiness.Blocker.UnresolvedAuditGovernance" xml:space="preserve"><value>La gouvernance des preuves d'audit n'est pas résolue.</value></data>
+  <data name="Agents.LaunchReadiness.Blocker.PayloadProtectionUnavailable" xml:space="preserve"><value>La protection des données est indisponible. Vérifiez l’attestation de protection avec l’équipe de sécurité avant d’activer la génération.</value></data>
   <data name="Agents.LaunchReadiness.Enable.Label" xml:space="preserve"><value>Activer la génération en conditions de production</value></data>
   <data name="Agents.LaunchReadiness.Enable.Button" xml:space="preserve"><value>Activer la génération en conditions de production</value></data>
-  <data name="Agents.LaunchReadiness.Enable.Submitted" xml:space="preserve"><value>Demande d'activation soumise.</value></data>
+  <data name="Agents.LaunchReadiness.Enable.Unavailable" xml:space="preserve"><value>Cette page est en lecture seule. La génération en conditions de production exige une approbation RQ-1 enregistrée et une protection des données en vigueur.</value></data>
   <data name="Agents.ProviderCatalog.DataHandling.RetentionDays" xml:space="preserve"><value>Durée de conservation en jours</value></data>
   <data name="Agents.ProviderCatalog.DataHandling.TrainingUse" xml:space="preserve"><value>Autoriser l'utilisation pour l'entraînement</value></data>
   <data name="Agents.ProviderCatalog.DataHandling.ProcessingRegions" xml:space="preserve"><value>Régions de traitement (séparées par des virgules)</value></data>

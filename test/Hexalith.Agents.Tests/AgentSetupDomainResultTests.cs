@@ -4,6 +4,7 @@ using Hexalith.Agents.Agent;
 using Hexalith.Agents.Contracts.Agent;
 using Hexalith.Agents.Contracts.Agent.Commands;
 using Hexalith.Agents.Contracts.Agent.Events;
+using Hexalith.Agents.Contracts.Agent.Events.Rejections;
 
 using Hexalith.EventStore.Contracts.Events;
 using Hexalith.EventStore.Contracts.Results;
@@ -126,6 +127,32 @@ public sealed class AgentSetupDomainResultTests
         throw new InvalidOperationException($"Unknown no-op case '{commandName}'.");
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Unattested_enablement_never_returns_an_applied_or_already_applied_receipt(bool historical, bool auditResolved)
+    {
+        AgentState state = StateLaunchReady(ValidCreate());
+        if (historical)
+        {
+            state.Apply(new AgentProductionLikeGenerationEnabled(AgentId, state.ConfigurationVersion + 1));
+        }
+
+        DomainResult result = AgentAggregate.Handle(new EnableProductionLikeGeneration(), state, EnableEnvelope(auditResolved));
+        result.IsRejection.ShouldBeTrue();
+        result.IsNoOp.ShouldBeFalse();
+        result.ResultPayload.ShouldBeNull();
+        result.Events.ShouldHaveSingleItem().ShouldBeOfType<AgentProductionLikeGenerationBlockedRejection>()
+            .Blockers.ShouldContain(AgentLaunchReadinessBlocker.PayloadProtectionUnavailable);
+
+        DomainServiceWireResult wire = DomainServiceWireResult.FromDomainResult(result);
+        wire.IsRejection.ShouldBeTrue();
+        wire.ResultPayload.ShouldBeNull();
+        wire.Events.ShouldHaveSingleItem();
+    }
+
     [Fact]
     public void Domain_rejection_carries_no_result_payload()
     {
@@ -210,13 +237,6 @@ public sealed class AgentSetupDomainResultTests
             nameof(RecordAgentLaunchReadiness),
             AgentAggregate.Handle(readiness, readinessState, Envelope(readiness)),
             readinessState.ConfigurationVersion + 1);
-
-        AgentState enableState = StateLaunchReady(create);
-        var enable = new EnableProductionLikeGeneration();
-        yield return (
-            nameof(EnableProductionLikeGeneration),
-            AgentAggregate.Handle(enable, enableState, EnableEnvelope()),
-            enableState.ConfigurationVersion + 1);
     }
 
     private static IEnumerable<(string CommandName, DomainResult Result, int UnchangedVersion)> NoOpCases()
@@ -297,14 +317,6 @@ public sealed class AgentSetupDomainResultTests
             nameof(RecordAgentLaunchReadiness),
             AgentAggregate.Handle(readiness, readinessState, Envelope(readiness)),
             readinessState.ConfigurationVersion);
-
-        AgentState enableState = StateLaunchReady(create);
-        enableState.Apply(new AgentProductionLikeGenerationEnabled(AgentId, enableState.ConfigurationVersion + 1));
-        var enable = new EnableProductionLikeGeneration();
-        yield return (
-            nameof(EnableProductionLikeGeneration),
-            AgentAggregate.Handle(enable, enableState, EnableEnvelope()),
-            enableState.ConfigurationVersion);
     }
 
     private static int ConfigurationVersionOf(IEventPayload payload)
@@ -321,7 +333,6 @@ public sealed class AgentSetupDomainResultTests
             AgentApproverPolicyConfigured value => value.ConfigurationVersion,
             AgentContentSafetyPolicyConfigured value => value.ConfigurationVersion,
             AgentLaunchReadinessRecorded value => value.ConfigurationVersion,
-            AgentProductionLikeGenerationEnabled value => value.ConfigurationVersion,
             _ => throw new InvalidOperationException($"Unexpected setup event '{payload.GetType().Name}'."),
         };
 

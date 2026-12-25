@@ -2,7 +2,7 @@
 title: Hexalith Agents Launch Readiness Register
 status: active
 created: 2026-08-02
-updated: 2026-11-22
+updated: 2026-12-25
 project: agents
 authority: sprint-change-proposal-2026-09-09-2.md
 release_gate: RQ-1
@@ -584,3 +584,23 @@ No qualifying evidence was supplied when this register was created. The initial 
 ## Current Release Decision
 
 `RQ-1`: **NOT READY**. All 18 minimum gates record `InsufficientEvidence`. Four external contracts are `Committed` (Parties, Conversations AI, Secrets and Host), eight are `Uncommitted` and none is `Available`. An evaluation uses only the dependencies in its qualification profile. Release still requires an identified production-like tenant scope, source versions, authoritative timestamps, validity periods and qualifying Levels 4/5 receipts. [External dependency register](external-dependency-register.md)
+
+### Local review on 25 December 2026
+
+The [withdrawal](advanced-custody-withdrawal-2026-12-08.md) remains in force. Story 5.5 remains unstarted. This review supplies no qualification observation, decision approval, retirement or authorization to run Live.
+
+The [local verifier](../../eng/verify-story-5.4.ps1) passed 8,581 tests in a disposable copy using the recorded dependencies except for FrontComposer v6.6.1 to support the EventStore 7.6.0 catalog. After the final UI changes, the full UI suite passed 1,372 tests, replacing its earlier 1,367. The combined result covers 8,586 tests in five projects with zero skips. Package validation passed under its original timeout in a private filesystem view. The verifier reported zero external owner calls and left Live readiness and story completion false.
+
+- The initial `DependencyUncommitted` labels for `LR-CONVERSATIONS-MEMBERSHIP-POSTING` and `LR-SECRETS` describe the register at creation. For a profile that consumes them, report `DependencyNotAvailable` separately for `EXT-CONV-AI-1` and `EXT-SECRETS-1`. Both are now `Committed`. Preserve the initial records.
+- `EXT-PROTECTION-1` remains `Uncommitted`. A profile consuming it also reports `DependencyNotAvailable`. The independent FR-34 blocker `PayloadProtectionUnavailable` applies to initial enablement and retries after historical enablement. The [local policy](../../src/Hexalith.Agents/Agent/AgentLaunchReadinessPolicy.cs) has no qualified attestation source. The launch page can display an authorized inspection only. Its gateway cannot submit an enablement request.
+- The [recorder bootstrap](#open-decision-records) still requires independent Product, Release PM and Governance approval of the authority, recorder identity and initial catalog commitment. No recorder can retire assumptions or activate the catalog on the strength of this review. The initial records also lack accountable owners for `LR-EVENTSTORE`, `LR-TENANT-ACCESS`, `LR-PARTY-IDENTITY` and `LR-CONVERSATION-CONTEXT`. Confirm those assignments separately from producer authorization.
+
+The following comparisons identify evidence that the owners can use under [FR-28 and PRD §8.1](prd-agents-2026-06-23/prd-agents-2026-06-23.md) and [ARCH-A-INDEX-16](architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#architecture-assumptions).
+
+| Input | Evidence and remaining action |
+| --- | --- |
+| A-2, A-3, A-16, A-21, A-27 | The PRD identifies the design commitments in `EXT-CONV-AI-1` and `EXT-PARTIES-1`. Each still needs its own recorded retirement. Keep the separate installed compatibility checks. |
+| A-1, A-15, A-22 | At the accepted Conversations target `87e8b4a6`, `ConversationAgentReadResult` carries a source revision. `ConversationAgentCommandResult` distinguishes admission from persistence. Confirm which persisted add and roster revisions FR-2 can compare and how an authorized Facilitator or administrator re-admits a removed participant. A service retry cannot prove re-admission. |
+| A-4 | At that target, `ConversationAgentQueryService.CountAsync` filters active entries by creation date. A conversation created before the window can receive a message during it. A newly created conversation can have no messages. Conversations and Release PM must identify a read or feed covering actual message activity and eligibility. Only the assumption affects RQ-1. SM-2 stays a launch-health metric. |
+| ARCH-A-8 | The local UI restore resolved Fluent UI components and icons 5.1.0 using FrontComposer `8c32072d`. Architecture and the FrontComposer Maintainer still owe the named retirement observation. |
+| ARCH-A-15 and `OD-DAPR-SECURITY-1` | On Agents base `c0bb3abe`, Builds `d9c91e14376677edf7483a9b085b383963930d4f` (6.23.3) resolves the Server Dapr packages including Workflow at 1.19.1. Open version 2 names Builds `a74e783b` and Dapr 1.18.7. Security and the Builds Maintainer must cover the exact release selection through the governed successor process. Story 6.1 Live recovery evidence remains on hold. |

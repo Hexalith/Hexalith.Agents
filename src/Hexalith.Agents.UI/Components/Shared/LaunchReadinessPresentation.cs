@@ -29,7 +29,8 @@ public static class LaunchReadinessPresentation
             AgentLaunchReadinessBlocker.MissingConfirmationLatencyTarget => RecoveryActionGroup.FixPolicy,
             AgentLaunchReadinessBlocker.MissingCostControlPosture => RecoveryActionGroup.FixPolicy,
             AgentLaunchReadinessBlocker.ProhibitedCostControlPosture => RecoveryActionGroup.FixPolicy,
-            AgentLaunchReadinessBlocker.UnresolvedAuditGovernance => RecoveryActionGroup.InspectAudit,
+            AgentLaunchReadinessBlocker.UnresolvedAuditGovernance or
+                AgentLaunchReadinessBlocker.PayloadProtectionUnavailable => RecoveryActionGroup.InspectAudit,
             _ => RecoveryActionGroup.FixPolicy,
         };
 

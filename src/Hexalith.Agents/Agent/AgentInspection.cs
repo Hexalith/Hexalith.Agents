@@ -86,7 +86,8 @@ public static class AgentInspection
             // Launch-readiness blockers (4.4 AC4). Like the provider/approver gates above, this pure read cannot
             // freshly resolve the audit-governance port, so it trusts it as resolved (auditGovernanceResolved: true)
             // and surfaces only the static state-derived launch-readiness blockers (missing content safety / context
-            // policy / launch metrics / latency targets / cost posture). Live UnresolvedAuditGovernance surfacing is
+            // policy / launch metrics / latency targets / cost posture) and the absence of an FR-34 binding.
+            // Live UnresolvedAuditGovernance surfacing is
             // supplied by the Story 4.2/4.3 operational-status orchestration that resolves the port.
             AgentLaunchReadinessPolicy.ComputeLaunchReadinessBlockers(
                 hasContentSafetyPolicy: state.ContentSafety is not null,
