@@ -3,7 +3,7 @@ title: Stop replay of a denial ID stored under another key
 type: bugfix
 ticket: 22
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: 'b34286d5e78efc7b82c62eb9a8d0865055c66699'
 route: full
 route_source: auto
