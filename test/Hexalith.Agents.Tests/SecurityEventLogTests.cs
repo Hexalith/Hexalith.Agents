@@ -3,6 +3,7 @@ using System.Text.Json;
 using Hexalith.Agents.Contracts.SecurityEventLog;
 using Hexalith.Agents.SecurityEventLog;
 using Hexalith.EventStore.Contracts.Commands;
+using Hexalith.EventStore.Contracts.Events;
 using Hexalith.EventStore.Contracts.Results;
 using Shouldly;
 
@@ -641,6 +642,117 @@ public sealed class SecurityEventLogTests
         error.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Security observation history conflicts with its original.");
     }
 
+    /// <summary>Retries each original independently after full replay, partial replay or snapshot-only recovery.</summary>
+    public static MatrixTheoryData<string, int, string, bool> RecoveryRetryCases => new(
+        ["tenant-a", "system"], [0, 1, 2], ["A", "B"], [false, true]);
+
+    /// <summary>Only an exact retry can acknowledge a recovered denial without an event.</summary>
+    [Theory]
+    [MemberData(nameof(RecoveryRetryCases))]
+    public async Task ProcessorResolvesRecoveredRetryAsync(string tenant, int snapshotSequence, string retry, bool changeReason)
+    {
+        var (a, b) = RecoveryObservations(tenant);
+        var history = ValidHistory(a, b, snapshotSequence);
+        var original = retry == "A" ? a : b;
+        var command = changeReason ? original with { ReasonCode = "stale-authority" } : original;
+
+        var result = await ProcessHistoryAsync(command, history);
+
+        if (changeReason)
+        {
+            result.IsRejection.ShouldBeTrue();
+            result.Events.Single().ShouldBeOfType<SecurityEventRejected>().Reason.ShouldBe("ObservationConflict");
+        }
+        else
+        {
+            result.IsNoOp.ShouldBeTrue();
+            result.Events.ShouldBeEmpty();
+        }
+
+        AssertReplayedLog(history, result, (a.SecurityObservationId, a), (b.SecurityObservationId, b));
+    }
+
+    /// <summary>Exercises each snapshot boundary for both daily routes.</summary>
+    public static MatrixTheoryData<string, int> RecoveryAppendCases => new(["tenant-a", "system"], [0, 1, 2]);
+
+    /// <summary>Recovering the actual third recording resolves a lost acknowledgement without a second append.</summary>
+    [Theory]
+    [MemberData(nameof(RecoveryAppendCases))]
+    public async Task ProcessorRecordsOnceAndAcknowledgesAfterFreshRecoveryAsync(string tenant, int snapshotSequence)
+    {
+        var (a, b) = RecoveryObservations(tenant);
+        var c = MatchingObservation('c') with { RoutingTenantId = tenant, ReasonCode = "replay-conflict", ObservedAt = a.ObservedAt.AddHours(2) };
+        var history = ValidHistory(a, b, snapshotSequence);
+
+        var append = await ProcessHistoryAsync(c, history);
+
+        append.IsSuccess.ShouldBeTrue();
+        var recorded = append.Events.Single().ShouldBeOfType<SecurityEventRecorded>();
+        JsonSerializer.Serialize(recorded.Observation).ShouldBe(JsonSerializer.Serialize(c));
+        AssertReplayedLog(history, append, (a.SecurityObservationId, a), (b.SecurityObservationId, b), (c.SecurityObservationId, c));
+
+        var recovered = ValidHistory(a, b, snapshotSequence, recorded);
+        var retry = await ProcessHistoryAsync(c, recovered);
+
+        retry.IsNoOp.ShouldBeTrue();
+        retry.Events.ShouldBeEmpty();
+        AssertReplayedLog(recovered, retry, (a.SecurityObservationId, a), (b.SecurityObservationId, b), (c.SecurityObservationId, c));
+    }
+
+    /// <summary>A foreign payload in the same stream stops recovery before the processor can acknowledge A.</summary>
+    [Theory]
+    [InlineData("tenant-a", "tenant")]
+    [InlineData("tenant-a", "day")]
+    [InlineData("system", "tenant")]
+    [InlineData("system", "day")]
+    public async Task ProcessorStopsOnForeignRecordingAsync(string tenant, string changedField)
+    {
+        var (a, b) = RecoveryObservations(tenant);
+        var foreign = changedField == "tenant"
+            ? b with { RoutingTenantId = "tenant-b" }
+            : b with { UtcDay = "2026-10-15", ObservedAt = b.ObservedAt.AddDays(1) };
+        var history = History(a, Restore(a), new SecurityEventRecorded(foreign));
+
+        var error = await Record.ExceptionAsync(() => ProcessHistoryAsync(a, history));
+
+        error.ShouldNotBeNull().GetBaseException().ShouldBeOfType<InvalidOperationException>()
+            .Message.ShouldBe("Security observation daily scope is invalid.");
+    }
+
+    /// <summary>Replaying B when its ID is already under another key stops recovery even for identical facts.</summary>
+    [Theory]
+    [InlineData("tenant-a", false)]
+    [InlineData("tenant-a", true)]
+    [InlineData("system", false)]
+    [InlineData("system", true)]
+    public async Task ProcessorStopsOnMisplacedIdAsync(string tenant, bool changeReason)
+    {
+        var (a, b) = RecoveryObservations(tenant);
+        var incoming = changeReason ? b with { ReasonCode = "stale-authority" } : b;
+        var history = History(a, RestoreMisplaced(b), new SecurityEventRecorded(incoming));
+
+        var error = await Record.ExceptionAsync(() => ProcessHistoryAsync(a, history));
+
+        error.ShouldNotBeNull().GetBaseException().ShouldBeOfType<InvalidOperationException>()
+            .Message.ShouldBe("Security observation ID is stored under another key.");
+    }
+
+    /// <summary>Without a tail, the command rejects the malformed snapshot and preserves B under its wrong key.</summary>
+    [Theory]
+    [InlineData("tenant-a")]
+    [InlineData("system")]
+    public async Task ProcessorRejectsMisindexedSnapshotWithoutTailAsync(string tenant)
+    {
+        var (a, b) = RecoveryObservations(tenant);
+        var history = History(a, RestoreMisplaced(b));
+
+        var result = await ProcessHistoryAsync(a, history);
+
+        result.IsRejection.ShouldBeTrue();
+        result.Events.Single().ShouldBeOfType<SecurityEventRejected>().Reason.ShouldBe("InvalidObservation");
+        AssertReplayedLog(history, result, (a.SecurityObservationId, a), (new string('f', 64), b));
+    }
+
     /// <summary>Verifies that lost acknowledgement retry after snapshot produces one original daily event.</summary>
     [Fact]
     public void LostAcknowledgementRetryAfterSnapshotProducesOneOriginalDailyEvent()
@@ -921,6 +1033,96 @@ public sealed class SecurityEventLogTests
         DomainResult result = SecurityEventLogAggregate.Handle(command, null, Envelope(command));
         result.IsSuccess.ShouldBe(accepted);
         result.IsRejection.ShouldBe(!accepted);
+    }
+
+    private static (RecordSecurityEvent A, RecordSecurityEvent B) RecoveryObservations(string tenant)
+    {
+        var a = Original() with { RoutingTenantId = tenant };
+        var b = MatchingObservation('b') with { RoutingTenantId = tenant, ReasonCode = "invalid-tag", ObservedAt = a.ObservedAt.AddHours(1) };
+        return (a, b);
+    }
+
+    private static DomainServiceCurrentState ValidHistory(RecordSecurityEvent a, RecordSecurityEvent b, int snapshotSequence, SecurityEventRecorded? third = null)
+    {
+        var snapshot = snapshotSequence switch
+        {
+            0 => null,
+            1 => Restore(a),
+            2 => Restore(a, b),
+            _ => throw new ArgumentOutOfRangeException(nameof(snapshotSequence)),
+        };
+        SecurityEventRecorded[] recordings = third is null ? [new(a), new(b)] : [new(a), new(b), third];
+        return History(a, snapshot, recordings[snapshotSequence..]);
+    }
+
+    private static DomainServiceCurrentState History(RecordSecurityEvent original, SecurityEventLogState? snapshot, params SecurityEventRecorded[] tail)
+    {
+        // All snapshots in these histories contain one original per sequence, including the misplaced entry.
+        int snapshotSequence = snapshot?.Observations.Count ?? 0;
+        var stream = Envelope(original);
+        var events = new EventEnvelope[tail.Length];
+        for (int i = 0; i < tail.Length; i++)
+        {
+            int sequence = snapshotSequence + i + 1;
+            var metadata = new EventMetadata($"recording-{sequence}", stream.AggregateId, nameof(SecurityEventLogAggregate),
+                stream.TenantId, stream.Domain, sequence, sequence, original.ObservedAt.AddHours(sequence - 1),
+                stream.CorrelationId, stream.MessageId, stream.UserId, "1.0", typeof(SecurityEventRecorded).FullName!, 1, "json");
+            events[i] = new EventEnvelope(metadata, JsonSerializer.SerializeToUtf8Bytes(tail[i]), null);
+        }
+
+        return new DomainServiceCurrentState(snapshot is null ? null : JsonSerializer.SerializeToElement(snapshot),
+            events, snapshotSequence, snapshotSequence + events.Length);
+    }
+
+    private static async Task<DomainResult> ProcessHistoryAsync(RecordSecurityEvent command, DomainServiceCurrentState history)
+    {
+        var envelope = Envelope(command) with { Payload = JsonSerializer.SerializeToUtf8Bytes(command) };
+        string? snapshot = ((JsonElement?)history.SnapshotState)?.GetRawText();
+        var payloads = history.Events.Select(item => item.Payload.ToArray()).ToArray();
+        try
+        {
+            return await new SecurityEventLogAggregate().ProcessAsync(envelope, history);
+        }
+        finally
+        {
+            string? after = ((JsonElement?)history.SnapshotState)?.GetRawText();
+            after.ShouldBe(snapshot);
+            history.Events.Count.ShouldBe(payloads.Length);
+            for (int i = 0; i < payloads.Length; i++)
+            {
+                history.Events[i].Payload.ShouldBe(payloads[i]);
+            }
+        }
+    }
+
+    private static void AssertReplayedLog(DomainServiceCurrentState history, DomainResult result, params (string Key, RecordSecurityEvent Observation)[] expected)
+    {
+        var state = history.SnapshotState is JsonElement snapshot
+            ? snapshot.Deserialize<SecurityEventLogState>().ShouldNotBeNull()
+            : new SecurityEventLogState();
+        foreach (var item in history.Events)
+        {
+            state.Apply(JsonSerializer.Deserialize<SecurityEventRecorded>(item.Payload).ShouldNotBeNull());
+        }
+
+        foreach (var item in result.Events)
+        {
+            if (item is SecurityEventRecorded recorded)
+            {
+                state.Apply(RoundTrip(recorded));
+            }
+            else
+            {
+                state.Apply(RoundTrip(item.ShouldBeOfType<SecurityEventRejected>()));
+            }
+        }
+
+        state.Observations.Count.ShouldBe(expected.Length);
+        foreach (var (key, observation) in expected)
+        {
+            var actual = state.Observations.Single(entry => entry.Key == key).Value;
+            JsonSerializer.Serialize(actual).ShouldBe(JsonSerializer.Serialize(observation));
+        }
     }
 
     private static RecordSecurityEvent ValidObservationFor(string defect)
