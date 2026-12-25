@@ -12,6 +12,8 @@ companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/ar
 
 The active milestone is identity and operational security, not production-capable V1. Only independently authorized local or contract work may proceed. The original V1 outcome, requirements and completion criteria below remain the full contract, not the current delivery promise. Existing data obligations, fail-closed controls, exact-target availability and the original release gate remain binding. [Approved scope change](advanced-custody-withdrawal-2026-12-08.md).
 
+**December 25 owner decision.** The project owner selected [Option A](story-5-4-live-dependency-review-2026-12-25.md) and retained the December 8 withdrawal. The [completed custody assessment](story-5-4-custody-feasibility-2026-12-25.md) found no supported configuration that demonstrates irreversible deletion across all copies and recovery of surviving keys after site or authority loss. Story 5.4 Live remains blocked and undated. Story 5.5 stays unstarted.
+
 ## Description
 
 Hexalith Agents brings named, governed AI participants into tenant-scoped Hexalith conversations. The V1 participant, hexa, answers only explicit calls through the Conversation-owned entry point.
