@@ -12,6 +12,7 @@ using Hexalith.Agents.Server.Projections;
 using Hexalith.Agents.TenantProviderEnablement;
 
 using Hexalith.EventStore.Contracts.Commands;
+using Hexalith.EventStore.Contracts.Results;
 using Hexalith.EventStore.Contracts.Streams;
 using Hexalith.EventStore.Client.Gateway;
 using Hexalith.EventStore.Client.Projections;
@@ -828,10 +829,12 @@ public sealed class ProviderCatalogMigrationTests
 
                 throw new EventStoreGatewayException(404, "missing", reasonCode: StreamReplayReasonCodes.MissingStream);
             });
-        gateway.GetCommandStatusAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+        IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
+        statusReader.SupportsScope(ProviderCatalogIdentity.PlatformTenantId, ProviderCatalogAggregate.Domain).Returns(true);
+        statusReader.ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
-                string messageId = call.Arg<string>();
+                string messageId = call.ArgAt<string>(2);
                 AgentCommandIntent command = _sent.Last(item => item.MessageId == messageId);
                 if (scenario == "status-fault-after-cancel")
                 {
@@ -853,6 +856,7 @@ public sealed class ProviderCatalogMigrationTests
                     command.CorrelationId, nameof(CommandStatus.Completed), (int)CommandStatus.Completed, MessageId: command.MessageId)
                 {
                     TenantId = command.TenantId,
+                    Domain = command.Domain,
                     EventCount = 1,
                 });
             });
@@ -911,7 +915,8 @@ public sealed class ProviderCatalogMigrationTests
             authority: authority,
             clock: clock,
             readModels: readModels,
-            gatewayOverride: gateway);
+            gatewayOverride: gateway,
+            statusReaderOverride: statusReader);
 
         OperationCanceledException error = await Should.ThrowAsync<OperationCanceledException>(
             () => migration.MigrateAsync(["tenant-a"], cancellation.Token));
@@ -1197,7 +1202,9 @@ public sealed class ProviderCatalogMigrationTests
         IAgentCommandDispatcher? dispatcherOverride = null,
         IAgentAdministrationContextProvider? contextOverride = null,
         Action? onCommandStatusRead = null,
-        Action<StreamReadRequest>? onStreamRead = null)
+        Action<StreamReadRequest>? onStreamRead = null,
+        IAgentCommandStatusReader? statusReaderOverride = null,
+        IProviderSecretReferenceObserver? secretObserverOverride = null)
     {
         IEventStoreGatewayClient gateway = gatewayOverride ?? Substitute.For<IEventStoreGatewayClient>();
         if (gatewayOverride is null)
@@ -1220,11 +1227,14 @@ public sealed class ProviderCatalogMigrationTests
                     return new StreamReadPage(request.Tenant, request.Domain, request.AggregateId, [],
                         new StreamReadMetadata(request.FromSequence, null, null, head, 0, false, null));
                 });
-            gateway.GetCommandStatusAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            gateway.GetWorkloadCommandStatusAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(call =>
                 {
                     onCommandStatusRead?.Invoke();
-                    AgentCommandIntent? command = _sent.FirstOrDefault(item => item.MessageId == call.Arg<string>());
+                    string tenantId = call.ArgAt<string>(0);
+                    string messageId = call.ArgAt<string>(1);
+                    AgentCommandIntent? command = _sent.FirstOrDefault(item =>
+                        item.TenantId == tenantId && item.MessageId == messageId);
                     bool rejected = command is not null && _rejectedMessages.Contains(command.MessageId);
                     CommandStatus commandStatus = _forcedStatus ?? (rejected ? CommandStatus.Rejected : CommandStatus.Completed);
                     return command is null ? null : new CommandStatusQueryResponse(command.CorrelationId,
@@ -1233,10 +1243,12 @@ public sealed class ProviderCatalogMigrationTests
                         MessageId: command.MessageId)
                     {
                         TenantId = command.TenantId,
+                        Domain = command.Domain,
                         EventCount = rejected ? null : 1,
                     };
                 });
         }
+        IAgentCommandStatusReader statusReader = statusReaderOverride ?? new CapableProviderCommandStatusReader(gateway);
         IAgentCommandDispatcher dispatcher = dispatcherOverride ?? Substitute.For<IAgentCommandDispatcher>();
         if (dispatcherOverride is null)
         {
@@ -1269,9 +1281,10 @@ public sealed class ProviderCatalogMigrationTests
             });
             context.GetContextAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(_ => context.GetContext());
         }
-        return new(new ProviderCatalogAdministrationOrchestrator(dispatcher), context,
+        return new(new ProviderCatalogAdministrationOrchestrator(dispatcher, secretObserverOverride, clock), context,
             new AgentCommandIdentityFactory(), readModels ?? _store,
-            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }), clock: clock, gateway: gateway);
+            Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = StoreName }), clock: clock,
+            gateway: gateway, statusReader: statusReader);
     }
 
     private void Persist(AgentCommandIntent envelope)
@@ -1279,6 +1292,19 @@ public sealed class ProviderCatalogMigrationTests
         if (envelope.CommandType == nameof(CreateProviderModelEntry))
         {
             CreateProviderModelEntry command = JsonSerializer.Deserialize<CreateProviderModelEntry>(envelope.Payload).ShouldNotBeNull();
+            var aggregateEnvelope = new CommandEnvelope(
+                envelope.MessageId,
+                envelope.TenantId,
+                envelope.Domain,
+                envelope.AggregateId,
+                envelope.CommandType,
+                envelope.Payload,
+                envelope.CorrelationId,
+                envelope.CausationId,
+                envelope.UserId,
+                envelope.Extensions);
+            DomainResult handled = ProviderCatalogAggregate.Handle(command, state: null, aggregateEnvelope);
+            ProviderModelEntryCreated created = handled.Events.ShouldHaveSingleItem().ShouldBeOfType<ProviderModelEntryCreated>();
             string key = ProviderCatalogReadModelAddresses.Detail(ProviderCatalogIdentity.PlatformTenantId);
             ProviderCatalogReadModel model = _store.Snapshot<ProviderCatalogReadModel>(StoreName, key)
                 ?? new ProviderCatalogReadModel
@@ -1286,14 +1312,9 @@ public sealed class ProviderCatalogMigrationTests
                     CatalogId = ProviderCatalogIdentity.PlatformTenantId,
                     TenantId = ProviderCatalogIdentity.PlatformTenantId,
                 };
-            model.Entries.Add(new ProviderCatalogEntryView(command.ProviderId, command.ModelId,
-                command.DisplayLabel, command.Enabled ? ProviderModelStatus.Enabled : ProviderModelStatus.Disabled,
-                command.SupportsTextGeneration, command.ContextWindowTokenLimit, command.MaxOutputTokenLimit,
-                command.TimeoutPolicy, command.SafeCapabilityFlags,
-                string.IsNullOrWhiteSpace(command.ConfigurationReferenceId)
-                    ? ProviderConfigurationState.NotConfigured : ProviderConfigurationState.Configured,
-                command.ConfigurationReferenceId, command.Enabled, command.InitialCapabilityVersion,
-                command.Pricing, command.DataHandling, command.MigratedFrom));
+            var state = new ProviderCatalogState();
+            state.Apply(created);
+            model.Entries.Add(ProviderCatalogInspection.ToView(state.Entries.Single().Value));
             string targetKey = TargetKey(envelope.TenantId, envelope.Domain, envelope.AggregateId);
             long sequence = _targetHeads[targetKey] = _targetHeads.GetValueOrDefault(targetKey) + 1;
             model.StreamSequences[envelope.AggregateId] = sequence;

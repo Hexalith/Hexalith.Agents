@@ -29,6 +29,8 @@ public sealed class ProviderCatalogAdministrationOrchestrator
     private static readonly string[] _reservedExtensionKeys =
     [
         ProviderCatalogAggregate.ProviderAdminExtensionKey,
+        ProviderCatalogAggregate.ConfigurationObservationExtensionKey,
+        ProviderCatalogAggregate.ConfigurationObservedAtExtensionKey,
         TenantProviderEnablementAggregate.PlatformOperatorExtensionKey,
         TenantProviderEnablementAggregate.TenantAdministratorExtensionKey,
         AgentProviderSelectionOrchestrator.AgentAdminExtensionKey,
@@ -38,13 +40,22 @@ public sealed class ProviderCatalogAdministrationOrchestrator
     ];
 
     private readonly IAgentCommandDispatcher _dispatcher;
+    private readonly IProviderSecretReferenceObserver _secretObserver;
+    private readonly TimeProvider _clock;
 
     /// <summary>Initializes a new instance of the <see cref="ProviderCatalogAdministrationOrchestrator"/> class.</summary>
     /// <param name="dispatcher">The command-dispatch seam.</param>
-    public ProviderCatalogAdministrationOrchestrator(IAgentCommandDispatcher dispatcher)
+    /// <param name="secretObserver">The authenticated secret-reference observation port (defaults fail-closed).</param>
+    /// <param name="clock">Optional server clock used when normalizing fail-closed observation timestamps.</param>
+    public ProviderCatalogAdministrationOrchestrator(
+        IAgentCommandDispatcher dispatcher,
+        IProviderSecretReferenceObserver? secretObserver = null,
+        TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(dispatcher);
         _dispatcher = dispatcher;
+        _secretObserver = secretObserver ?? UnavailableProviderSecretReferenceObserver.Instance;
+        _clock = clock ?? TimeProvider.System;
     }
 
     /// <summary>Authorizes and dispatches the create command.</summary>
@@ -130,33 +141,90 @@ public sealed class ProviderCatalogAdministrationOrchestrator
             return AgentAdministrationOutcome.Denied();
         }
 
-        (string providerId, string modelId) = command switch
+        (string providerId, string modelId, string? configurationReferenceId, bool observesConfiguration) = command switch
         {
-            CreateProviderModelEntry value => (value.ProviderId, value.ModelId),
-            UpdateProviderModelEntry value => (value.ProviderId, value.ModelId),
-            EnableProviderModelEntry value => (value.ProviderId, value.ModelId),
-            DisableProviderModelEntry value => (value.ProviderId, value.ModelId),
+            CreateProviderModelEntry value => (value.ProviderId, value.ModelId, value.ConfigurationReferenceId, true),
+            UpdateProviderModelEntry value => (value.ProviderId, value.ModelId, value.ConfigurationReferenceId, true),
+            EnableProviderModelEntry value => (value.ProviderId, value.ModelId, (string?)null, false),
+            DisableProviderModelEntry value => (value.ProviderId, value.ModelId, (string?)null, false),
             _ => throw new InvalidOperationException("Unsupported provider catalog command."),
         };
+
+        string entryId = ProviderCatalogIdentity.EntryId(providerId, modelId);
+        ProviderSecretReferenceObservation? observation = null;
+        ProviderConfigurationState? observedConfigurationState = observesConfiguration
+            ? ProviderConfigurationState.NotConfigured
+            : null;
+        if (observesConfiguration && ProviderCatalogAggregate.IsSafeConfigurationReference(configurationReferenceId))
+        {
+            ProviderSecretReferenceObservation? rawObservation;
+            try
+            {
+                rawObservation = await _secretObserver
+                    .ObserveAsync(providerId, modelId, configurationReferenceId!, ct)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (request.Authority?.IsCurrent == false)
+                {
+                    return AgentAdministrationOutcome.Denied();
+                }
+
+                rawObservation = ProviderSecretReferenceObservation.Unavailable(_clock.GetUtcNow());
+            }
+
+            ct.ThrowIfCancellationRequested();
+            if (request.Authority?.IsCurrent == false)
+            {
+                return AgentAdministrationOutcome.Denied();
+            }
+
+            observation = NormalizeObservation(rawObservation, _clock);
+            observedConfigurationState = observation.IsResolvable
+                ? ProviderConfigurationState.Configured
+                : ProviderConfigurationState.NotConfigured;
+        }
 
         var envelope = new AgentCommandIntent(
             request.MessageId,
             ProviderCatalogIdentity.PlatformTenantId,
             ProviderCatalogAggregate.Domain,
-            ProviderCatalogIdentity.EntryId(providerId, modelId),
+            entryId,
             commandType,
             JsonSerializer.SerializeToUtf8Bytes(command),
             request.CorrelationId,
             CausationId: null,
             request.ActorUserId,
-            BuildTrustedExtensions(request.ClientSuppliedExtensions)) { Authority = request.Authority };
+            BuildTrustedExtensions(request.ClientSuppliedExtensions, observation)) { Authority = request.Authority };
 
         SubmitCommandResponse receipt = await _dispatcher.DispatchAsync(envelope, ct).ConfigureAwait(false);
 
-        return AgentAdministrationOutcome.FromDispatch(receipt);
+        return AgentAdministrationOutcome.FromDispatch(receipt) with
+        {
+            ObservedConfigurationState = observedConfigurationState,
+        };
     }
 
-    private static Dictionary<string, string> BuildTrustedExtensions(IReadOnlyDictionary<string, string>? clientSupplied)
+    private static ProviderSecretReferenceObservation NormalizeObservation(
+        ProviderSecretReferenceObservation? observation,
+        TimeProvider clock)
+    {
+        if (observation is not null
+            && observation.HasValidTimestamp
+            && Enum.IsDefined(observation.Outcome)
+            && observation.Outcome != ProviderSecretObservationOutcome.Unknown)
+        {
+            return observation;
+        }
+
+        return ProviderSecretReferenceObservation.Unavailable(clock.GetUtcNow());
+    }
+
+    private static Dictionary<string, string> BuildTrustedExtensions(
+        IReadOnlyDictionary<string, string>? clientSupplied,
+        ProviderSecretReferenceObservation? observation = null)
     {
         var extensions = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -172,6 +240,13 @@ public sealed class ProviderCatalogAdministrationOrchestrator
         }
 
         extensions[ProviderCatalogAggregate.ProviderAdminExtensionKey] = "true";
+        if (observation is not null)
+        {
+            extensions[ProviderCatalogAggregate.ConfigurationObservationExtensionKey] = observation.Outcome.ToString();
+            extensions[ProviderCatalogAggregate.ConfigurationObservedAtExtensionKey] =
+                AgentSetupTrustedExtensions.FormatCanonicalObservedAt(observation.ObservedAt);
+        }
+
         return extensions;
     }
 

@@ -47,20 +47,28 @@ public sealed class AgentProviderSelectionOrchestrator
         AgentAdminExtensionKey,
         ProviderSelectionValidationExtensionKey,
         AgentSetupTrustedExtensions.ActivationExpectedConfigurationVersion,
+        AgentSetupTrustedExtensions.ProviderConfigurationObservation,
+        AgentSetupTrustedExtensions.ProviderConfigurationObservedAt,
     ];
 
     private readonly IProviderCatalogReader _catalogReader;
     private readonly IAgentCommandDispatcher _dispatcher;
+    private readonly IProviderSecretReferenceObserver _secretObserver;
 
     /// <summary>Initializes a new instance of the <see cref="AgentProviderSelectionOrchestrator"/> class.</summary>
     /// <param name="catalogReader">The provider-catalog read port (live binding deferred).</param>
     /// <param name="dispatcher">The command-dispatch seam (live binding deferred).</param>
-    public AgentProviderSelectionOrchestrator(IProviderCatalogReader catalogReader, IAgentCommandDispatcher dispatcher)
+    /// <param name="secretObserver">The authenticated secret-reference observer (defaults fail-closed).</param>
+    public AgentProviderSelectionOrchestrator(
+        IProviderCatalogReader catalogReader,
+        IAgentCommandDispatcher dispatcher,
+        IProviderSecretReferenceObserver? secretObserver = null)
     {
         ArgumentNullException.ThrowIfNull(catalogReader);
         ArgumentNullException.ThrowIfNull(dispatcher);
         _catalogReader = catalogReader;
         _dispatcher = dispatcher;
+        _secretObserver = secretObserver ?? UnavailableProviderSecretReferenceObserver.Instance;
     }
 
     /// <summary>Authorizes, computes the provider-readiness verdict, and dispatches the selection command (AC1, AC2, AC4).</summary>
@@ -82,13 +90,19 @@ public sealed class AgentProviderSelectionOrchestrator
             .GetEntryAsync(request.TenantId, request.ProviderId, request.ModelId, ct)
             .ConfigureAwait(false);
 
-        // (3) Compute the deterministic fail-closed verdict, and (4) capture the entry's capability version only when
-        // the returned entry proves matching tenant, provider, and model provenance.
-        ProviderSelectionValidationStatus verdict = ProviderSelectionVerdict.Evaluate(
-            read,
-            request.TenantId,
-            request.ProviderId,
-            request.ModelId);
+        // (3) Compute the deterministic fail-closed verdict (re-observing the opaque secret reference when all
+        // static catalog gates pass), and (4) capture the entry's capability version only when the returned entry
+        // proves matching tenant, provider, and model provenance.
+        (ProviderSelectionValidationStatus verdict, _) = await ProviderSelectionVerdict
+            .EvaluateWithSecretObservationAsync(
+                read,
+                request.TenantId,
+                request.ProviderId,
+                request.ModelId,
+                _secretObserver,
+                authority: null,
+                ct)
+            .ConfigureAwait(false);
         int capabilityVersion = read is { Status: ProviderCatalogInspectionStatus.Success }
             && read.MatchesEntry(request.TenantId, request.ProviderId, request.ModelId)
             ? read.Entry!.CapabilityVersion

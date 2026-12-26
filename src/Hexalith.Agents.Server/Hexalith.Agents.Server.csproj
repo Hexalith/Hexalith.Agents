@@ -65,4 +65,8 @@
     <DefineConstants>$(DefineConstants);HEXALITH_PARTIES_SOURCE</DefineConstants>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(HexalithEventStoreFromSource)' == 'true'">
+    <DefineConstants>$(DefineConstants);HEXALITH_EVENTSTORE_SOURCE</DefineConstants>
+  </PropertyGroup>
+
 </Project>

@@ -83,35 +83,35 @@
         "package": "Microsoft.AspNetCore.OpenApi",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.AspNetCore.OpenApi.SourceGenerators.dll",
-        "sha256": "7cafbb9be7ac6aa47d00ed110868a2deaed5f27b677430dfbd1407535a9c827c"
+        "sha256": "4876674f56a10fd52a9fbf4c38a3ccbbdc42229eadb9930e16d62a51b27af6f1"
       },
       {
         "kind": "analyzer",
         "package": "Microsoft.Extensions.Telemetry.Abstractions",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.Gen.Logging.dll",
-        "sha256": "a726c8341e9823f8ee7faed15f3fc3c7b58d83dc90d0b06e7f3c2739e3fd908b"
+        "sha256": "8d3b2e87f619ccfba7febe720e0c4ca3142bcd9d10c4574bfb4a1d90d7a2afb9"
       },
       {
         "kind": "analyzer",
         "package": "Microsoft.Extensions.Telemetry.Abstractions",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.Gen.Metrics.dll",
-        "sha256": "d939d5ac38d2cddc51e51de274e4bae18b8ce13409848a8aa5d4c8ab211a32d7"
+        "sha256": "3d7b568064ea8fd591aa03c2da6c549c3e511ac44ad2a56e63aba74f361971a6"
       },
       {
         "kind": "analyzer",
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-        "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8"
+        "sha256": "53f87dca1244962b23b2c63b12467cc4333f6be9819d548466a8f3d02d306344"
       },
       {
         "kind": "analyzer",
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.CodeFixes.dll",
-        "sha256": "9b65455986327ffd3d492abb2a046c4a7115bc465a1c5a4d0e275564225edf29"
+        "sha256": "6a0e6785e361ab0961071884034307d9330293a9e490d27a64305ed3630d4b03"
       },
       {
         "kind": "assembly",
@@ -132,28 +132,28 @@
         "package": "Microsoft.AspNetCore.OpenApi",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.AspNetCore.OpenApi.SourceGenerators.dll",
-        "sha256": "7cafbb9be7ac6aa47d00ed110868a2deaed5f27b677430dfbd1407535a9c827c"
+        "sha256": "4876674f56a10fd52a9fbf4c38a3ccbbdc42229eadb9930e16d62a51b27af6f1"
       },
       {
         "kind": "assembly",
         "package": "Microsoft.Extensions.Telemetry.Abstractions",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.Gen.Logging.dll",
-        "sha256": "a726c8341e9823f8ee7faed15f3fc3c7b58d83dc90d0b06e7f3c2739e3fd908b"
+        "sha256": "8d3b2e87f619ccfba7febe720e0c4ca3142bcd9d10c4574bfb4a1d90d7a2afb9"
       },
       {
         "kind": "assembly",
         "package": "Microsoft.Extensions.Telemetry.Abstractions",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.Gen.Metrics.dll",
-        "sha256": "d939d5ac38d2cddc51e51de274e4bae18b8ce13409848a8aa5d4c8ab211a32d7"
+        "sha256": "3d7b568064ea8fd591aa03c2da6c549c3e511ac44ad2a56e63aba74f361971a6"
       },
       {
         "kind": "assembly",
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-        "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8"
+        "sha256": "53f87dca1244962b23b2c63b12467cc4333f6be9819d548466a8f3d02d306344"
       },
       {
         "kind": "import",
@@ -244,7 +244,7 @@
         "package": "Microsoft.Extensions.Telemetry.Abstractions",
         "version": "$catalog",
         "path": "buildTransitive/net8.0/Microsoft.Extensions.Telemetry.Abstractions.targets",
-        "sha256": "9f20e6ab1056c314c79c8e99202afe601b555347fcea29a4644e4dece2c59f91"
+        "sha256": "7d9748fec7de491d972a27fae170694c79e78cc0bf76bfa78da6c0206b3c1c4b"
       }
     ],
     "Hexalith.Agents.Testing": [
@@ -439,35 +439,35 @@
         "package": "Microsoft.AspNetCore.OpenApi",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.AspNetCore.OpenApi.SourceGenerators.dll",
-        "sha256": "7cafbb9be7ac6aa47d00ed110868a2deaed5f27b677430dfbd1407535a9c827c"
+        "sha256": "4876674f56a10fd52a9fbf4c38a3ccbbdc42229eadb9930e16d62a51b27af6f1"
       },
       {
         "kind": "analyzer",
         "package": "Microsoft.Extensions.Telemetry.Abstractions",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.Gen.Logging.dll",
-        "sha256": "a726c8341e9823f8ee7faed15f3fc3c7b58d83dc90d0b06e7f3c2739e3fd908b"
+        "sha256": "8d3b2e87f619ccfba7febe720e0c4ca3142bcd9d10c4574bfb4a1d90d7a2afb9"
       },
       {
         "kind": "analyzer",
         "package": "Microsoft.Extensions.Telemetry.Abstractions",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.Gen.Metrics.dll",
-        "sha256": "d939d5ac38d2cddc51e51de274e4bae18b8ce13409848a8aa5d4c8ab211a32d7"
+        "sha256": "3d7b568064ea8fd591aa03c2da6c549c3e511ac44ad2a56e63aba74f361971a6"
       },
       {
         "kind": "analyzer",
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-        "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8"
+        "sha256": "53f87dca1244962b23b2c63b12467cc4333f6be9819d548466a8f3d02d306344"
       },
       {
         "kind": "analyzer",
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.CodeFixes.dll",
-        "sha256": "9b65455986327ffd3d492abb2a046c4a7115bc465a1c5a4d0e275564225edf29"
+        "sha256": "6a0e6785e361ab0961071884034307d9330293a9e490d27a64305ed3630d4b03"
       },
       {
         "kind": "analyzer",
@@ -502,28 +502,28 @@
         "package": "Microsoft.AspNetCore.OpenApi",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.AspNetCore.OpenApi.SourceGenerators.dll",
-        "sha256": "7cafbb9be7ac6aa47d00ed110868a2deaed5f27b677430dfbd1407535a9c827c"
+        "sha256": "4876674f56a10fd52a9fbf4c38a3ccbbdc42229eadb9930e16d62a51b27af6f1"
       },
       {
         "kind": "assembly",
         "package": "Microsoft.Extensions.Telemetry.Abstractions",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.Gen.Logging.dll",
-        "sha256": "a726c8341e9823f8ee7faed15f3fc3c7b58d83dc90d0b06e7f3c2739e3fd908b"
+        "sha256": "8d3b2e87f619ccfba7febe720e0c4ca3142bcd9d10c4574bfb4a1d90d7a2afb9"
       },
       {
         "kind": "assembly",
         "package": "Microsoft.Extensions.Telemetry.Abstractions",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/Microsoft.Gen.Metrics.dll",
-        "sha256": "d939d5ac38d2cddc51e51de274e4bae18b8ce13409848a8aa5d4c8ab211a32d7"
+        "sha256": "3d7b568064ea8fd591aa03c2da6c549c3e511ac44ad2a56e63aba74f361971a6"
       },
       {
         "kind": "assembly",
         "package": "StackExchange.Redis",
         "version": "$catalog",
         "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-        "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8"
+        "sha256": "53f87dca1244962b23b2c63b12467cc4333f6be9819d548466a8f3d02d306344"
       },
       {
         "kind": "assembly",
@@ -691,7 +691,7 @@
         "package": "Microsoft.Extensions.Telemetry.Abstractions",
         "version": "$catalog",
         "path": "buildTransitive/net8.0/Microsoft.Extensions.Telemetry.Abstractions.targets",
-        "sha256": "9f20e6ab1056c314c79c8e99202afe601b555347fcea29a4644e4dece2c59f91"
+        "sha256": "7d9748fec7de491d972a27fae170694c79e78cc0bf76bfa78da6c0206b3c1c4b"
       },
       {
         "kind": "import",
@@ -763,35 +763,35 @@
       "kind": "analyzer",
       "package": "Microsoft.AspNetCore.OpenApi",
       "path": "analyzers/dotnet/cs/Microsoft.AspNetCore.OpenApi.SourceGenerators.dll",
-      "sha256": "7cafbb9be7ac6aa47d00ed110868a2deaed5f27b677430dfbd1407535a9c827c",
+      "sha256": "4876674f56a10fd52a9fbf4c38a3ccbbdc42229eadb9930e16d62a51b27af6f1",
       "version": "$catalog"
     },
     {
       "kind": "analyzer",
       "package": "Microsoft.Extensions.Telemetry.Abstractions",
       "path": "analyzers/dotnet/cs/Microsoft.Gen.Logging.dll",
-      "sha256": "a726c8341e9823f8ee7faed15f3fc3c7b58d83dc90d0b06e7f3c2739e3fd908b",
+      "sha256": "8d3b2e87f619ccfba7febe720e0c4ca3142bcd9d10c4574bfb4a1d90d7a2afb9",
       "version": "$catalog"
     },
     {
       "kind": "analyzer",
       "package": "Microsoft.Extensions.Telemetry.Abstractions",
       "path": "analyzers/dotnet/cs/Microsoft.Gen.Metrics.dll",
-      "sha256": "d939d5ac38d2cddc51e51de274e4bae18b8ce13409848a8aa5d4c8ab211a32d7",
+      "sha256": "3d7b568064ea8fd591aa03c2da6c549c3e511ac44ad2a56e63aba74f361971a6",
       "version": "$catalog"
     },
     {
       "kind": "analyzer",
       "package": "StackExchange.Redis",
       "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-      "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8",
+      "sha256": "53f87dca1244962b23b2c63b12467cc4333f6be9819d548466a8f3d02d306344",
       "version": "$catalog"
     },
     {
       "kind": "analyzer",
       "package": "StackExchange.Redis",
       "path": "analyzers/dotnet/cs/StackExchange.Redis.CodeFixes.dll",
-      "sha256": "9b65455986327ffd3d492abb2a046c4a7115bc465a1c5a4d0e275564225edf29",
+      "sha256": "6a0e6785e361ab0961071884034307d9330293a9e490d27a64305ed3630d4b03",
       "version": "$catalog"
     },
     {
@@ -826,28 +826,28 @@
       "kind": "assembly",
       "package": "Microsoft.AspNetCore.OpenApi",
       "path": "analyzers/dotnet/cs/Microsoft.AspNetCore.OpenApi.SourceGenerators.dll",
-      "sha256": "7cafbb9be7ac6aa47d00ed110868a2deaed5f27b677430dfbd1407535a9c827c",
+      "sha256": "4876674f56a10fd52a9fbf4c38a3ccbbdc42229eadb9930e16d62a51b27af6f1",
       "version": "$catalog"
     },
     {
       "kind": "assembly",
       "package": "Microsoft.Extensions.Telemetry.Abstractions",
       "path": "analyzers/dotnet/cs/Microsoft.Gen.Logging.dll",
-      "sha256": "a726c8341e9823f8ee7faed15f3fc3c7b58d83dc90d0b06e7f3c2739e3fd908b",
+      "sha256": "8d3b2e87f619ccfba7febe720e0c4ca3142bcd9d10c4574bfb4a1d90d7a2afb9",
       "version": "$catalog"
     },
     {
       "kind": "assembly",
       "package": "Microsoft.Extensions.Telemetry.Abstractions",
       "path": "analyzers/dotnet/cs/Microsoft.Gen.Metrics.dll",
-      "sha256": "d939d5ac38d2cddc51e51de274e4bae18b8ce13409848a8aa5d4c8ab211a32d7",
+      "sha256": "3d7b568064ea8fd591aa03c2da6c549c3e511ac44ad2a56e63aba74f361971a6",
       "version": "$catalog"
     },
     {
       "kind": "assembly",
       "package": "StackExchange.Redis",
       "path": "analyzers/dotnet/cs/StackExchange.Redis.Build.dll",
-      "sha256": "521ad8a539efada06d877087993287beb752dc7de86dfaed621b289d91e310c8",
+      "sha256": "53f87dca1244962b23b2c63b12467cc4333f6be9819d548466a8f3d02d306344",
       "version": "$catalog"
     },
     {
@@ -1015,7 +1015,7 @@
       "kind": "import",
       "package": "Microsoft.Extensions.Telemetry.Abstractions",
       "path": "buildTransitive/net8.0/Microsoft.Extensions.Telemetry.Abstractions.targets",
-      "sha256": "9f20e6ab1056c314c79c8e99202afe601b555347fcea29a4644e4dece2c59f91",
+      "sha256": "7d9748fec7de491d972a27fae170694c79e78cc0bf76bfa78da6c0206b3c1c4b",
       "version": "$catalog"
     },
     {

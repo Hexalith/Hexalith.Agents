@@ -63,6 +63,7 @@ public sealed class BadgeConformanceTests : AgentsTestContext
     [Theory]
     [InlineData(ProviderReadinessState.Enabled)]
     [InlineData(ProviderReadinessState.NotConfigured)]
+    [InlineData(ProviderReadinessState.Blocked)]
     [InlineData(ProviderReadinessState.Disabled)]
     [InlineData(ProviderReadinessState.HistoricalSelection)]
     [InlineData(ProviderReadinessState.Degraded)]

@@ -24,7 +24,8 @@ public sealed class ProviderCatalogMigrationService(
     IReadModelStore readModels,
     IOptions<ProviderCatalogReadModelOptions> options,
     TimeProvider? clock = null,
-    IEventStoreGatewayClient? gateway = null)
+    IEventStoreGatewayClient? gateway = null,
+    IAgentCommandStatusReader? statusReader = null)
 {
     // Mirrors the platform aggregate's allow-list. The legacy aggregate accepted undefined bits, and a
     // rejected create after earlier groups commit would leave a partial migration.
@@ -37,6 +38,7 @@ public sealed class ProviderCatalogMigrationService(
 
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly IEventStoreGatewayClient? _gateway = gateway;
+    private readonly IAgentCommandStatusReader? _statusReader = statusReader;
 
     /// <summary>Reads persisted legacy catalogs, preflights targets, and dispatches only missing targets.</summary>
     public Task<ProviderCatalogMigrationResult> MigrateAsync(
@@ -78,6 +80,11 @@ public sealed class ProviderCatalogMigrationService(
                 || !string.Equals(parsed.ToString(), correlationId, StringComparison.Ordinal)))
         {
             return new("ValidationFailed", 0, 0);
+        }
+
+        if (_statusReader?.SupportsScope(ProviderCatalogIdentity.PlatformTenantId, ProviderCatalogAggregate.Domain) != true)
+        {
+            return new("Unavailable", 0, 0);
         }
 
         return await MigrateCoreAsync(actor, legacyTenantIds, correlationId, cancellationToken).ConfigureAwait(false);
@@ -236,6 +243,7 @@ public sealed class ProviderCatalogMigrationService(
             }
         }
 
+        Dictionary<string, ProviderConfigurationState> observedPlatformStates = new(StringComparer.Ordinal);
         foreach (var group in groups)
         {
             ProviderCatalogEntryView entry = group.First().entry;
@@ -267,13 +275,17 @@ public sealed class ProviderCatalogMigrationService(
                     return new("DispatchFailed", platformCount, tenantCount);
                 }
 
+                ProviderConfigurationState expectedConfigurationState =
+                    outcome.ObservedConfigurationState ?? ProviderConfigurationState.NotConfigured;
+                string platformEntryId = ProviderCatalogIdentity.EntryId(entry.ProviderId, entry.ModelId);
+                observedPlatformStates[platformEntryId] = expectedConfigurationState;
                 platformCount++;
                 string commandResult = await WaitForCommandAsync(request, outcome, actor.Authority, cancellationToken).ConfigureAwait(false);
                 if (commandResult != "Completed")
                 {
                     return new(commandResult, platformCount, tenantCount);
                 }
-                if (!await WaitForPlatformAsync(entry, provenance, platformEnabled,
+                if (!await WaitForPlatformAsync(entry, provenance, platformEnabled, expectedConfigurationState,
                     request.MessageId, actor.Authority, cancellationToken).ConfigureAwait(false))
                 {
                     return new("AuthoritativePending", platformCount, tenantCount);
@@ -286,8 +298,8 @@ public sealed class ProviderCatalogMigrationService(
                     return new("AuthoritativePending", platformCount, tenantCount);
                 }
 
-                platformCheckpoints[ProviderCatalogIdentity.EntryId(entry.ProviderId, entry.ModelId)] =
-                    platform.StreamSequences.GetValueOrDefault(ProviderCatalogIdentity.EntryId(entry.ProviderId, entry.ModelId));
+                platformCheckpoints[platformEntryId] =
+                    platform.StreamSequences.GetValueOrDefault(platformEntryId);
             }
             else if (platformEnabled && Find(platform, entry)?.Status == ProviderModelStatus.Disabled)
             {
@@ -311,7 +323,7 @@ public sealed class ProviderCatalogMigrationService(
                 {
                     return new(commandResult, platformCount, tenantCount);
                 }
-                if (!await WaitForPlatformAsync(entry, provenance, enabled: true,
+                if (!await WaitForPlatformAsync(entry, provenance, enabled: true, expectedConfigurationState: null,
                     request.MessageId, actor.Authority, cancellationToken).ConfigureAwait(false))
                 {
                     return new("AuthoritativePending", platformCount, tenantCount);
@@ -421,7 +433,10 @@ public sealed class ProviderCatalogMigrationService(
             EnsureCurrent(actor, cancellationToken);
 
             ProviderCatalogEntryView? target = Find(finalPlatform, source);
-            if (target is null || !PlatformMetadataMatches(target, source, PlatformProvenance(source))
+            ProviderConfigurationState? expectedConfigurationState = observedPlatformStates.TryGetValue(aggregateId, out ProviderConfigurationState observed)
+                ? observed
+                : null;
+            if (target is null || !PlatformMetadataMatches(target, source, PlatformProvenance(source), expectedConfigurationState)
                 || !PlatformStatusAccepts(target, group.Any(item => CanEnable(item.entry)), allowUpgrade: false))
             {
                 return new("TargetConflict", platformCount, tenantCount);
@@ -515,13 +530,16 @@ public sealed class ProviderCatalogMigrationService(
     private async Task<string> WaitForCommandAsync(ProviderCatalogAdministrationRequest request,
         AgentAdministrationOutcome outcome, AgentAuthorityValidity? authority, CancellationToken ct)
     {
-        if (_gateway is null || outcome.Receipt is not { } receipt
+        if (_statusReader is null || outcome.Receipt is not { } receipt
             || !string.Equals(receipt.MessageId, request.MessageId, StringComparison.Ordinal)
             || !string.Equals(receipt.CorrelationId, request.CorrelationId, StringComparison.Ordinal))
         {
             return "UnableToVerify";
         }
 
+        string domain = string.Equals(request.TenantId, ProviderCatalogIdentity.PlatformTenantId, StringComparison.Ordinal)
+            ? ProviderCatalogAggregate.Domain
+            : TenantProviderEnablementAggregate.Domain;
         DateTimeOffset deadline = _clock.GetUtcNow().AddSeconds(8);
         int attempts = 0;
         do
@@ -529,7 +547,9 @@ public sealed class ProviderCatalogMigrationService(
             CommandStatusQueryResponse? status;
             try
             {
-                status = await _gateway.GetCommandStatusAsync(request.MessageId, ct).ConfigureAwait(false);
+                status = await _statusReader
+                    .ReadAsync(request.TenantId, domain, request.MessageId, request.CorrelationId, ct)
+                    .ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is not OperationCanceledException
                 and not AgentCommandAuthorityExpiredException)
@@ -546,6 +566,7 @@ public sealed class ProviderCatalogMigrationService(
             {
                 if (!string.Equals(status.MessageId, request.MessageId, StringComparison.Ordinal)
                     || !string.Equals(status.TenantId, request.TenantId, StringComparison.Ordinal)
+                    || !string.Equals(status.Domain, domain, StringComparison.Ordinal)
                     || !string.Equals(status.CorrelationId, request.CorrelationId, StringComparison.Ordinal))
                 {
                     return "UnableToVerify";
@@ -640,7 +661,8 @@ public sealed class ProviderCatalogMigrationService(
         => (await readModels.GetAsync<T>(options.Value.StateStoreName, key, ct).ConfigureAwait(false)).Value;
 
     private async Task<bool> WaitForPlatformAsync(ProviderCatalogEntryView source, string provenance,
-        bool enabled, string messageId, AgentAuthorityValidity? authority, CancellationToken ct)
+        bool enabled, ProviderConfigurationState? expectedConfigurationState, string messageId,
+        AgentAuthorityValidity? authority, CancellationToken ct)
     {
         DateTimeOffset deadline = _clock.GetUtcNow().AddSeconds(8);
         int attempts = 0;
@@ -665,7 +687,7 @@ public sealed class ProviderCatalogMigrationService(
 
             ProviderCatalogEntryView? target = Find(model, source);
             string entryId = ProviderCatalogIdentity.EntryId(source.ProviderId, source.ModelId);
-            if (target is not null && PlatformMatches(target, source, provenance, enabled)
+            if (target is not null && PlatformMatches(target, source, provenance, enabled, expectedConfigurationState)
                 && model!.StreamCommandMessageIds.GetValueOrDefault(entryId)?.Contains(messageId, StringComparer.Ordinal) == true)
             {
                 return true;
@@ -734,8 +756,8 @@ public sealed class ProviderCatalogMigrationService(
         => model?.State.Entries.GetValueOrDefault(ProviderCatalogState.EntryKey(source.ProviderId, source.ModelId));
 
     private static bool PlatformMatches(ProviderCatalogEntryView target, ProviderCatalogEntryView source,
-        string provenance, bool enabled)
-        => PlatformMetadataMatches(target, source, provenance)
+        string provenance, bool enabled, ProviderConfigurationState? expectedConfigurationState)
+        => PlatformMetadataMatches(target, source, provenance, expectedConfigurationState)
             && target.Status == (enabled ? ProviderModelStatus.Enabled : ProviderModelStatus.Disabled);
 
     // A run expecting Disabled accepts an Enabled entry: an earlier run may have enabled it for another tenant,
@@ -747,9 +769,13 @@ public sealed class ProviderCatalogMigrationService(
                 && (!expectedEnabled || allowUpgrade && target.LifecycleRevision == 1);
 
     private static bool PlatformMetadataMatches(ProviderCatalogEntryView target, ProviderCatalogEntryView source,
-        string provenance)
+        string provenance, ProviderConfigurationState? expectedConfigurationState = null)
         => string.Equals(target.MigratedFrom, provenance, StringComparison.Ordinal)
-            && string.Equals(MetadataFingerprint(target), MetadataFingerprint(source), StringComparison.Ordinal);
+            && target.ConfigurationState is ProviderConfigurationState.Configured or ProviderConfigurationState.NotConfigured
+            && (!string.IsNullOrWhiteSpace(target.ConfigurationReferenceId)
+                || target.ConfigurationState == ProviderConfigurationState.NotConfigured)
+            && (expectedConfigurationState is null || target.ConfigurationState == expectedConfigurationState.Value)
+            && string.Equals(TargetMetadataFingerprint(target), TargetMetadataFingerprint(source), StringComparison.Ordinal);
 
     private static bool TenantMatches(TenantProviderEntryState target, ProviderCatalogEntryView source, string provenance)
         => target.Enabled == CanEnable(source)
@@ -770,6 +796,17 @@ public sealed class ProviderCatalogMigrationService(
         => JsonSerializer.Serialize(view with
         {
             Status = ProviderModelStatus.Disabled,
+            IsSelectableForNewActiveUse = false,
+            MigratedFrom = null,
+            DataHandlingHistory = null,
+            LifecycleRevision = 1,
+        });
+
+    private static string TargetMetadataFingerprint(ProviderCatalogEntryView view)
+        => JsonSerializer.Serialize(view with
+        {
+            Status = ProviderModelStatus.Disabled,
+            ConfigurationState = ProviderConfigurationState.Unknown,
             IsSelectableForNewActiveUse = false,
             MigratedFrom = null,
             DataHandlingHistory = null,

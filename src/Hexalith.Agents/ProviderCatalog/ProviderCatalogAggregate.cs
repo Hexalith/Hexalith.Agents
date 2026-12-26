@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 
+using Hexalith.Agents.Contracts.Agent;
 using Hexalith.Agents.Contracts.ProviderCatalog;
 using Hexalith.Agents.Contracts.ProviderCatalog.Commands;
 using Hexalith.Agents.Contracts.ProviderCatalog.Events;
@@ -51,8 +52,14 @@ public class ProviderCatalogAggregate : EventStoreAggregate<ProviderCatalogState
     /// <summary>The server-populated provider-catalog administration extension key (client-stripped).</summary>
     public const string ProviderAdminExtensionKey = "actor:agentsProviderAdmin";
 
+    /// <summary>The server-populated provider configuration-reference observation outcome key (client-stripped).</summary>
+    public const string ConfigurationObservationExtensionKey = AgentSetupTrustedExtensions.ProviderConfigurationObservation;
+
+    /// <summary>The server-populated provider configuration-reference observation timestamp key (client-stripped).</summary>
+    public const string ConfigurationObservedAtExtensionKey = AgentSetupTrustedExtensions.ProviderConfigurationObservedAt;
+
     private static readonly Regex _configurationReferenceRegex =
-        new("^[A-Za-z0-9._:-]+$", RegexOptions.Compiled);
+        new(@"\A[A-Za-z0-9._:-]+\z", RegexOptions.Compiled);
 
     /// <summary>Handles creation (or idempotent re-creation) of a provider/model catalog entry.</summary>
     /// <param name="command">The create command.</param>
@@ -127,7 +134,7 @@ public class ProviderCatalogAggregate : EventStoreAggregate<ProviderCatalogState
             return DomainResult.Rejection([new InvalidProviderDataHandlingRejection(catalogId, command.ProviderId, command.ModelId, "Current terms are required to enable an entry.")]);
         }
 
-        ProviderConfigurationState configurationState = ResolveConfigurationState(command.ConfigurationReferenceId);
+        ProviderConfigurationState configurationState = ResolveConfigurationState(command.ConfigurationReferenceId, envelope);
         ProviderModelPricing pricing = AssignPricing(command.Pricing, current: null);
         ProviderModelEntryState? existing = FindEntry(state, command.ProviderId, command.ModelId);
         if (existing is not null)
@@ -234,7 +241,7 @@ public class ProviderCatalogAggregate : EventStoreAggregate<ProviderCatalogState
             return DomainResult.Rejection([new InvalidProviderDataHandlingRejection(catalogId, command.ProviderId, command.ModelId, "Tightening declarations are assigned by the platform aggregate.")]);
         }
 
-        ProviderConfigurationState configurationState = ResolveConfigurationState(command.ConfigurationReferenceId);
+        ProviderConfigurationState configurationState = ResolveConfigurationState(command.ConfigurationReferenceId, envelope);
         ProviderModelPricing pricing = AssignPricing(command.Pricing, existing.Pricing);
 
         // AC4: an update that changes nothing is a deterministic no-op.
@@ -362,15 +369,42 @@ public class ProviderCatalogAggregate : EventStoreAggregate<ProviderCatalogState
     }
 
     /// <summary>
-    /// Computes the safe configured-state of an entry from its configuration reference: a non-blank reference is
-    /// <see cref="ProviderConfigurationState.Configured"/>; otherwise <see cref="ProviderConfigurationState.NotConfigured"/>.
+    /// Computes the safe configured-state of an entry from its configuration reference and trusted server-side
+    /// resolvability observation: only a non-blank reference accompanied by a canonical <c>Resolvable</c> observation
+    /// and valid canonical <c>ObservedAt</c> timestamp records <see cref="ProviderConfigurationState.Configured"/>;
+    /// every absent, negative, unrecognized, or malformed observation fails closed to
+    /// <see cref="ProviderConfigurationState.NotConfigured"/> (FR-4, AD-9, AD-14).
     /// </summary>
     /// <param name="configurationReferenceId">The optional safe configuration reference identifier.</param>
+    /// <param name="envelope">The command envelope carrying any trusted server-populated observation extensions.</param>
     /// <returns>The resolved configuration state.</returns>
-    internal static ProviderConfigurationState ResolveConfigurationState(string? configurationReferenceId)
-        => string.IsNullOrWhiteSpace(configurationReferenceId)
-            ? ProviderConfigurationState.NotConfigured
-            : ProviderConfigurationState.Configured;
+    internal static ProviderConfigurationState ResolveConfigurationState(
+        string? configurationReferenceId,
+        CommandEnvelope envelope)
+    {
+        ArgumentNullException.ThrowIfNull(envelope);
+        if (!IsSafeConfigurationReference(configurationReferenceId)
+            || envelope.Extensions is null
+            || !envelope.Extensions.TryGetValue(ConfigurationObservationExtensionKey, out string? outcome)
+            || !string.Equals(outcome, AgentSetupTrustedExtensions.ResolvableConfigurationObservation, StringComparison.Ordinal)
+            || !envelope.Extensions.TryGetValue(ConfigurationObservedAtExtensionKey, out string? observedAt)
+            || !AgentSetupTrustedExtensions.TryParseCanonicalObservedAt(observedAt, out _))
+        {
+            return ProviderConfigurationState.NotConfigured;
+        }
+
+        return ProviderConfigurationState.Configured;
+    }
+
+    /// <summary>
+    /// Returns whether <paramref name="configurationReferenceId"/> is a non-blank, pattern-restricted opaque handle.
+    /// </summary>
+    /// <param name="configurationReferenceId">The configuration reference handle to inspect.</param>
+    /// <returns><see langword="true"/> when the handle is non-blank and safe to observe.</returns>
+    internal static bool IsSafeConfigurationReference(string? configurationReferenceId)
+        => !string.IsNullOrWhiteSpace(configurationReferenceId)
+            && configurationReferenceId.Length <= MaxConfigurationReferenceLength
+            && _configurationReferenceRegex.IsMatch(configurationReferenceId);
 
     /// <summary>Returns whether the administrator-supplied pricing is present and valid.</summary>
     /// <param name="pricing">The pricing to inspect.</param>

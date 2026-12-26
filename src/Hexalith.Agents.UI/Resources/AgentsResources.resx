@@ -164,6 +164,7 @@
   <data name="Agents.ProviderCatalog.Status.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Agents.ProviderCatalog.Status.HistoricalSelection" xml:space="preserve"><value>Disabled (historical selection)</value></data>
   <data name="Agents.ProviderCatalog.Status.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Agents.ProviderCatalog.Status.Blocked" xml:space="preserve"><value>Blocked</value></data>
 
   <!-- Raw ProviderModelStatus values (UX-DR; one whole string per enum value) -->
   <data name="Agents.ProviderCatalog.ModelStatus.Unknown" xml:space="preserve"><value>Unknown</value></data>

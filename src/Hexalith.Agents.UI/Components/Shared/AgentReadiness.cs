@@ -67,6 +67,9 @@ public enum ProviderReadinessState
 
     /// <summary>Status cannot be determined from the available state.</summary>
     Unknown,
+
+    /// <summary>Enabled and configured, but blocked from active selection by another readiness gate.</summary>
+    Blocked,
 }
 
 /// <summary>
@@ -194,6 +197,7 @@ public static class AgentReadiness
                 ? ProviderReadinessState.HistoricalSelection
                 : ProviderReadinessState.Disabled,
             _ when entry.ConfigurationState != ProviderConfigurationState.Configured => ProviderReadinessState.NotConfigured,
+            ProviderModelStatus.Enabled when !entry.IsSelectableForNewActiveUse => ProviderReadinessState.Blocked,
             ProviderModelStatus.Enabled => ProviderReadinessState.Enabled,
             _ => ProviderReadinessState.Unknown,
         };
@@ -207,6 +211,7 @@ public static class AgentReadiness
         {
             ProviderReadinessState.Enabled => BadgeColor.Success,
             ProviderReadinessState.NotConfigured => BadgeColor.Severe,
+            ProviderReadinessState.Blocked => BadgeColor.Severe,
             ProviderReadinessState.Disabled => BadgeColor.Severe,
             ProviderReadinessState.Degraded => BadgeColor.Warning,
             ProviderReadinessState.Failed => BadgeColor.Danger,

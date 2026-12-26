@@ -59,10 +59,12 @@ public sealed class AgentReadinessMappingTests
 
     public static IEnumerable<object[]> ProviderCases()
     {
-        yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Enabled, configurationState: ProviderConfigurationState.Configured), ProviderReadinessState.Enabled, BadgeColor.Success];
-        yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Enabled, configurationState: ProviderConfigurationState.NotConfigured), ProviderReadinessState.NotConfigured, BadgeColor.Severe];
-        yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Disabled, configurationState: ProviderConfigurationState.NotConfigured), ProviderReadinessState.Disabled, BadgeColor.Severe];
-        yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Disabled, configurationState: ProviderConfigurationState.Configured), ProviderReadinessState.HistoricalSelection, BadgeColor.Subtle];
+        yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Enabled, configurationState: ProviderConfigurationState.Configured, isSelectable: true), ProviderReadinessState.Enabled, BadgeColor.Success];
+        yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Enabled, configurationState: ProviderConfigurationState.Configured, isSelectable: false), ProviderReadinessState.Blocked, BadgeColor.Severe];
+        yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Enabled, configurationState: ProviderConfigurationState.NotConfigured, isSelectable: false), ProviderReadinessState.NotConfigured, BadgeColor.Severe];
+        yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Enabled, configurationState: ProviderConfigurationState.Unknown, isSelectable: true), ProviderReadinessState.NotConfigured, BadgeColor.Severe];
+        yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Disabled, configurationState: ProviderConfigurationState.NotConfigured, isSelectable: false), ProviderReadinessState.Disabled, BadgeColor.Severe];
+        yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Disabled, configurationState: ProviderConfigurationState.Configured, isSelectable: false), ProviderReadinessState.HistoricalSelection, BadgeColor.Subtle];
         yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Degraded, configurationState: ProviderConfigurationState.Configured), ProviderReadinessState.Degraded, BadgeColor.Warning];
         yield return [AgentUiTestData.Entry(status: ProviderModelStatus.Failed, configurationState: ProviderConfigurationState.Configured), ProviderReadinessState.Failed, BadgeColor.Danger];
     }

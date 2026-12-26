@@ -143,6 +143,7 @@
                         <FluentTextInput @bind-Value="_configurationReference"
                                          Label="@Localizer["Agents.ProviderCatalog.Editor.ConfigurationReference"]"
                                          AriaLabel="@Localizer["Agents.ProviderCatalog.Editor.ConfigurationReference"]"
+                                         TextInputType="TextInputType.Password"
                                          autocomplete="off"
                                          Disabled="_clearConfigurationReference"
                                          data-testid="agents-provider-catalog-configuration-reference-input" />
@@ -804,12 +805,17 @@
         _editorOpen = false;
         _editing = false;
         _editingEntry = null;
+        _configurationReference = string.Empty;
+        _clearConfigurationReference = false;
     }
 
     private Task SubmitEditorAsync()
     {
         string providerId = _providerId;
         string modelId = _modelId;
+        string submittedConfigurationReference = _configurationReference;
+        // Clear immediately so neither rejected local validation nor rejected server writes echo the entered handle.
+        _configurationReference = string.Empty;
         int? expectedCapabilityVersion = _editing ? _expectedCapabilityVersion + 1 : 1;
         bool requiresTerms = (_editing
                 ? _editingEntry is { Status: ProviderModelStatus.Enabled } or { DataHandling: not null }
@@ -830,9 +836,9 @@
 
         string? configurationReference = _clearConfigurationReference
             ? null
-            : string.IsNullOrWhiteSpace(_configurationReference)
+            : string.IsNullOrWhiteSpace(submittedConfigurationReference)
                 ? _editingEntry?.ConfigurationReferenceId
-                : _configurationReference.Trim();
+                : submittedConfigurationReference.Trim();
         ProviderModelCapabilityFlags flags = ProviderModelCapabilityFlags.None;
         if (_supportsStreaming)
         {

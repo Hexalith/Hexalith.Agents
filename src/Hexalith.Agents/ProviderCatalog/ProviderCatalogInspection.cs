@@ -88,6 +88,7 @@ public static class ProviderCatalogInspection
         return entry.IsEnabled
             && entry.SupportsTextGeneration
             && entry.ConfigurationState == ProviderConfigurationState.Configured
+            && !string.IsNullOrWhiteSpace(entry.ConfigurationReferenceId)
             && HasValidLimits(entry)
             && ProviderCatalogAggregate.HasValidPricing(entry.Pricing)
             && entry.CapabilityVersion >= 1

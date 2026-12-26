@@ -10,8 +10,20 @@ namespace Hexalith.Agents.Server.Tests;
 /// <summary>Immutable local query enrollment for endpoint prerequisites; it supplies no accepted host provenance.</summary>
 internal sealed class FixtureProviderQueryRouteCatalog : IRouteCatalogAuthority
 {
+    /// <summary>Creates a local query enrollment targeting the reserved platform scope.</summary>
+    internal FixtureProviderQueryRouteCatalog()
+        : this("system")
+    {
+    }
+
+    /// <summary>Creates a local query enrollment targeting an explicit tenant scope or pattern.</summary>
+    internal FixtureProviderQueryRouteCatalog(string tenantPattern)
+    {
+        Snapshot = CreateSnapshot(tenantPattern);
+    }
+
     /// <summary>Gets the exact local generation checked by the real SDK receiver guard.</summary>
-    internal CommittedRouteCatalogSnapshot Snapshot { get; } = CreateSnapshot();
+    internal CommittedRouteCatalogSnapshot Snapshot { get; }
 
     /// <inheritdoc />
     public Task<RouteCatalogDispatchLease> AcquireAsync(CancellationToken cancellationToken = default)
@@ -42,7 +54,7 @@ internal sealed class FixtureProviderQueryRouteCatalog : IRouteCatalogAuthority
 
     private static RouteCatalogUnavailableException Immutable() => new("Local provider query enrollment cannot activate a runtime host.");
 
-    private static CommittedRouteCatalogSnapshot CreateSnapshot()
+    private static CommittedRouteCatalogSnapshot CreateSnapshot(string tenantPattern)
     {
         RouteContractDeclaration[] declarations =
         [
@@ -51,7 +63,7 @@ internal sealed class FixtureProviderQueryRouteCatalog : IRouteCatalogAuthority
         ];
         RouteCatalogEntry[] routes = declarations.Select(route => new RouteCatalogEntry(route.RouteId, 1,
             RouteCatalogCodec.ComputeDeclarationDigest(route), "agents", "query", "v1", "workload",
-            EventStoreOperationIdentifiers.DomainServiceQuery, false, "system")).ToArray();
+            EventStoreOperationIdentifiers.DomainServiceQuery, false, tenantPattern)).ToArray();
         RouteCatalogEnvelope envelope = RouteCatalogCodec.Seal(new(2, 1, "Development", false,
             declarations, routes, [], string.Empty, string.Empty));
         return new(RouteCatalogCodec.Encode(envelope), RouteCatalogCodec.ComputeRootDigest(envelope), 1);

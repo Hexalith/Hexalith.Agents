@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
 
+using Hexalith.Agents.Contracts.Agent;
 using Hexalith.Agents.Contracts.ProviderCatalog;
 using Hexalith.Agents.Contracts.ProviderCatalog.Commands;
 using Hexalith.Agents.Contracts.ProviderCatalog.Events;
@@ -24,14 +25,42 @@ internal static class ProviderCatalogTestData
 {
     internal static string CatalogId => ProviderCatalogIdentity.EntryId("openai", "gpt-4o");
     internal const string ProviderAdminExtensionKey = "actor:agentsProviderAdmin";
+    internal static readonly DateTimeOffset DefaultObservedAt = new(2026, 12, 26, 12, 0, 0, TimeSpan.Zero);
 
     internal static CommandEnvelope Envelope<T>(
         T command,
         bool isProviderAdmin = true,
         string? catalogId = null,
-        string actorUserId = "admin-user")
+        string actorUserId = "admin-user",
+        string? configurationObservation = AgentSetupTrustedExtensions.ResolvableConfigurationObservation,
+        DateTimeOffset? observedAt = null,
+        bool includeObservedAt = true)
         where T : notnull
-        => new(
+    {
+        Dictionary<string, string>? extensions = null;
+        if (isProviderAdmin)
+        {
+            extensions = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [ProviderAdminExtensionKey] = "true",
+            };
+
+            if (command is CreateProviderModelEntry or UpdateProviderModelEntry)
+            {
+                if (configurationObservation is not null)
+                {
+                    extensions[ProviderCatalogAggregate.ConfigurationObservationExtensionKey] = configurationObservation;
+                }
+
+                if (includeObservedAt && configurationObservation is not null)
+                {
+                    extensions[ProviderCatalogAggregate.ConfigurationObservedAtExtensionKey] =
+                        AgentSetupTrustedExtensions.FormatCanonicalObservedAt(observedAt ?? DefaultObservedAt);
+                }
+            }
+        }
+
+        return new(
             "msg-" + typeof(T).Name,
             ProviderCatalogIdentity.PlatformTenantId,
             "provider-catalog",
@@ -41,9 +70,8 @@ internal static class ProviderCatalogTestData
             "corr-1",
             null,
             actorUserId,
-            isProviderAdmin
-                ? new Dictionary<string, string> { [ProviderAdminExtensionKey] = "true" }
-                : null);
+            extensions);
+    }
 
     internal static ProviderModelPricing ValidPricing(int pricingVersion = 1)
         => new("USD", 0.002m, 0.008m, pricingVersion);

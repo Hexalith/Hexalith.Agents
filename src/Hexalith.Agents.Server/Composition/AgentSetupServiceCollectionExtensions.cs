@@ -9,6 +9,7 @@ using Hexalith.Agents.Server.Projections;
 
 using Hexalith.EventStore.Client.Registration;
 using Hexalith.EventStore.Client.Gateway;
+using Hexalith.EventStore.DomainService;
 
 using Microsoft.Extensions.Options;
 
@@ -49,6 +50,8 @@ internal static class AgentSetupServiceCollectionExtensions
         services.TryAddSingleton<ICurrentHumanActorSource, UnavailableCurrentHumanActorSource>();
         services.TryAddSingleton<ICurrentApproverEvidenceSource, UnavailableCurrentApproverEvidenceSource>();
         services.TryAddSingleton<IAgentTrustedCommandAdmission, UnavailableAgentTrustedCommandAdmission>();
+        services.TryAddSingleton<IProviderSecretReferenceObserver, UnavailableProviderSecretReferenceObserver>();
+        services.TryAddSingleton<IDomainServiceAdministratorVerifier, AgentsDomainServiceAdministratorVerifier>();
         services.RemoveAll<ITenantAccessReader>();
         services.AddSingleton<ITenantAccessReader, ProjectedTenantAccessReader>();
         services.RemoveAll<IApproverPolicyResolver>();

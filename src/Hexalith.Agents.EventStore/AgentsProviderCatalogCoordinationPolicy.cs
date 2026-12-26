@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Security.Cryptography;
 
+using Hexalith.Agents.Contracts.Agent;
 using Hexalith.Agents.Contracts.ProviderCatalog;
 using Hexalith.Agents.Contracts.ProviderCatalog.Commands;
 using Hexalith.Agents.Contracts.ProviderCatalog.Events;
@@ -64,7 +65,9 @@ public sealed class AgentsProviderCatalogCoordinationPolicy : ICoordinatedComman
         string[] extensions = command.Extensions is null ? []
             : [.. command.Extensions
                 .Where(item => !string.Equals(item.Key, "traceparent", StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(item.Key, "tracestate", StringComparison.OrdinalIgnoreCase))
+                    && !string.Equals(item.Key, "tracestate", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(item.Key, AgentSetupTrustedExtensions.ProviderConfigurationObservation, StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(item.Key, AgentSetupTrustedExtensions.ProviderConfigurationObservedAt, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(item => item.Key, StringComparer.Ordinal)
                 .Select(item => $"{item.Key.Length}:{item.Key}{item.Value.Length}:{item.Value}")];
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new

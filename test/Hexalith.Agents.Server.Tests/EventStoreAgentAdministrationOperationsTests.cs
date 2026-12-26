@@ -1139,7 +1139,8 @@ public sealed class EventStoreAgentAdministrationOperationsTests
             new AgentActivationProviderRevalidation(
                 _catalogReader,
                 _approverPolicyResolver,
-                dispatcher),
+                dispatcher,
+                FixedProviderSecretReferenceObserver.Resolvable()),
             _store,
             Options.Create(new AgentSetupReadModelOptions { StateStoreName = StoreName }),
             identityFactory ?? new AgentCommandIdentityFactory(),

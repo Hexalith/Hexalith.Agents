@@ -45,20 +45,25 @@ public sealed class AgentActivationProviderRevalidation
         AgentProviderSelectionOrchestrator.ProviderSelectionValidationExtensionKey,
         ApproverPolicyValidationExtensionKey,
         AgentSetupTrustedExtensions.ActivationExpectedConfigurationVersion,
+        AgentSetupTrustedExtensions.ProviderConfigurationObservation,
+        AgentSetupTrustedExtensions.ProviderConfigurationObservedAt,
     ];
 
     private readonly IProviderCatalogReader _catalogReader;
     private readonly IApproverPolicyResolver _approverPolicyResolver;
     private readonly IAgentCommandDispatcher _dispatcher;
+    private readonly IProviderSecretReferenceObserver _secretObserver;
 
     /// <summary>Initializes a new instance of the <see cref="AgentActivationProviderRevalidation"/> class.</summary>
     /// <param name="catalogReader">The provider-catalog read port (live binding deferred).</param>
     /// <param name="approverPolicyResolver">The approver-policy resolution port (live binding deferred).</param>
     /// <param name="dispatcher">The command-dispatch seam (live binding deferred).</param>
+    /// <param name="secretObserver">The authenticated secret-reference observer (defaults fail-closed).</param>
     public AgentActivationProviderRevalidation(
         IProviderCatalogReader catalogReader,
         IApproverPolicyResolver approverPolicyResolver,
-        IAgentCommandDispatcher dispatcher)
+        IAgentCommandDispatcher dispatcher,
+        IProviderSecretReferenceObserver? secretObserver = null)
     {
         ArgumentNullException.ThrowIfNull(catalogReader);
         ArgumentNullException.ThrowIfNull(approverPolicyResolver);
@@ -66,6 +71,7 @@ public sealed class AgentActivationProviderRevalidation
         _catalogReader = catalogReader;
         _approverPolicyResolver = approverPolicyResolver;
         _dispatcher = dispatcher;
+        _secretObserver = secretObserver ?? UnavailableProviderSecretReferenceObserver.Instance;
     }
 
     /// <summary>Authorizes, re-validates the recorded dependency gates, and dispatches <c>ActivateAgent</c> with the verdicts (AC2; AC3).</summary>
@@ -118,11 +124,20 @@ public sealed class AgentActivationProviderRevalidation
                 return AgentActivationRevalidationOutcome.Denied();
             }
 
-            providerVerdict = ProviderSelectionVerdict.Evaluate(
-                read,
-                request.TenantId,
-                request.SelectedProviderId,
-                request.SelectedModelId);
+            (providerVerdict, bool authorityExpired) = await ProviderSelectionVerdict
+                .EvaluateWithSecretObservationAsync(
+                    read,
+                    request.TenantId,
+                    request.SelectedProviderId,
+                    request.SelectedModelId,
+                    _secretObserver,
+                    request.Authority,
+                    ct)
+                .ConfigureAwait(false);
+            if (authorityExpired)
+            {
+                return AgentActivationRevalidationOutcome.Denied();
+            }
         }
 
         // Re-resolve the recorded Approver Policy only in Confirmation mode with at least one configured source.

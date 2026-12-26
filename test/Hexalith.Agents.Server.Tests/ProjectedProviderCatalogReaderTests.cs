@@ -405,11 +405,12 @@ public sealed class ProjectedProviderCatalogReaderTests
         dispatcher.DispatchAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>())
             .Returns(new SubmitCommandResponse("corr", null, "msg"));
 
-        AgentProviderSelectionOutcome selection = await new AgentProviderSelectionOrchestrator(reader, dispatcher)
+        IProviderSecretReferenceObserver secretObserver = FixedProviderSecretReferenceObserver.Resolvable();
+        AgentProviderSelectionOutcome selection = await new AgentProviderSelectionOrchestrator(reader, dispatcher, secretObserver)
             .ExecuteAsync(new AgentProviderSelectionRequest("msg", "corr", tenantId, "hexa", "admin", true,
                 providerId, modelId), CancellationToken.None);
         AgentActivationRevalidationOutcome activation = await new AgentActivationProviderRevalidation(reader,
-            Substitute.For<IApproverPolicyResolver>(), dispatcher)
+            Substitute.For<IApproverPolicyResolver>(), dispatcher, secretObserver)
             .ExecuteAsync(new AgentActivationRevalidationRequest("msg-2", "corr", tenantId, "hexa", "admin", true,
                 1, providerId, modelId, AgentResponseMode.Automatic), CancellationToken.None);
 

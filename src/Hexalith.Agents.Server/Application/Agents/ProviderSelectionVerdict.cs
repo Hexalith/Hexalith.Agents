@@ -1,5 +1,10 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
 using Hexalith.Agents.Contracts.Agent;
 using Hexalith.Agents.Contracts.ProviderCatalog;
+using Hexalith.Agents.ProviderCatalog;
 using Hexalith.Agents.Server.Ports;
 
 namespace Hexalith.Agents.Server.Application.Agents;
@@ -50,6 +55,87 @@ internal static class ProviderSelectionVerdict
             _ => ProviderSelectionValidationStatus.Unavailable,
         };
 
+    /// <summary>
+    /// Evaluates static catalog readiness and, only when every catalog gate passes, re-observes the opaque secret
+    /// reference through <paramref name="secretObserver"/>. Absent or <see cref="ProviderSecretObservationOutcome.Missing"/>
+    /// observations map to <see cref="ProviderSelectionValidationStatus.NotConfigured"/>; <c>Denied</c>,
+    /// <c>Unresolved</c>, <c>Unavailable</c>, malformed/missing-timestamp observations, or non-cancellation observer
+    /// faults map to <see cref="ProviderSelectionValidationStatus.Unavailable"/>.
+    /// </summary>
+    internal static async Task<(ProviderSelectionValidationStatus Verdict, bool AuthorityExpired)> EvaluateWithSecretObservationAsync(
+        ProviderCatalogEntryReadResult? result,
+        string expectedTenantId,
+        string expectedProviderId,
+        string expectedModelId,
+        IProviderSecretReferenceObserver secretObserver,
+        AgentAuthorityValidity? authority,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(secretObserver);
+        ct.ThrowIfCancellationRequested();
+
+        ProviderSelectionValidationStatus staticVerdict = Evaluate(
+            result,
+            expectedTenantId,
+            expectedProviderId,
+            expectedModelId);
+        if (staticVerdict != ProviderSelectionValidationStatus.Valid)
+        {
+            return (staticVerdict, false);
+        }
+
+        ProviderCatalogEntryView entry = result!.Entry!;
+        if (!ProviderCatalogAggregate.IsSafeConfigurationReference(entry.ConfigurationReferenceId))
+        {
+            return (ProviderSelectionValidationStatus.NotConfigured, false);
+        }
+
+        ProviderSecretReferenceObservation? observation;
+        try
+        {
+            observation = await secretObserver
+                .ObserveAsync(entry.ProviderId, entry.ModelId, entry.ConfigurationReferenceId!, ct)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            ct.ThrowIfCancellationRequested();
+            return authority?.IsCurrent == false
+                ? (ProviderSelectionValidationStatus.Unavailable, true)
+                : (ProviderSelectionValidationStatus.Unavailable, false);
+        }
+
+        ct.ThrowIfCancellationRequested();
+        if (authority?.IsCurrent == false)
+        {
+            return (ProviderSelectionValidationStatus.Unavailable, true);
+        }
+
+        return (MapSecretObservation(observation), false);
+    }
+
+    internal static ProviderSelectionValidationStatus MapSecretObservation(ProviderSecretReferenceObservation? observation)
+    {
+        if (observation is null)
+        {
+            return ProviderSelectionValidationStatus.NotConfigured;
+        }
+
+        if (!observation.HasValidTimestamp)
+        {
+            return ProviderSelectionValidationStatus.Unavailable;
+        }
+
+        if (observation.Outcome == ProviderSecretObservationOutcome.Missing)
+        {
+            return ProviderSelectionValidationStatus.NotConfigured;
+        }
+
+        return observation.IsResolvable
+            ? ProviderSelectionValidationStatus.Valid
+            : ProviderSelectionValidationStatus.Unavailable;
+    }
+
     private static ProviderSelectionValidationStatus EvaluateEntry(ProviderCatalogEntryView entry)
     {
         if (entry.Status != ProviderModelStatus.Enabled)
@@ -62,7 +148,8 @@ internal static class ProviderSelectionVerdict
             return ProviderSelectionValidationStatus.NotTextGenerationCapable;
         }
 
-        if (entry.ConfigurationState != ProviderConfigurationState.Configured)
+        if (entry.ConfigurationState != ProviderConfigurationState.Configured
+            || string.IsNullOrWhiteSpace(entry.ConfigurationReferenceId))
         {
             return ProviderSelectionValidationStatus.NotConfigured;
         }

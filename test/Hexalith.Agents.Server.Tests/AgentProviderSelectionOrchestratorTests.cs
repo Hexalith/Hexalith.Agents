@@ -36,8 +36,9 @@ public sealed class AgentProviderSelectionOrchestratorTests
     private readonly IProviderCatalogReader _reader = Substitute.For<IProviderCatalogReader>();
     private readonly IApproverPolicyResolver _approverResolver = Substitute.For<IApproverPolicyResolver>();
     private readonly IAgentCommandDispatcher _dispatcher = Substitute.For<IAgentCommandDispatcher>();
+    private readonly IProviderSecretReferenceObserver _secretObserver = FixedProviderSecretReferenceObserver.Resolvable();
 
-    private AgentProviderSelectionOrchestrator Orchestrator => new(_reader, _dispatcher);
+    private AgentProviderSelectionOrchestrator Orchestrator => new(_reader, _dispatcher, _secretObserver);
 
     // ===== Verdict mapping per deterministic precedence (AC2; AD-10, AD-12) =====
 
@@ -268,7 +269,7 @@ public sealed class AgentProviderSelectionOrchestratorTests
     {
         ReaderReturns(SuccessRead(ValidEntry()));
         CaptureDispatch();
-        var revalidation = new AgentActivationProviderRevalidation(_reader, _approverResolver, _dispatcher);
+        var revalidation = new AgentActivationProviderRevalidation(_reader, _approverResolver, _dispatcher, _secretObserver);
 
         AgentActivationRevalidationOutcome outcome = await revalidation.ExecuteAsync(
             ActivationRequest(ProviderId, ModelId), CancellationToken.None);

@@ -60,6 +60,7 @@ public sealed class DomainHostProcessTests
                 start.Environment["Authentication__JwtBearer__Audience"] = "smoke-agents";
                 start.Environment["Authentication__JwtBearer__SigningKey"] = key;
                 start.Environment["Authentication__JwtBearer__AllowInsecureSymmetricKey"] = "true";
+                start.Environment["Authentication__JwtBearer__AllowedAlgorithms__0"] = SecurityAlgorithms.HmacSha256;
                 start.Environment["Agents__EventStore__AppId"] = "eventstore";
                 start.Environment["Agents__EventStore__BaseUrl"] = "http://127.0.0.1:1";
             }

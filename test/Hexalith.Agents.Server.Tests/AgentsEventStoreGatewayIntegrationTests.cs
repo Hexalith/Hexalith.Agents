@@ -816,6 +816,138 @@ public sealed class AgentsEventStoreGatewayIntegrationTests
         ledger.ExecutionCount.ShouldBe(scenario == "exact" ? 1 : 0);
     }
 
+    [Theory]
+    [InlineData("exact")]
+    [InlineData("system-scope-refused")]
+    [InlineData("missing-proof")]
+    [InlineData("forged-observation")]
+    [InlineData("forged-timestamp")]
+    [InlineData("malformed-observation")]
+    [InlineData("malformed-timestamp")]
+    [InlineData("wrong-workload")]
+    public async Task HttpGatewayRejectsUnverifiedOrForgedSecretObservationExtensionsBeforeDomainExecution(string scenario)
+    {
+        const string observedAt = "2026-12-26T12:00:00.0000000+00:00";
+        var create = new CreateProviderModelEntry(
+            "openai",
+            "gpt-4o",
+            "OpenAI GPT-4o",
+            Enabled: true,
+            SupportsTextGeneration: true,
+            128_000,
+            16_000,
+            new ProviderModelTimeoutPolicy(30_000, 3),
+            ProviderModelCapabilityFlags.Streaming,
+            "cfg-openai-gpt4o",
+            new ProviderModelPricing("USD", 0.002m, 0.008m, 1),
+            new ProviderDataHandlingRecord(30, false, ["EU"], "terms-v1", 1, new DateTimeOffset(2026, 12, 26, 0, 0, 0, TimeSpan.Zero)));
+        string tenant = scenario == "system-scope-refused"
+            ? ProviderCatalogIdentity.PlatformTenantId
+            : "tenant-a";
+        var admitted = new SubmitCommandRequest(
+            "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+            tenant,
+            ProviderCatalogIdentity.Domain,
+            ProviderCatalogIdentity.EntryId("openai", "gpt-4o"),
+            nameof(CreateProviderModelEntry),
+            JsonSerializer.SerializeToElement(create),
+            "01ARZ3NDEKTSV4RRFFQ69G5FAW",
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["actor:agentsProviderAdmin"] = "true",
+                [AgentSetupTrustedExtensions.ProviderConfigurationObservation] = "Resolvable",
+                [AgentSetupTrustedExtensions.ProviderConfigurationObservedAt] = observedAt,
+            });
+
+        string admittedIntent = JsonSerializer.Serialize(admitted with { Extensions = null });
+        var proof = Substitute.For<IAgentsTrustedCommandProofReader>();
+        proof.HasAdmittedProof(Arg.Any<ClaimsPrincipal>(), Arg.Any<SubmitCommandRequest>(), Arg.Any<string>(), Arg.Any<string>())
+            .Returns(call =>
+            {
+                if (JsonSerializer.Serialize(call.Arg<SubmitCommandRequest>()) != admittedIntent)
+                {
+                    return false;
+                }
+
+                string key = call.ArgAt<string>(2);
+                string value = call.ArgAt<string>(3);
+                return (key == "actor:agentsProviderAdmin" && value == "true")
+                    || (key == AgentSetupTrustedExtensions.ProviderConfigurationObservation && value == "Resolvable")
+                    || (key == AgentSetupTrustedExtensions.ProviderConfigurationObservedAt && value == observedAt);
+            });
+
+        var history = new List<SubmitCommand>();
+        await using WebApplication domain = BuildDomainApp(history.Add);
+        await domain.StartAsync(TestContext.Current.CancellationToken);
+        using HttpClient domainClient = domain.GetTestClient();
+        var ledger = new InMemoryAdmissionLedger(domainClient);
+        await using WebApplication gateway = BuildGatewayApp(
+            Principal(DaprInternalAuthenticationOptions.SchemeName, scenario == "wrong-workload" ? "foreign-agents" : AgentsAppId),
+            ledger,
+            registerAgentsIntegration: true,
+            proofReader: proof,
+            allowedDomains: ProviderCatalogIdentity.Domain,
+            proofAvailable: scenario != "missing-proof");
+        await gateway.StartAsync(TestContext.Current.CancellationToken);
+        using HttpClient client = GatewayClient(gateway);
+
+        Dictionary<string, string> extensions = new(admitted.Extensions!, StringComparer.Ordinal);
+        if (scenario == "forged-observation")
+        {
+            extensions[AgentSetupTrustedExtensions.ProviderConfigurationObservation] = "Missing";
+        }
+        else if (scenario == "forged-timestamp")
+        {
+            extensions[AgentSetupTrustedExtensions.ProviderConfigurationObservedAt] = "2026-12-26T12:05:00.0000000+00:00";
+        }
+        else if (scenario == "malformed-observation")
+        {
+            extensions[AgentSetupTrustedExtensions.ProviderConfigurationObservation] = "resolvable";
+        }
+        else if (scenario == "malformed-timestamp")
+        {
+            extensions[AgentSetupTrustedExtensions.ProviderConfigurationObservedAt] = "2026-12-26";
+        }
+
+        SubmitCommandRequest submitted = admitted with { Extensions = extensions };
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync(
+            "/api/v1/commands",
+            submitted,
+            TestContext.Current.CancellationToken);
+
+        if (scenario == "system-scope-refused")
+        {
+            // The EventStore public gateway refuses the reserved storage partition before trusted-extension admission.
+            response.StatusCode.ShouldBe(System.Net.HttpStatusCode.Forbidden);
+            proof.ReceivedCalls().ShouldBeEmpty();
+        }
+        else if (scenario == "exact")
+        {
+            // All three reserved extensions pass CommandsController.BuildTrustedExtensions before reaching the route catalog
+            // scope check (which pins provider-catalog to the reserved storage partition and stops tenant-a with 503).
+            response.StatusCode.ShouldBe(System.Net.HttpStatusCode.ServiceUnavailable);
+            proof.Received(1).HasAdmittedProof(
+                Arg.Any<ClaimsPrincipal>(),
+                Arg.Any<SubmitCommandRequest>(),
+                AgentSetupTrustedExtensions.ProviderConfigurationObservation,
+                "Resolvable");
+            proof.Received(1).HasAdmittedProof(
+                Arg.Any<ClaimsPrincipal>(),
+                Arg.Any<SubmitCommandRequest>(),
+                AgentSetupTrustedExtensions.ProviderConfigurationObservedAt,
+                observedAt);
+        }
+        else
+        {
+            response.StatusCode.ShouldBe(System.Net.HttpStatusCode.BadRequest);
+            response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+        }
+
+        history.Count.ShouldBe(0);
+        ledger.ExecutionCount.ShouldBe(0);
+    }
+
     [Fact]
     public async Task An_in_flight_key_from_the_previous_encoder_conflicts_without_a_second_execution()
     {

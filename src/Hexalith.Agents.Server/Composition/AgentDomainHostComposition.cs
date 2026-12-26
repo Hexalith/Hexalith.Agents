@@ -44,11 +44,17 @@ internal static class AgentDomainHostComposition
         else
         {
             builder.Services.AddAuthentication().AddJwtBearer(options =>
+            {
+#if HEXALITH_EVENTSTORE_SOURCE
+                JwtBearerAuthenticationContract.DisableOptionalReceiver(options);
+#else
                 options.Events.OnMessageReceived = context =>
                 {
                     context.NoResult();
                     return Task.CompletedTask;
-                });
+                };
+#endif
+            });
         }
 
         // Optional sibling clients validate their configuration when present.
@@ -63,6 +69,7 @@ internal static class AgentDomainHostComposition
         builder.Services.AddScoped<AgentPartyIdentityOrchestrator>();
 
         builder.Services.AddSingleton<IProviderCatalogReader, DeferredProviderCatalogReader>();
+        builder.Services.TryAddSingleton<IProviderSecretReferenceObserver, UnavailableProviderSecretReferenceObserver>();
         builder.Services.AddScoped<AgentProviderSelectionOrchestrator>();
         builder.Services.AddScoped<AgentActivationProviderRevalidation>();
 

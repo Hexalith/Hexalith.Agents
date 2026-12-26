@@ -214,7 +214,8 @@ public sealed class ProviderCatalogReadProvenanceTests
                 SourceModelId = returnedModelId,
             });
 
-        var revalidation = new AgentActivationProviderRevalidation(catalog, approvers, dispatcher);
+        var revalidation = new AgentActivationProviderRevalidation(
+            catalog, approvers, dispatcher, FixedProviderSecretReferenceObserver.Resolvable());
         var request = new AgentActivationRevalidationRequest(
             "msg-1", "corr-1", TenantId, AgentId, "admin", IsAgentsAdmin: true,
             ExpectedConfigurationVersion: 1, ProviderId, ModelId, AgentResponseMode.Automatic);
@@ -270,7 +271,8 @@ public sealed class ProviderCatalogReadProvenanceTests
                 SourceModelId = returnedModelId,
             });
 
-        var orchestrator = new AgentProviderSelectionOrchestrator(catalog, dispatcher);
+        var orchestrator = new AgentProviderSelectionOrchestrator(
+            catalog, dispatcher, FixedProviderSecretReferenceObserver.Resolvable());
         var request = new AgentProviderSelectionRequest(
             "msg-1", "corr-1", TenantId, AgentId, "admin", IsAgentsAdmin: true, ProviderId, ModelId);
 

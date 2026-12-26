@@ -40,8 +40,9 @@ public sealed class AgentActivationApproverRevalidationTests
     private readonly IProviderCatalogReader _reader = Substitute.For<IProviderCatalogReader>();
     private readonly IApproverPolicyResolver _resolver = Substitute.For<IApproverPolicyResolver>();
     private readonly IAgentCommandDispatcher _dispatcher = Substitute.For<IAgentCommandDispatcher>();
+    private readonly IProviderSecretReferenceObserver _secretObserver = FixedProviderSecretReferenceObserver.Resolvable();
 
-    private AgentActivationProviderRevalidation Revalidation => new(_reader, _resolver, _dispatcher);
+    private AgentActivationProviderRevalidation Revalidation => new(_reader, _resolver, _dispatcher, _secretObserver);
 
     [Fact]
     public async Task Confirmation_mode_with_a_policy_resolves_sources_and_populates_the_trusted_verdict()

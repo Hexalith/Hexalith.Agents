@@ -164,6 +164,7 @@
   <data name="Agents.ProviderCatalog.Status.Failed" xml:space="preserve"><value>En échec</value></data>
   <data name="Agents.ProviderCatalog.Status.HistoricalSelection" xml:space="preserve"><value>Désactivé (sélection historique)</value></data>
   <data name="Agents.ProviderCatalog.Status.Unknown" xml:space="preserve"><value>Inconnu</value></data>
+  <data name="Agents.ProviderCatalog.Status.Blocked" xml:space="preserve"><value>Bloqué</value></data>
 
   <!-- Raw ProviderModelStatus values -->
   <data name="Agents.ProviderCatalog.ModelStatus.Unknown" xml:space="preserve"><value>Inconnu</value></data>

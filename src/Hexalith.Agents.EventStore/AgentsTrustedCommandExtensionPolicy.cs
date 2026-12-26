@@ -45,9 +45,12 @@ internal sealed class AgentsTrustedCommandExtensionPolicy(string agentsAppId, IA
                 ? key == ConversationAgentStateIdentity.DeletionAuthority : key == ConversationAgentStateIdentity.WorkflowAuthority))
             || (IsHostTrustMetadata(key) && IsGovernedCommand(domain, commandType))
             || (string.Equals(domain, ProviderCatalogDomain, StringComparison.Ordinal)
-            && commandType is (nameof(CreateProviderModelEntry) or nameof(UpdateProviderModelEntry)
-                or nameof(EnableProviderModelEntry) or nameof(DisableProviderModelEntry))
-            && string.Equals(key, "actor:agentsProviderAdmin", StringComparison.Ordinal))
+            && ((commandType is (nameof(CreateProviderModelEntry) or nameof(UpdateProviderModelEntry)
+                    or nameof(EnableProviderModelEntry) or nameof(DisableProviderModelEntry))
+                && string.Equals(key, "actor:agentsProviderAdmin", StringComparison.Ordinal))
+                || (commandType is (nameof(CreateProviderModelEntry) or nameof(UpdateProviderModelEntry))
+                    && (string.Equals(key, AgentSetupTrustedExtensions.ProviderConfigurationObservation, StringComparison.Ordinal)
+                        || string.Equals(key, AgentSetupTrustedExtensions.ProviderConfigurationObservedAt, StringComparison.Ordinal)))))
             || string.Equals(domain, TenantProviderEnablementDomain, StringComparison.Ordinal)
             && ((string.Equals(commandType, nameof(SetTenantProviderModelEnablement), StringComparison.Ordinal)
                     && string.Equals(key, "actor:platformOperator", StringComparison.Ordinal))
@@ -97,6 +100,16 @@ internal sealed class AgentsTrustedCommandExtensionPolicy(string agentsAppId, IA
             || string.Equals(key, "actor:tenantAgentAdministrator", StringComparison.Ordinal))
         {
             return string.Equals(value, "true", StringComparison.Ordinal);
+        }
+
+        if (string.Equals(key, AgentSetupTrustedExtensions.ProviderConfigurationObservation, StringComparison.Ordinal))
+        {
+            return AgentSetupTrustedExtensions.IsCanonicalConfigurationObservation(value);
+        }
+
+        if (string.Equals(key, AgentSetupTrustedExtensions.ProviderConfigurationObservedAt, StringComparison.Ordinal))
+        {
+            return AgentSetupTrustedExtensions.TryParseCanonicalObservedAt(value, out _);
         }
 
         if (!string.Equals(command.CommandType, nameof(ActivateAgent), StringComparison.Ordinal))
