@@ -1,7 +1,7 @@
 ---
 title: "Verify trusted envelope retries on local EventStore recovery"
 ticket: 24
-status: built
+status: done
 interactive: true
 review: "medium"
 baseline_revision: "7f66b63d66d3072c2c6bda6012a96a145d96b63a"
