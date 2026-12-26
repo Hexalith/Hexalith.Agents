@@ -4,23 +4,26 @@ title: "Governance Operations And Release Qualification"
 parent: "initiative-agents"
 covers: ["R4", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R28", "R29", "R30", "R32", "R33", "R34"]
 sources: ["_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md"]
-companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md", "_bmad-output/initiative-agents/external-dependency-register.md", "_bmad-output/initiative-agents/launch-readiness-register.md"]
+companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md", "_bmad-output/initiative-agents/external-dependency-register.md", "_bmad-output/initiative-agents/launch-readiness-register.md", "docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md", "_bmad-output/initiative-agents/solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md", "_bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md"]
 after: []
 ---
 
 # Governance Operations And Release Qualification
 
-## Active delivery scope — 2026-12-08
+## Active staged V1 delivery scope — 2026-12-26
 
-Retain independently scoped operational controls, content-free audit, authorized governance records, and honest blocker reporting. The original Live outcome and completion criteria below are not an active release promise. Existing holds, retention, access and data-handling obligations continue. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
+Re-sliced between active **`RQ-R1` (`RQ-R1b`)** and parked fail-closed **`RQ-R2`** per Section 3 of the [2026-12-26 Staged V1 Scope Amendment](../../scope-amendment-2026-12-26-staged-v1-claim-check.md), superseding the [December 8 withdrawal](../../advanced-custody-withdrawal-2026-12-08.md):
+
+- **Active `RQ-R1` / `RQ-R1b` scope:** Story `8.9` (split from `8.3`: `EXT-CONV-AI-1` seam 6 Conversation-approved deletion -> Content Vault ACID `DELETE` + projection purge + tombstone receipt, deterministic 30-day Content Vault TTL expiry under resolved `OQ-35`, and `B <= 7d` backup tombstone-replay restore quarantine), Stories `8.4`–`8.7` (safety/cost/governance policies, deterministic & live runtime/product metrics, `SingleNodePilot` recovery/UI conformance/performance excluding `RQ-R2` routes, and staged `RQ-R0`/`RQ-R1`/`RQ-R2` evidence & blocker inspection surfacing `SoloOperatorV1` and `SingleNodePilot`), and re-scoped Story `8.8` (posted-provenance inspection, Eligible Approver inspection via Content Vault, and content-free FR-24 operational audit).
+- **Parked fail-closed in `RQ-R2`:** Stories `8.1` (`LegalHold` and 365-day hold-suspended retention), `8.2` (encrypted `AuditExport` / `EXT-EXPORT-STORE-1`), `8.3` (operator/bulk `ClassUtcRange` and human `ExactConversation` deletion, hold/export overlap, all-copy HSM erasure), and the two-party Compliance Inspector post-hoc/wide case governance slice of `8.8` (`AuditInspection`). Release gates (`RQ-R0`, `RQ-R1a`, `RQ-R1b`, `RQ-R2`/`RQ-1`) remain separate operational qualification decisions and are not build tickets.
 
 ## Description
 
-Authorized governance and release operators can retain, hold, export, delete, and govern sensitive Agent data and policies, calculate qualification metrics under versioned contracts, and inspect current launch blockers without confusing deterministic implementation evidence with live release attainment.
+Authorized operators govern `RQ-R1` safety, cost, and tenant kill-switch policies, delete Conversation-derived content and enforce 30-day Content Vault TTL expiry (`RQ-R1b`), calculate runtime and product metrics under versioned contracts, qualify enabled UI surfaces, inspect posted provenance / Eligible Approver evidence / content-free operational audit, and inspect staged `RQ-R0`/`RQ-R1`/`RQ-R2` launch blockers without confusing deterministic fixtures with live release attainment.
 
 ## Outcome
 
-Governance and release operators have protected retain/hold/export/delete/inspection operations and current bounded operational, accessibility and performance evidence. RQ-1 remains a separate release decision.
+Operators have live `RQ-R1` policy controls, Claim-Check Content Vault deletion and 30-day TTL cleanup with tombstone-replay restore quarantine, bounded metrics, UI conformance/performance evidence, posted-provenance/Approver/content-free audit inspection, and honest `SoloOperatorV1`/`SingleNodePilot` blocker inspection, while `RQ-R2` holds, encrypted exports, bulk deletion, and two-party compliance cases stay fail-closed and release gates remain separate decisions.
 
 ## Requirements
 
@@ -54,7 +57,7 @@ R14 (parent R32, FR-32): Configure Tenant Cost Caps And Consumption Bounds. The 
 
 R15 (parent R33, FR-33): Define Authorization Roles And Scopes. Every authorization rule in this PRD resolves to one of six Agents roles at a stated scope: Platform Operator, Tenant Agent Administrator, Approver, Conversation Participant, Compliance Inspector, and Release Operator. The Conversation Facilitator is a Conversations role that the block, clear, and automatic-post abandon rows use as an authority, and Security approval is a condition on one row, not a role. Product, Governance, and Security are planning parties, not Agents roles: a decision this PRD assigns to them is recorded in the launch readiness register by the Release Operator, who acts on it under the rows below. The Release PM is the launch-governance party accountable for the launch decision (§3), distinct from the Release Operator; it holds no runtime permission, and the two `RQ-1` rows below that name it are recorded in the launch readiness register rather than exercised on the public surface. Rows carrying an `[ASSUMPTION A-n]` key were inferred by the 2026-09-09 reconciliation and are confirmed or corrected by Product before the first tenant is enabled (§8.1).
 
-R16 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Availability. Live content-bearing execution must remain disabled while the `EXT-PROTECTION-1` register entry is not `Available`. The EventStore default protection service is a no-op, Agents registers no protector of its own, and the host composition (`EXT-HOST-1`) must bind a production engine before any content-bearing path runs or any production-like evidence is recorded. Ownership: the EventStore Maintainer delivers the engine (`EXT-PROTECTION-1`); the Platform Operator binds it in the host (`EXT-HOST-1`, FR-33); Security qualifies the production engine build and its signed identity (FR-33); the Release Operator owns the readiness record, provisions the qualified identity through `EXT-SECRETS-1`, and cannot clear the blocker by recording; the Agents Runtime Maintainer owns the blocker, the self-test, and the fail-closed paths.
+R16 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Availability. Live content-bearing execution must remain disabled until the active release profile's content-protection boundary is qualified and attested (amended 2026-12-26 per ADR-0001 and scope-amendment-2026-12-26-staged-v1-claim-check.md). Never introduce a plaintext or no-op EventStore fallback; sensitive text either never persists in Agents (`RQ-R1a`), lives exclusively outside EventStore in an encrypted, erasable Content Vault (`RQ-R1b`), or uses a qualified EventStore payload-protection engine (`RQ-R2`).
 
 ## Constraints
 
@@ -66,21 +69,32 @@ R16 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 
 ## Done when
 
-- Governance and release operators have protected retain/hold/export/delete/inspection operations and current bounded operational, accessibility and performance evidence. RQ-1 remains a separate release decision.
+- Safety, cost, and tenant kill-switch governance (`8.4`), Conversation-approved deletion plus 30-day Content Vault TTL expiry and `<= 7d` restore quarantine (`8.9`), deterministic and live `RQ-R1` metrics (`8.5`), posted-provenance / Eligible Approver / content-free operational audit (`8.8`), enabled `RQ-R1` UI conformance and browser timing (`8.6`), and staged `RQ-R0`/`RQ-R1`/`RQ-R2` evidence & blocker inspection (`8.7`) pass with `SoloOperatorV1` and `SingleNodePilot` disclosed honestly.
+- Parked `RQ-R2` operations (`LegalHold` `8.1`, `AuditExport` `8.2`, operator/bulk/HSM deletion `8.3`, and two-party Compliance Inspector case governance) remain disabled and fail-closed.
+- `RQ-R0`, `RQ-R1a`, `RQ-R1b`, and `RQ-R2`/`RQ-1` remain separate release qualification gates, not build tickets.
+
+## Boundaries
+
+- Non-goal (`RQ-R2`, parked fail-closed): Legal Hold (`8.1`), encrypted Audit Export (`8.2` / `EXT-EXPORT-STORE-1`), `ClassUtcRange` and human-origin `ExactConversation` bulk deletion (`8.3`), hold/export overlap protocols, all-copy HSM erasure, and two-party Compliance Inspector post-hoc/wide case `AuditInspection`.
+- Non-goal: Issuing `RQ-R0`, `RQ-R1a`, `RQ-R1b`, or `RQ-R2`/`RQ-1` READY decisions from a build ticket or substituting deterministic fixtures for live Level 4/5 attainment.
 
 ## References
 
 - parent — _bmad-output/initiative-agents/initiative-agents.md#requirements
+- scope amendment — _bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md
+- adr — docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md
+- solution design — _bmad-output/initiative-agents/solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md
 - architecture — _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
 - dependency authority — _bmad-output/initiative-agents/external-dependency-register.md
 - release authority — _bmad-output/initiative-agents/launch-readiness-register.md
 
 ## Notes
 
-Dropped: 2026-12-08 — Story 8.1's new Live protected retention and legal-hold delivery, not existing obligations on retained data.
+Decision: 2026-12-26 — Re-sliced Epic 8 per Section 3 of the [2026-12-26 Staged V1 Scope Amendment](../../scope-amendment-2026-12-26-staged-v1-claim-check.md):
+- Added Story `8.9` (`RQ-R1b`) splitting Conversation-approved deletion (`EXT-CONV-AI-1` seam 6 -> Content Vault ACID `DELETE` + projection purge + tombstone receipt), deterministic 30-day Content Vault TTL expiry (`OQ-35`), and `B <= 7d` backup tombstone-replay quarantine out of parked `8.3`.
+- Reactivated `8.4`–`8.7` for `RQ-R1` (`SoloOperatorV1`, `SingleNodePilot`, excluding `RQ-R2` hold/export/history paths; backend/API + Admin UI qualification in `8.6` does not block on `6.7`/`EXT-CONV-UI-1`).
+- Re-scoped unstarted `8.8` to `RQ-R1b` posted-provenance inspection, Eligible Approver inspection via Content Vault, and content-free FR-24 operational audit; parked two-party Compliance Inspector post-hoc and wide-case `AuditInspection` governance fail-closed for `RQ-R2`.
 
-Decision: 2026-12-08 — Hold the original 8.8 protected-disclosure acceptance. Keep 8.4–8.7 gated by their original acceptance and evidence requirements. Removed scheduling links to dropped entries are recorded as unmet inputs in the affected entries. Existing blocked outcomes and provenance remain visible, and the original RQ-1 gate remains NOT READY.
+Dropped: 2026-12-26 — Kept Stories `8.1` (`LegalHold` and 365-day hold-suspended retention), `8.2` (`AuditExport` / `EXT-EXPORT-STORE-1`), and `8.3` (operator/bulk `ClassUtcRange`, human `ExactConversation`, hold/export-overlap, all-copy HSM erasure) dropped and parked fail-closed for `RQ-R2` until customer demand funds dedicated infrastructure and `DualControlV1` staffing.
 
-Decision: 2026-12-08 — Withdraw dependent Live retention/hold, protected export, all-copy deletion and protected inspection from the release. Preserve obligations on already retained data, content-free audit, and independent operational work with its existing gates. RQ-1 remains NOT READY for its original scope. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
-
-Decision: Governance branches may proceed when the declared prerequisites for those branches are met. RQ-1 is not an entry.
+Decision: Governance branches may proceed when the declared prerequisites for those branches are met. `RQ-R0`, `RQ-R1a`, `RQ-R1b`, and `RQ-R2`/`RQ-1` are release qualification gates, not build tickets.

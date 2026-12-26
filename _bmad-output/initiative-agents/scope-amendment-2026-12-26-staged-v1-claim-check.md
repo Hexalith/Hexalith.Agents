@@ -8,8 +8,8 @@ supersedes:
   - advanced-custody-withdrawal-2026-12-08.md
 sources:
   - advanced-custody-withdrawal-2026-12-08.md
-  - story-5-4-live-dependency-review-2026-12-25.md
-  - story-5-4-custody-feasibility-2026-12-25.md
+  - reviews-2026-12-25/story-5-4-live-dependency-review-2026-12-25.md
+  - reviews-2026-12-25/story-5-4-custody-feasibility-2026-12-25.md
   - launch-readiness-register.md
   - external-dependency-register.md
   - ../../docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md

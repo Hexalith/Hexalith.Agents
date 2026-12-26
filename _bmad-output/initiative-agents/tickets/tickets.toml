@@ -33,17 +33,18 @@ id = 6
 slug = "epic-one-safe-automatic-conversation-response"
 title = "One Safe Automatic Conversation Response"
 covers = ["R2", "R4", "R5", "R8", "R9", "R10", "R11", "R12", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "R28", "R29", "R31", "R32", "R33", "R34"]
-after = [{ epic = 5, needs = "Authoritative setup, provider state and callability inputs" }]
+after = [{ epic = 5, needs = "RQ-R0 live control plane, unbundled base seams, SoloOperatorV1 readiness, and host composition" }]
 
 [[epic]]
 id = 7
 slug = "epic-complete-confirmation-and-approval"
 title = "Complete Confirmation And Approval"
 covers = ["R7", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R27", "R28", "R29", "R31", "R32", "R33", "R34"]
-after = [{ epic = 5, needs = "Authorized setup, approver policy and authoritative readiness" }, { epic = 6, needs = "Durable generation and posting foundation" }]
+after = [{ epic = 5, needs = "RQ-R0 unbundled identity/readiness plus RQ-R1b Claim-Check Content Vault (5.8)" }, { epic = 6, needs = "Durable generation, safety, cost, capacity, and contract parity foundation" }]
 
 [[epic]]
 id = 8
 slug = "epic-governance-operations-and-release-qualification"
 title = "Governance Operations And Release Qualification"
 covers = ["R4", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R28", "R29", "R30", "R32", "R33", "R34"]
+after = [{ epic = 5, needs = "RQ-R0 setup, readiness, host composition, and RQ-R1b Claim-Check Content Vault (5.8)" }, { epic = 6, needs = "RQ-R1 runtime safety, cost, posting, and contract events" }, { epic = 7, needs = "RQ-R1b proposal lifecycle and terminal commits for vault deletion, TTL, UI, and qualification" }]

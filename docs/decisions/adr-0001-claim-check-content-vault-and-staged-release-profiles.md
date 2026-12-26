@@ -9,9 +9,9 @@ updated: "2026-12-26"
 decision_id: ADR-0001
 approval_source: "Project Owner instruction: apply recommended (Option 3b + Option 4)"
 sources:
-  - ../../_bmad-output/initiative-agents/story-5-4-custody-feasibility-2026-12-25.md
-  - ../../_bmad-output/initiative-agents/story-5-4-custody-evidence-2026-12-25.md
-  - ../../_bmad-output/initiative-agents/story-5-4-live-dependency-review-2026-12-25.md
+  - ../../_bmad-output/initiative-agents/reviews-2026-12-25/story-5-4-custody-feasibility-2026-12-25.md
+  - ../../_bmad-output/initiative-agents/reviews-2026-12-25/story-5-4-custody-evidence-2026-12-25.md
+  - ../../_bmad-output/initiative-agents/reviews-2026-12-25/story-5-4-live-dependency-review-2026-12-25.md
   - ../../_bmad-output/initiative-agents/external-dependency-register.md
   - ../../_bmad-output/initiative-agents/launch-readiness-register.md
 ---
@@ -26,7 +26,7 @@ This decision sets the approved target architecture for unblocking a shippable H
 
 ## Context
 
-The December 25 custody feasibility and dependency reviews ([feasibility](../../_bmad-output/initiative-agents/story-5-4-custody-feasibility-2026-12-25.md), [evidence](../../_bmad-output/initiative-agents/story-5-4-custody-evidence-2026-12-25.md), [dependency review](../../_bmad-output/initiative-agents/story-5-4-live-dependency-review-2026-12-25.md)) established four structural deadlocks under the project's actual constraints (one accountable human maintainer, one Kubernetes node `192.168.1.30`, AWS excluded, enterprise HSM spend rejected):
+The December 25 custody feasibility and dependency reviews ([feasibility](../../_bmad-output/initiative-agents/reviews-2026-12-25/story-5-4-custody-feasibility-2026-12-25.md), [evidence](../../_bmad-output/initiative-agents/reviews-2026-12-25/story-5-4-custody-evidence-2026-12-25.md), [dependency review](../../_bmad-output/initiative-agents/reviews-2026-12-25/story-5-4-live-dependency-review-2026-12-25.md)) established four structural deadlocks under the project's actual constraints (one accountable human maintainer, one Kubernetes node `192.168.1.30`, AWS excluded, enterprise HSM spend rejected):
 
 1. **Physical custody paradox:** `EXT-PROTECTION-1` and Platform AD-17 through AD-24 simultaneously require zero revival across all historical snapshots, survivor recovery across node or appliance loss, atomic 1,000-target epoch cuts without cloning source epoch keys, and no AWS or dedicated HSM spend. Snapshot-backed OpenBao recorded `ObservedRevival`; `DurabilityPolicy.None` loses survivors.
 2. **Total-authority-loss refusal:** Platform AD-18 prohibits authority replacement or incarnation rollover and requires permanent refusal on total authority loss, which any single-node failure triggers on `192.168.1.30`.
@@ -99,8 +99,8 @@ This decision holds when all of the following pass:
 
 - [Staged V1 Scope Amendment (2026-12-26)](../../_bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md)
 - [Cross-repo Solution Design (2026-12-25)](../../_bmad-output/initiative-agents/solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md)
-- [Story 5.4 custody feasibility review (2026-12-25)](../../_bmad-output/initiative-agents/story-5-4-custody-feasibility-2026-12-25.md)
-- [Story 5.4 custody evidence check (2026-12-25)](../../_bmad-output/initiative-agents/story-5-4-custody-evidence-2026-12-25.md)
-- [Story 5.4 live dependency review (2026-12-25)](../../_bmad-output/initiative-agents/story-5-4-live-dependency-review-2026-12-25.md)
+- [Story 5.4 custody feasibility review (2026-12-25)](../../_bmad-output/initiative-agents/reviews-2026-12-25/story-5-4-custody-feasibility-2026-12-25.md)
+- [Story 5.4 custody evidence check (2026-12-25)](../../_bmad-output/initiative-agents/reviews-2026-12-25/story-5-4-custody-evidence-2026-12-25.md)
+- [Story 5.4 live dependency review (2026-12-25)](../../_bmad-output/initiative-agents/reviews-2026-12-25/story-5-4-live-dependency-review-2026-12-25.md)
 - [External Dependency Register](../../_bmad-output/initiative-agents/external-dependency-register.md)
 - [Launch Readiness Register](../../_bmad-output/initiative-agents/launch-readiness-register.md)

@@ -1,5 +1,5 @@
 ---
-title: "Protect Sensitive Agent Content At The EventStore Boundary"
+title: "Protect Sensitive Agent Content Via Claim-Check Content Vault"
 ticket: 8
-status: dropped
+status: draft
 ---

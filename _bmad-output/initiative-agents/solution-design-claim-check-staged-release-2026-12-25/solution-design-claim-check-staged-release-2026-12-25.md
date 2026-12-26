@@ -9,9 +9,9 @@ updated: "2026-12-26"
 approval_source: "Project Owner instruction: apply recommended (2026-12-25 architecture; 2026-12-26 PRD amendment)"
 sources:
   - ../../../docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md
-  - ../story-5-4-custody-feasibility-2026-12-25.md
-  - ../story-5-4-custody-evidence-2026-12-25.md
-  - ../story-5-4-live-dependency-review-2026-12-25.md
+  - ../reviews-2026-12-25/story-5-4-custody-feasibility-2026-12-25.md
+  - ../reviews-2026-12-25/story-5-4-custody-evidence-2026-12-25.md
+  - ../reviews-2026-12-25/story-5-4-live-dependency-review-2026-12-25.md
   - ../external-dependency-register.md
   - ../launch-readiness-register.md
   - ../prd-agents-2026-06-23/prd-agents-2026-06-23.md
@@ -50,13 +50,13 @@ This design implements the Project Owner's December 25 approved direction (**Opt
 
 | Area | Verified fact | Source |
 | --- | --- | --- |
-| **Deployment topology** | Single Kubernetes node `node1` (`192.168.1.30`, `openebs.io/local`) running OpenBao 2.6.2 (`3/3` pods on one host) and `ext-secrets-1-isolated`. AWS is excluded; dedicated HSM budget was rejected (EUR 0 authorized). | [installation-decision.md](../../../../platform/docs/implementation/story-5-4-coupled-delivery-2026-10-25/installation-decision.md), [custody feasibility](../story-5-4-custody-feasibility-2026-12-25.md) |
-| **Staffing** | One accountable human (project owner acting as Platform, Parties, Conversations, and Agents maintainer). No distinct human deputy, archive custodian, or independent compliance inspector exists. | [custody feasibility](../story-5-4-custody-feasibility-2026-12-25.md) |
+| **Deployment topology** | Single Kubernetes node `node1` (`192.168.1.30`, `openebs.io/local`) running OpenBao 2.6.2 (`3/3` pods on one host) and `ext-secrets-1-isolated`. AWS is excluded; dedicated HSM budget was rejected (EUR 0 authorized). | [installation-decision.md](../../../../platform/docs/implementation/story-5-4-coupled-delivery-2026-10-25/installation-decision.md), [custody feasibility](../reviews-2026-12-25/story-5-4-custody-feasibility-2026-12-25.md) |
+| **Staffing** | One accountable human (project owner acting as Platform, Parties, Conversations, and Agents maintainer). No distinct human deputy, archive custodian, or independent compliance inspector exists. | [custody feasibility](../reviews-2026-12-25/story-5-4-custody-feasibility-2026-12-25.md) |
 | **Agents `ProtectedContent` footprint** | Exactly **9 `.cs` files** in `src/` reference `ProtectedContent`, carried in only two domain records (`InteractionPermit.Request`, `AutomaticInteractionFact.Output`). `ProtectedContentReference` already exists. | [InteractionPermit.cs](../../../src/Hexalith.Agents.Contracts/ConversationAgentState/InteractionPermit.cs), [AutomaticInteractionFact.cs](../../../src/Hexalith.Agents.Contracts/AgentInteraction/AutomaticInteractionFact.cs), [ProtectedContentReference.cs](../../../src/Hexalith.Agents.Contracts/AgentInteraction/ProtectedContentReference.cs) |
 | **Agents decision catalog footprint** | **0 `.cs` files** in `src/` implement `ArchitectureDecisionCatalog` or `OD-RELEASE-RECORDER-SCOPE-1` yet (Story 5.5 unstarted). | Live codebase inspection |
 | **Provider adapter (`EXT-PROVIDER-1`)** | 16 `.cs` files implementing `InferenceBureauHttpAdapter` plus `eng/ext-provider-1/verify.py` already exist in tree. | [InferenceBureauHttpAdapter.cs](../../../src/Hexalith.Agents.Server/Ports/InferenceBureau/InferenceBureauHttpAdapter.cs) |
 | **Parties live Human gate** | `PartyIdentityQueryService.ResolveAsync` gates live Human resolution on `IIdentityHistoryCustody` in one ~20-line block (`L115–134`), separate from historical `ResolveAtAsync` (`L173–335`). | [PartyIdentityQueryService.cs](../../../../parties/src/Hexalith.Parties/Queries/PartyIdentityQueryService.cs) |
-| **EventStore protection surface** | `InteractionPayloadProtectionService` requires 12 provider methods across `IInteractionOccurrenceKeyProvider` (4) and `IInteractionProtectionBindingProvider` (8), plus Platform's 234-case `EXT-SECRETS-1` cohort (`0 of 234` drivers built) and 41-case Phase 0 plan (`0` run). | [InteractionPayloadProtectionService.cs](../../../../eventstore/src/Hexalith.EventStore.PayloadProtection/InteractionPayloadProtectionService.cs), [live dependency review](../story-5-4-live-dependency-review-2026-12-25.md) |
+| **EventStore protection surface** | `InteractionPayloadProtectionService` requires 12 provider methods across `IInteractionOccurrenceKeyProvider` (4) and `IInteractionProtectionBindingProvider` (8), plus Platform's 234-case `EXT-SECRETS-1` cohort (`0 of 234` drivers built) and 41-case Phase 0 plan (`0` run). | [InteractionPayloadProtectionService.cs](../../../../eventstore/src/Hexalith.EventStore.PayloadProtection/InteractionPayloadProtectionService.cs), [live dependency review](../reviews-2026-12-25/story-5-4-live-dependency-review-2026-12-25.md) |
 
 ### Binding invariants preserved
 

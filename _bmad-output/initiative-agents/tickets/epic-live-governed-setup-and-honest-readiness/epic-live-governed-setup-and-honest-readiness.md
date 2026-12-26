@@ -4,16 +4,20 @@ title: "Live Governed Setup And Honest Readiness"
 parent: "initiative-agents"
 covers: ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R28", "R29", "R30", "R32", "R33", "R34"]
 sources: ["_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md"]
-companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md", "_bmad-output/initiative-agents/external-dependency-register.md", "_bmad-output/initiative-agents/launch-readiness-register.md"]
+companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md", "_bmad-output/initiative-agents/external-dependency-register.md", "_bmad-output/initiative-agents/launch-readiness-register.md", "docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md", "_bmad-output/initiative-agents/solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md", "_bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md"]
 after: []
 status: "in-progress"
 ---
 
 # Live Governed Setup And Honest Readiness
 
-## Active delivery scope — 2026-12-08
+## Active staged V1 delivery scope — 2026-12-26
 
-The active work is the independent identity and operational-security milestone. The Live outcome and completion criteria below describe the original contract, not the current schedule. Story 5.4 Live acceptance is incomplete and undated, 5.5 remains unstarted, and 5.6 and 5.7 are outside the active Live queue. The earlier Live critical-path and qualification notes are historical sequencing, not instructions to resume Phase 0. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
+Active delivery follows the [2026-12-26 Staged V1 Scope Amendment](../../scope-amendment-2026-12-26-staged-v1-claim-check.md), [ADR-0001](../../../../docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md), and [Solution Design](../../solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md), superseding the [December 8 withdrawal](../../advanced-custody-withdrawal-2026-12-08.md) for active scheduling:
+
+- **`RQ-R0` (Live Operational Control Plane — first):** Execute already-refined Story `5.24` (local trusted-envelope recovery) immediately, complete `5.11` (release rehearsal), close `NC-5.3` catalog & live secret observation (`5.25`), qualify unbundled base seams (`EXT-HOST-BASE-1`, `EXT-SECRETS-BASE-1`, `EXT-PARTIES-IDENTITY-1`) + per-family `AgentDependencyAvailabilityFilter` (`5.26`), deliver `SoloOperatorV1` audited release-manifest readiness + `EXT-PROVIDER-1` wiring (`5.5`), qualify Platform host + `SingleNodePilot` fixture (`5.6`), activate `hexa` under `SoloOperatorV1` (`5.7`), and close prohibited-value conformance (`5.9`, `5.10`). Content-bearing execution remains fail-closed during `RQ-R0`.
+- **`RQ-R1b` (Claim-Check Content Vault foundation):** Story `5.8` replaces in-stream `EXT-PROTECTION-1` delivery with `EXT-CONTENT-VAULT-1` (9-file `ContentBlobReference` refactor, HMAC digest check, canary attestation, and EventStore/Workflow content sweep).
+- **`RQ-R2` (Parked fail-closed):** Original monolithic 4-record + `EXT-PARTIES-HISTORY-CUSTODY-1` + `EXT-PROTECTION-1` Story `5.4` qualification and multi-signer `ArchitectureDecisionCatalog` (`DualControlV1`) remain parked fail-closed; `5.4`'s historical frozen plan is preserved untouched. Existing runtime guards, `EXT-*` pins, and `RQ-1`/`RQ-R0`/`RQ-R1` = NOT READY stay in force until Spine alignment, replacement 9-field commitments, implementation, and live Level 4/5 qualification pass.
 
 ## Description
 
@@ -63,7 +67,7 @@ R18 (parent R32, FR-32): Configure Tenant Cost Caps And Consumption Bounds. The 
 
 R19 (parent R33, FR-33): Define Authorization Roles And Scopes. Every authorization rule in this PRD resolves to one of six Agents roles at a stated scope: Platform Operator, Tenant Agent Administrator, Approver, Conversation Participant, Compliance Inspector, and Release Operator. The Conversation Facilitator is a Conversations role that the block, clear, and automatic-post abandon rows use as an authority, and Security approval is a condition on one row, not a role. Product, Governance, and Security are planning parties, not Agents roles: a decision this PRD assigns to them is recorded in the launch readiness register by the Release Operator, who acts on it under the rows below. The Release PM is the launch-governance party accountable for the launch decision (§3), distinct from the Release Operator; it holds no runtime permission, and the two `RQ-1` rows below that name it are recorded in the launch readiness register rather than exercised on the public surface. Rows carrying an `[ASSUMPTION A-n]` key were inferred by the 2026-09-09 reconciliation and are confirmed or corrected by Product before the first tenant is enabled (§8.1).
 
-R20 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Availability. Live content-bearing execution must remain disabled while the `EXT-PROTECTION-1` register entry is not `Available`. The EventStore default protection service is a no-op, Agents registers no protector of its own, and the host composition (`EXT-HOST-1`) must bind a production engine before any content-bearing path runs or any production-like evidence is recorded. Ownership: the EventStore Maintainer delivers the engine (`EXT-PROTECTION-1`); the Platform Operator binds it in the host (`EXT-HOST-1`, FR-33); Security qualifies the production engine build and its signed identity (FR-33); the Release Operator owns the readiness record, provisions the qualified identity through `EXT-SECRETS-1`, and cannot clear the blocker by recording; the Agents Runtime Maintainer owns the blocker, the self-test, and the fail-closed paths.
+R20 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Availability. Live content-bearing execution must remain disabled until the active release profile's content-protection boundary is qualified and attested (amended 2026-12-26 per ADR-0001 and scope-amendment-2026-12-26-staged-v1-claim-check.md). Never introduce a plaintext or no-op EventStore fallback; sensitive text either never persists in Agents (`RQ-R1a`), lives exclusively outside EventStore in an encrypted, erasable Content Vault (`RQ-R1b`), or uses a qualified EventStore payload-protection engine (`RQ-R2`).
 
 ## Constraints
 
@@ -75,11 +79,18 @@ R20 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 
 ## Done when
 
-- Authorized tenant setup is usable over live operations, with authoritative readiness and current provider state, trusted identity, fail-closed protection and host gates, and reproducible qualification evidence.
+- Authorized tenant setup is usable over live operations, with authoritative `SoloOperatorV1` readiness and current provider state, unbundled base identity/replay/denial spool (`EXT-HOST-BASE-1`, `EXT-SECRETS-BASE-1`, `EXT-PARTIES-IDENTITY-1`), per-family dependency filtering, reproducible `SingleNodePilot` qualification evidence, and Claim-Check Content Vault protection (`5.8` / `EXT-CONTENT-VAULT-1`) ready for `RQ-R1b`.
+
+## Boundaries
+
+- Non-goal (`RQ-R2`, parked fail-closed): Original monolithic 4-record + `EXT-PARTIES-HISTORY-CUSTODY-1` + `EXT-PROTECTION-1` Phase 0 qualification (`5.4`), multi-signer `ArchitectureDecisionCatalog` cryptographic quorum (`DualControlV1`), and module-owned AppHost/Aspire/ServiceDefaults projects.
 
 ## References
 
 - parent — _bmad-output/initiative-agents/initiative-agents.md#requirements
+- scope amendment — _bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md
+- adr — docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md
+- solution design — _bmad-output/initiative-agents/solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md
 - architecture — _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
 - dependency authority — _bmad-output/initiative-agents/external-dependency-register.md
 - release authority — _bmad-output/initiative-agents/launch-readiness-register.md
@@ -87,7 +98,16 @@ R20 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 
 ## Notes
 
-**2026-12-25 — Owner decision on Story 5.4 Live.** The project owner retained the [December 8 withdrawal](../../advanced-custody-withdrawal-2026-12-08.md) after the [custody review](../../story-5-4-custody-feasibility-2026-12-25.md). Reconsider only on new evidence for a specific supported configuration that proves both irreversible deletion and survivor recovery. The December 7 non-delivery stands. `EXT-PROTECTION-1` remains `Uncommitted`, Phase 0 of `OQ-5.4-1` stays blocked and Story 5.5 remains unstarted. Keep FR-34 enforced and RQ-1 NOT READY.
+Decision: 2026-12-26 — Re-sliced Epic 5 per Section 3 of the landed [2026-12-26 Staged V1 Scope Amendment](../../scope-amendment-2026-12-26-staged-v1-claim-check.md):
+- **Story 5.24 (`RQ-R0`, ready now):** Keep and execute first inside `RQ-R0` — its Domain processor recovery tests directly harden trusted-envelope replay admission (`TrustedEnvelopeReplayAggregate`) with zero external blockers while Winston aligns the Spine and module owners prepare 9-field replacement commitments.
+- **Story 5.25 (`RQ-R0`, new follow-up for `NC-5.3`):** Preserves completed Story `5.3`'s done plan untouched and owns closing remaining `NC-5.3-PLATFORM-CATALOG-SCOPE` debt (legacy catalog cutover, DW-21 gateway residual, authenticated `EXT-SECRETS-BASE-1` secret-resolver observation, live Dapr sidecar check).
+- **Story 5.26 (`RQ-R0`, unbundled 5.4 re-slice):** Delivers live qualification over `EXT-HOST-BASE-1`, `EXT-SECRETS-BASE-1`, and `EXT-PARTIES-IDENTITY-1` (Branch B + live Human resolution without 365-day history custody) plus per-family `AgentDependencyAvailabilityFilter`; downstream `RQ-R0`/`RQ-R1` prerequisites repointed from `5.4` to `5.26`.
+- **Stories 5.5, 5.6, 5.7, 5.9, 5.10, 5.11 (`RQ-R0` → `RQ-R1`):** Re-scoped `5.5` to `SoloOperatorV1` audited release manifest + `EXT-PROVIDER-1` (`InferenceBureauHttpAdapter`) readiness (deferring multi-signer `ArchitectureDecisionCatalog` to `RQ-R2`); reactivated `5.6` and `5.7` for `EXT-HOST-BASE-1` + `SingleNodePilot` `EXT-TOPOLOGY-1` and operational/conversational activation; retained `5.9`–`5.11` obligations.
+- **Story 5.8 (`RQ-R1b`, reactivated & re-scoped):** Replaced in-stream `EXT-PROTECTION-1` with Claim-Check Content Vault (`EXT-CONTENT-VAULT-1`, 9-file `ContentBlobReference` refactor, HMAC digest verification, canary attestation, and EventStore/Workflow content sweep), retaining `EXT-PROTECTION-1` untouched for `RQ-R2`.
+
+Dropped: 2026-12-26 — Story `5.4` (original monolithic 4-record + `EXT-PARTIES-HISTORY-CUSTODY-1` + `EXT-PROTECTION-1` Phase 0 qualification) parked fail-closed for `RQ-R2`; historical frozen plan preserved untouched and active `RQ-R0` unbundled scope moved to Story `5.26`. All downstream `after` links repointed to `5.26`.
+
+**2026-12-25 — Owner decision on Story 5.4 Live.** The project owner retained the [December 8 withdrawal](../../advanced-custody-withdrawal-2026-12-08.md) after the [custody review](../../reviews-2026-12-25/story-5-4-custody-feasibility-2026-12-25.md). Reconsider only on new evidence for a specific supported configuration that proves both irreversible deletion and survivor recovery. The December 7 non-delivery stands. `EXT-PROTECTION-1` remains `Uncommitted`, Phase 0 of `OQ-5.4-1` stays blocked and Story 5.5 remains unstarted. Keep FR-34 enforced and RQ-1 NOT READY.
 
 Decision: 2026-12-25 — Select [Story 5.24, trusted envelope retries on local EventStore recovery](tickets/story-verify-trusted-envelope-retries-on-local-eventstore-recovery.md) for the identity and operational-security milestone. The 166 existing replay tests exercise the domain rules directly. A disposable check at `da53ccf` (`story-5-24-po/feasibility.FhEg2Cb2/smoke.gzxn4qN0`) recovered the original from an event and separately from a snapshot. Later verifier times produced a zero-event no-op and a different target tenant produced `ReplayConflict` on both paths. Cover these decisions and corrupt history through the processor in Domain tests only. The sole prerequisite is the completed Story 5.19 for first-seen validation. The denial log is independent. Leave implementation unstarted.
 

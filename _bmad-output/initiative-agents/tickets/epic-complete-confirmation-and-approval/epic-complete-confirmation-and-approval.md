@@ -4,16 +4,15 @@ title: "Complete Confirmation And Approval"
 parent: "initiative-agents"
 covers: ["R7", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R27", "R28", "R29", "R31", "R32", "R33", "R34"]
 sources: ["_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md"]
-companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md", "_bmad-output/initiative-agents/external-dependency-register.md", "_bmad-output/initiative-agents/launch-readiness-register.md"]
-after: ["epic-live-governed-setup-and-honest-readiness", "epic-one-safe-automatic-conversation-response"]
-status: "dropped"
+companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md", "_bmad-output/initiative-agents/external-dependency-register.md", "_bmad-output/initiative-agents/launch-readiness-register.md", "docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md", "_bmad-output/initiative-agents/solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md", "_bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md"]
+after: []
 ---
 
 # Complete Confirmation And Approval
 
-## Active delivery scope — 2026-12-08
+## Active staged V1 delivery scope — 2026-12-26
 
-The Live protected proposal workflow in Stories 7.1–7.7 is withdrawn from the active release. Keep historic evidence and obligations for any existing data. The original outcomes and requirements below are not delivered and no guard is removed. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
+Restored and reactivated for **`RQ-R1b` (Shippable Conversational V1 — Confirmation + Automatic)** per the [2026-12-26 Staged V1 Scope Amendment](../../scope-amendment-2026-12-26-staged-v1-claim-check.md), superseding the [December 8 withdrawal](../../advanced-custody-withdrawal-2026-12-08.md). Stories `7.1`–`7.7` deliver the full Confirmation proposal workflow (discovery, versioned edit, regeneration with `retry budget = 0`, approval/posting, rejection, abandonment, expiry, and `PostingFailed` recovery) backed by the **Claim-Check Content Vault** (`5.8` / `EXT-CONTENT-VAULT-1`, 100% content-free EventStore/Workflow, 30-day post-terminal vault retention) and unbundled live Human identity (`5.26` / `EXT-PARTIES-IDENTITY-1`, without 365-day post-erasure history custody). Existing fail-closed guards remain in force until Spine alignment, owner commitments, `OQ-36` append finality (`7.4`), implementation, and live Level 4/5 qualification pass.
 
 ## Description
 
@@ -65,7 +64,7 @@ R19 (parent R32, FR-32): Configure Tenant Cost Caps And Consumption Bounds. The 
 
 R20 (parent R33, FR-33): Define Authorization Roles And Scopes. Every authorization rule in this PRD resolves to one of six Agents roles at a stated scope: Platform Operator, Tenant Agent Administrator, Approver, Conversation Participant, Compliance Inspector, and Release Operator. The Conversation Facilitator is a Conversations role that the block, clear, and automatic-post abandon rows use as an authority, and Security approval is a condition on one row, not a role. Product, Governance, and Security are planning parties, not Agents roles: a decision this PRD assigns to them is recorded in the launch readiness register by the Release Operator, who acts on it under the rows below. The Release PM is the launch-governance party accountable for the launch decision (§3), distinct from the Release Operator; it holds no runtime permission, and the two `RQ-1` rows below that name it are recorded in the launch readiness register rather than exercised on the public surface. Rows carrying an `[ASSUMPTION A-n]` key were inferred by the 2026-09-09 reconciliation and are confirmed or corrected by Product before the first tenant is enabled (§8.1).
 
-R21 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Availability. Live content-bearing execution must remain disabled while the `EXT-PROTECTION-1` register entry is not `Available`. The EventStore default protection service is a no-op, Agents registers no protector of its own, and the host composition (`EXT-HOST-1`) must bind a production engine before any content-bearing path runs or any production-like evidence is recorded. Ownership: the EventStore Maintainer delivers the engine (`EXT-PROTECTION-1`); the Platform Operator binds it in the host (`EXT-HOST-1`, FR-33); Security qualifies the production engine build and its signed identity (FR-33); the Release Operator owns the readiness record, provisions the qualified identity through `EXT-SECRETS-1`, and cannot clear the blocker by recording; the Agents Runtime Maintainer owns the blocker, the self-test, and the fail-closed paths.
+R21 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Availability. Live content-bearing execution must remain disabled until the active release profile's content-protection boundary is qualified and attested (amended 2026-12-26 per ADR-0001 and scope-amendment-2026-12-26-staged-v1-claim-check.md). Never introduce a plaintext or no-op EventStore fallback; sensitive text either never persists in Agents (`RQ-R1a`), lives exclusively outside EventStore in an encrypted, erasable Content Vault (`RQ-R1b`), or uses a qualified EventStore payload-protection engine (`RQ-R2`).
 
 ## Constraints
 
@@ -77,11 +76,22 @@ R21 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 
 ## Done when
 
-- The confirmation flow preserves every version and supports guarded discovery, editing, regeneration, approval and resolution. Only the selected version posts exactly once, including recovery and expiry cases.
+- The confirmation flow preserves every version in the Claim-Check Content Vault (`5.8` / `EXT-CONTENT-VAULT-1`, 100% content-free EventStore/Workflow) and supports guarded discovery, editing, regeneration (`retry budget = 0`), approval, rejection, abandonment, expiry (anchoring 30-day vault TTL), and `PostingFailed` recovery so only the selected version posts exactly once.
+
+## Boundaries
+
+- Non-goal (`RQ-R2` / out of V1): 365-day post-erasure Parties history custody (`EXT-PARTIES-HISTORY-CUSTODY-1`), in-stream EventStore payload protection (`EXT-PROTECTION-1`), legal-hold suspension, or non-zero Provider retries (`OQ-37`).
 
 ## References
 
 - parent — _bmad-output/initiative-agents/initiative-agents.md#requirements
+- scope amendment — _bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md
+- adr — docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md
+- solution design — _bmad-output/initiative-agents/solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md
 - architecture — _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
 - dependency authority — _bmad-output/initiative-agents/external-dependency-register.md
 - release authority — _bmad-output/initiative-agents/launch-readiness-register.md
+
+## Notes
+
+Decision: 2026-12-26 — Restored Epic 7 from superseded Dec 8 `dropped` status and reactivated Stories `7.1`–`7.7` for `RQ-R1b` per Section 3 of the [2026-12-26 Staged V1 Scope Amendment](../../scope-amendment-2026-12-26-staged-v1-claim-check.md). Backed proposal storage by Claim-Check Content Vault (`5.8` / `EXT-CONTENT-VAULT-1`) with 30-day post-terminal vault TTL; repointed `7.1` from monolithic `5.4` to unbundled `5.26` (`EXT-PARTIES-IDENTITY-1`); retained `OD-CONVERSATION-APPEND-FINALITY-1` (`OQ-36`) and `ARCH-A-14` as pre-qualification gates on `7.4`/`7.7`. Removed whole-epic `after` from frontmatter so exact story-level prerequisites (`5.8`, `5.26`, `6.1`–`6.5`, `6.8`) govern.

@@ -4,16 +4,16 @@ title: "One Safe Automatic Conversation Response"
 parent: "initiative-agents"
 covers: ["R2", "R4", "R5", "R8", "R9", "R10", "R11", "R12", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "R28", "R29", "R31", "R32", "R33", "R34"]
 sources: ["_bmad-output/initiative-agents/prd-agents-2026-06-23/prd-agents-2026-06-23.md"]
-companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md", "_bmad-output/initiative-agents/external-dependency-register.md", "_bmad-output/initiative-agents/launch-readiness-register.md"]
-after: ["epic-live-governed-setup-and-honest-readiness"]
+companions: ["_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md", "_bmad-output/initiative-agents/external-dependency-register.md", "_bmad-output/initiative-agents/launch-readiness-register.md", "docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md", "_bmad-output/initiative-agents/solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md", "_bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md"]
+after: []
 status: "in-progress"
 ---
 
 # One Safe Automatic Conversation Response
 
-## Active delivery scope — 2026-12-08
+## Active staged V1 delivery scope — 2026-12-26
 
-Retain Story 6.1's local deterministic Goal A and existing fail-closed controls. Live adoption stays on hold. The original workflow, acceptance and evidence requirements below remain the full contract, not scheduled delivery. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
+Reactivated for **`RQ-R1` (`RQ-R1a` optional Ephemeral Automatic-Only checkpoint / `RQ-R1b`)** per the [2026-12-26 Staged V1 Scope Amendment](../../scope-amendment-2026-12-26-staged-v1-claim-check.md), superseding the [December 8 withdrawal](../../advanced-custody-withdrawal-2026-12-08.md). Stories `6.1`–`6.6` and `6.8` may validate `RQ-R1a` (ephemeral in-memory Automatic replies with zero persisted sensitive text and no `EXT-CONTENT-VAULT-1` dependency) immediately after `RQ-R0` (`5.5`, `5.6`, `5.7`, `5.26`) and `OD-DAPR-SECURITY-1` / `OQ-36` readiness, using `EXT-CONV-AI-1`, `EXT-PROVIDER-1` (`retry budget = 0`), `EXT-TOKEN-1`, `EXT-SAFETY-1`, `AgentInteractionStatus.SafetyFailed` (`OQ-39`), whole-history safety (`OQ-18`), `OQ-23` Option b (no `EXT-CONV-RETRACTION-1`), and concurrency-before-rate with no rate consumption (`OQ-32`). Story `6.7` (`EXT-CONV-UI-1`) delivers the Conversation-surface **Call hexa** action without blocking backend/API + Admin UI `RQ-R1` qualification. Existing fail-closed guards remain in force until Spine alignment, owner commitments, implementation, and live Level 4/5 qualification pass.
 
 ## Description
 
@@ -69,7 +69,7 @@ R21 (parent R32, FR-32): Configure Tenant Cost Caps And Consumption Bounds. The 
 
 R22 (parent R33, FR-33): Define Authorization Roles And Scopes. Every authorization rule in this PRD resolves to one of six Agents roles at a stated scope: Platform Operator, Tenant Agent Administrator, Approver, Conversation Participant, Compliance Inspector, and Release Operator. The Conversation Facilitator is a Conversations role that the block, clear, and automatic-post abandon rows use as an authority, and Security approval is a condition on one row, not a role. Product, Governance, and Security are planning parties, not Agents roles: a decision this PRD assigns to them is recorded in the launch readiness register by the Release Operator, who acts on it under the rows below. The Release PM is the launch-governance party accountable for the launch decision (§3), distinct from the Release Operator; it holds no runtime permission, and the two `RQ-1` rows below that name it are recorded in the launch readiness register rather than exercised on the public surface. Rows carrying an `[ASSUMPTION A-n]` key were inferred by the 2026-09-09 reconciliation and are confirmed or corrected by Product before the first tenant is enabled (§8.1).
 
-R23 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Availability. Live content-bearing execution must remain disabled while the `EXT-PROTECTION-1` register entry is not `Available`. The EventStore default protection service is a no-op, Agents registers no protector of its own, and the host composition (`EXT-HOST-1`) must bind a production engine before any content-bearing path runs or any production-like evidence is recorded. Ownership: the EventStore Maintainer delivers the engine (`EXT-PROTECTION-1`); the Platform Operator binds it in the host (`EXT-HOST-1`, FR-33); Security qualifies the production engine build and its signed identity (FR-33); the Release Operator owns the readiness record, provisions the qualified identity through `EXT-SECRETS-1`, and cannot clear the blocker by recording; the Agents Runtime Maintainer owns the blocker, the self-test, and the fail-closed paths.
+R23 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Availability. Live content-bearing execution must remain disabled until the active release profile's content-protection boundary is qualified and attested (amended 2026-12-26 per ADR-0001 and scope-amendment-2026-12-26-staged-v1-claim-check.md). Never introduce a plaintext or no-op EventStore fallback; sensitive text either never persists in Agents (`RQ-R1a`), lives exclusively outside EventStore in an encrypted, erasable Content Vault (`RQ-R1b`), or uses a qualified EventStore payload-protection engine (`RQ-R2`).
 
 ## Constraints
 
@@ -81,23 +81,24 @@ R23 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 
 ## Done when
 
-- The sole Conversation invocation action yields exactly one safe attributed automatic reply or a precise refusal, with deterministic recovery and authorized context, safety, cost, capacity, and posting gates before side effects.
+- The sole Conversation invocation action (or backend/API + Admin UI path ahead of `EXT-CONV-UI-1`) yields exactly one safe attributed automatic reply or a precise refusal (`SafetyFailed`, `ContextBlocked`, `Blocked`, `GenerationFailed`), with deterministic recovery, `retry budget = 0`, concurrency-before-rate admission, and authorized context, safety, cost, capacity, and posting gates before side effects.
+
+## Boundaries
+
+- Non-goal (`RQ-R2` / out of V1): Non-zero same-attempt Provider retries (`OD-CAPACITY-RETRY-AUTHORITY-1` / `OQ-37`), per-message historical redaction (`OQ-18`), `EXT-CONV-RETRACTION-1` (`OQ-23` Option b), in-stream `EXT-PROTECTION-1`, and alternate invocation triggers beyond **Call hexa**.
 
 ## References
 
 - parent — _bmad-output/initiative-agents/initiative-agents.md#requirements
+- scope amendment — _bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md
+- adr — docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md
+- solution design — _bmad-output/initiative-agents/solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md
 - architecture — _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
 - dependency authority — _bmad-output/initiative-agents/external-dependency-register.md
 - release authority — _bmad-output/initiative-agents/launch-readiness-register.md
 
 ## Notes
 
-Dropped: 2026-12-08 — Stories 6.2–6.7 as Live delivery rows. Preserve the refusal, safety, cost, capacity, idempotency and accessibility controls and their evidence. This does not close any Live acceptance criterion.
+Decision: 2026-12-26 — Reactivated Stories `6.2`–`6.8` and cleared the superseded Dec 8 `Parked:` lines per Section 3 of the [2026-12-26 Staged V1 Scope Amendment](../../scope-amendment-2026-12-26-staged-v1-claim-check.md). Removed whole-epic `after` from frontmatter (retaining exact story-level prerequisites and initiative epic `after`) and decoupled `6.1`–`6.4` and `6.8` from `5.8` so optional `RQ-R1a` (Ephemeral Automatic-only, zero persisted sensitive text) can qualify right after `RQ-R0` (`5.5`, `5.6`, `5.7`, `5.26`). Preserved `6.1`'s historical Goal A plan untouched; repointed `6.6` from monolithic `5.4` to unbundled `5.26`; applied landed `RQ-R1` defaults (`retry budget = 0`, `SafetyFailed`, concurrency-before-rate with no rate consumption, `OQ-18`, `OQ-23` Option b). Ordered `6.8` before `6.7` so backend/API + Admin UI `RQ-R1` qualification does not block on `EXT-CONV-UI-1`. Technical gates `OD-DAPR-SECURITY-1` (`6.1`) and `OD-CONVERSATION-APPEND-FINALITY-1` / `OQ-36` (`6.6`) remain enforced.
 
-Parked: R2, R3, R7, R12, R16, R17, R19, R21, R22 — Only their Epic 6 Live delivery and acceptance are parked by the withdrawal. The underlying requirements, existing controls and coverage elsewhere stay binding.
-
-Decision: 2026-12-08 — Hold the original Story 6.8 runtime-contract scope. Its withdrawn Live inputs remain unmet; any different local acceptance needs independent authorization.
-
-Decision: 2026-12-08 — Preserve Story 6.1's local deterministic Goal A and any independently authorized local controls. The dependent Live context, generation, posting and reply journeys are withdrawn from the active release. Live adoption remains on hold and historical results keep their original evidence level. [Approved scope change](../../advanced-custody-withdrawal-2026-12-08.md).
-
-Decision: Keep Story 6.1 in progress for approved deterministic Goal A. The live Workflow adoption and qualification remain gated.
+Historical note (superseded 2026-12-26): On 2026-12-08 Stories 6.2–6.7 were dropped and 6.8 held under [advanced-custody-withdrawal-2026-12-08.md](../../advanced-custody-withdrawal-2026-12-08.md); Story 6.1's local deterministic Goal A and fail-closed controls remain preserved.

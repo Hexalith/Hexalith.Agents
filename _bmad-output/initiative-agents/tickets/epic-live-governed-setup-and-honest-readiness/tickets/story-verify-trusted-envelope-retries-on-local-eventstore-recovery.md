@@ -6,7 +6,7 @@ parent: epic-live-governed-setup-and-honest-readiness
 covers: [R8, R10, R13]
 invariants: [C1, C3, C4, C5]
 context:
-  - _bmad-output/initiative-agents/advanced-custody-withdrawal-2026-12-08.md
+  - _bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md
   - _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
   - _bmad-output/initiative-agents/spec-story-5-4-dependency-unblock/spec-story-5-4-dependency-unblock.md
   - _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-reject-malformed-first-seen-events-on-empty-replay-state.md
@@ -42,7 +42,7 @@ After a lost acknowledgement, the Agents Runtime Maintainer needs proof that a d
 
 - C1 — issuer and nonce scope. C3 — exact-target availability. C4 — audit isolation. C5 — local evidence only.
 - Limit delivery to Domain regression tests using synthetic, content-free facts. Preserve production behavior, schemas, routing and dependencies. Report any discrepancy with the failing case. Never normalize or repair history.
-- Only the private registrar may append a first-seen event. This story performs no writes, signature checks, credential use, service calls or target dispatch. It supplies no proof of persistence, concurrency or installed recovery. No Live, Full, Phase 0 or owner qualification. All [withdrawal and qualification holds](../../../advanced-custody-withdrawal-2026-12-08.md) stand.
+- Only the private registrar may append a first-seen event. This story performs no writes, signature checks, credential use, service calls or target dispatch. It supplies no proof of persistence, concurrency or installed recovery. No Live, Full, or owner qualification; existing fail-closed guards and `RQ-R0`/`RQ-R1` = NOT READY under the [2026-12-26 Staged V1 Scope Amendment](../../../scope-amendment-2026-12-26-staged-v1-claim-check.md) stand.
 
 ## Verification
 
@@ -74,7 +74,7 @@ Verify: Follow [Build and test](../../../../../CONTRIBUTING.md#build-and-test) a
 
 - parent — _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/epic-live-governed-setup-and-honest-readiness.md, R8, R10, R13 and Constraints
 - architecture — _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md, AD-2 and AD-30 replay registration
-- scope — _bmad-output/initiative-agents/advanced-custody-withdrawal-2026-12-08.md, Retained milestone
+- scope — _bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md, Section 1 (`RQ-R0` trusted-envelope replay admission) and Section 4 (binding guardrails)
 - ownership — _bmad-output/initiative-agents/spec-story-5-4-dependency-unblock/spec-story-5-4-dependency-unblock.md, Active delivery disposition CAP-5 and Constraints
 - prerequisite — _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-reject-malformed-first-seen-events-on-empty-replay-state.md, Requirements and Verification
 - command decisions — _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/tickets/story-reject-malformed-or-foreign-recovered-replay-records.md, Verification and Debug/source commands
@@ -84,3 +84,4 @@ Verify: Follow [Build and test](../../../../../CONTRIBUTING.md#build-and-test) a
 ## Notes
 
 - Medium risk because an incorrect recovery decision could extend the replay window or acknowledge a delivery for the wrong tenant.
+- Decision: 2026-12-26 — Retained and prioritized first inside `RQ-R0` (immediate `ready_to_start`): hardens `TrustedEnvelopeReplayAggregate` processor recovery ahead of Story `5.26` live unbundled `RQ-R0` replay qualification with zero external blockers and all 10 atomic EARS requirements unchanged.

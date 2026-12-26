@@ -2,7 +2,7 @@
 title: '5.4 Prove Trusted Principal Tenant Party And Approver Readiness'
 type: "feature"
 created: '2026-09-27'
-status: "in-progress"
+status: dropped
 baseline_commit: '4e79df1f8b4e91c8f7ec73f935ed9212950b596b'
 human_approval: 'accepted'
 approved_on: '2026-10-04'
@@ -22,7 +22,7 @@ baseline_revision: "4e79df1f8b4e91c8f7ec73f935ed9212950b596b"
 
 Continue the independent identity and operational-security work milestone only. The original Live story remains incomplete, Phase 0 blocked, and no integration date is set. Advanced custody delivery is withdrawn, not deferred on a dated plan. Human/approver operations with inseparable custody requirements, Live availability and the frozen acceptance contract below are unchanged. [Approved scope change](../../../advanced-custody-withdrawal-2026-12-08.md).
 
-**December 25 owner decision.** The [custody review](../../../story-5-4-custody-feasibility-2026-12-25.md) closed with the withdrawal in force. Local recovery checks cannot satisfy the installed protection requirement. No owner qualification or Live attempt is authorized.
+**December 25 owner decision.** The [custody review](../../../reviews-2026-12-25/story-5-4-custody-feasibility-2026-12-25.md) closed with the withdrawal in force. Local recovery checks cannot satisfy the installed protection requirement. No owner qualification or Live attempt is authorized.
 
 ## Approved MVP scope amendment — 2026-10-28
 
