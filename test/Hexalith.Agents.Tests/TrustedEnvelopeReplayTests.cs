@@ -1,7 +1,11 @@
+using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using Hexalith.Agents.Contracts.TrustedEnvelopeReplay;
 using Hexalith.Agents.TrustedEnvelopeReplay;
 using Hexalith.EventStore.Contracts.Commands;
+using Hexalith.EventStore.Contracts.Events;
+using Hexalith.EventStore.Contracts.Results;
 using Shouldly;
 
 namespace Hexalith.Agents.Tests;
@@ -10,9 +14,11 @@ namespace Hexalith.Agents.Tests;
 public sealed class TrustedEnvelopeReplayTests
 {
     private const string MissingRegistrationMessage = "First-seen replay event registration is missing.";
+    private const string MalformedRegistrationMessage = "First-seen replay event registration is malformed.";
     private const string HistoryConflictMessage = "Replay history conflicts with the original registration.";
 
     private static readonly string[] EmptyStates = ["new", "{}", """{"Registration":null}"""];
+    private static readonly string[] RecoveryHistories = ["events-only", "snapshot-only", "snapshot-plus-duplicate"];
 
     /// <summary>Pairs each blank identifier with every empty state representation.</summary>
     public static MatrixTheoryData<string, string, string?> BlankIdentityCases => new(
@@ -71,9 +77,180 @@ public sealed class TrustedEnvelopeReplayTests
         JsonSerializer.Serialize(state).ShouldBe(before);
         state.Registration.ShouldBeNull();
         string message = error.ShouldBeOfType<InvalidOperationException>().Message;
-        message.ShouldBe("First-seen replay event registration is malformed.");
+        message.ShouldBe(MalformedRegistrationMessage);
         message.ShouldNotBe(MissingRegistrationMessage);
         message.ShouldNotBe(HistoryConflictMessage);
+    }
+
+    /// <summary>First delivery on an empty stream emits one first-seen event that restores every field and UTC offset.</summary>
+    [Fact]
+    public async Task ProcessorRegistersFirstUseOnEmptyStreamAsync()
+    {
+        var a = Original();
+        var empty = new DomainServiceCurrentState(null, [], 0, 0);
+
+        var result = await ProcessHistoryAsync(a, a, empty);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Events.Count.ShouldBe(1);
+        _ = result.Events.Single().ShouldBeOfType<TrustedEnvelopeFirstSeen>();
+        AssertReplayedRegistration(empty, result, a, isRetry: false);
+    }
+
+    /// <summary>Pairs every recovered history shape with matching retry timestamp variations.</summary>
+    public static MatrixTheoryData<string, string> ProcessorValidRetryCases => new(
+        RecoveryHistories, ["unchanged", "one-hour-later", "default-times", "offset-plus-one-hour"]);
+
+    /// <summary>Matching retries return a zero-event no-op across all recovery shapes and keep original retention fixed.</summary>
+    [Theory]
+    [MemberData(nameof(ProcessorValidRetryCases))]
+    public async Task ProcessorAcknowledgesMatchingRetryAcrossRecoveryHistoriesAsync(string historyKind, string retryTimeKind)
+    {
+        var (a, recorded, snapshotAtOne) = await RegisterOriginalAsync();
+        var history = ValidRecoveryHistory(a, recorded, snapshotAtOne, historyKind);
+        var retry = retryTimeKind switch
+        {
+            "unchanged" => a,
+            "one-hour-later" => a with
+            {
+                FirstSeenAt = a.FirstSeenAt.AddHours(1),
+                RetainUntil = a.RetainUntil.AddHours(1),
+            },
+            "default-times" => a with { FirstSeenAt = default, RetainUntil = default },
+            "offset-plus-one-hour" => a with
+            {
+                FirstSeenAt = a.FirstSeenAt.ToOffset(TimeSpan.FromHours(1)),
+                RetainUntil = a.RetainUntil.ToOffset(TimeSpan.FromHours(1)),
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(retryTimeKind)),
+        };
+
+        var result = await ProcessHistoryAsync(a, retry, history);
+
+        result.IsNoOp.ShouldBeTrue();
+        result.Events.ShouldBeEmpty();
+        AssertReplayedRegistration(history, result, a, isRetry: true);
+    }
+
+    /// <summary>Pairs every recovered history shape with single-field valid retry changes.</summary>
+    public static MatrixTheoryData<string, string> ProcessorChangedDeliveryCases => new(
+        RecoveryHistories, ["tenant", "logical", "key", "digest"]);
+
+    /// <summary>Nonce reuse with any changed valid authenticated field rejects with ReplayConflict on every history shape.</summary>
+    [Theory]
+    [MemberData(nameof(ProcessorChangedDeliveryCases))]
+    public async Task ProcessorRejectsChangedDeliveryAcrossRecoveryHistoriesAsync(string historyKind, string changedField)
+    {
+        var (a, recorded, snapshotAtOne) = await RegisterOriginalAsync();
+        var history = ValidRecoveryHistory(a, recorded, snapshotAtOne, historyKind);
+        var changed = changedField switch
+        {
+            "tenant" => a with { TargetTenantId = "tenant-b" },
+            "logical" => a with { LogicalCommandId = "logical-b" },
+            "key" => a with { SigningKeyVersion = "key-b" },
+            "digest" => a with { CanonicalAndTagDigest = new string('b', 64) },
+            _ => throw new ArgumentOutOfRangeException(nameof(changedField)),
+        };
+
+        var result = await ProcessHistoryAsync(a, changed, history);
+
+        AssertReplayedRegistration(history, result, a, isRetry: true, expectedRejectionReason: "ReplayConflict");
+    }
+
+    /// <summary>Pairs foreign or invalid snapshot-only records with matching and different-target retries.</summary>
+    public static MatrixTheoryData<string, bool> ProcessorInvalidSnapshotCases => new(
+        ["issuer-case", "nonce-case", "short-digest", "short-retention"], [false, true]);
+
+    /// <summary>Foreign or invalid snapshots without later events reject as InvalidRegistration before comparing retry facts.</summary>
+    [Theory]
+    [MemberData(nameof(ProcessorInvalidSnapshotCases))]
+    public async Task ProcessorRejectsInvalidOrForeignSnapshotAloneAsync(string snapshotDefect, bool differentTarget)
+    {
+        var (a, recorded, _) = await RegisterOriginalAsync();
+        var storedBase = recorded.Registration.ShouldNotBeNull();
+        var corrupt = snapshotDefect switch
+        {
+            "issuer-case" => storedBase with { Issuer = "Issuer-a" },
+            "nonce-case" => storedBase with { DeliveryNonce = "Nonce-a" },
+            "short-digest" => storedBase with { CanonicalAndTagDigest = new string('a', 63) },
+            "short-retention" => storedBase with { RetainUntil = storedBase.RetainUntil.AddTicks(-1) },
+            _ => throw new ArgumentOutOfRangeException(nameof(snapshotDefect)),
+        };
+        var history = ProcessorHistory(a, Restore(corrupt));
+        var retry = differentTarget ? a with { TargetTenantId = "tenant-b" } : a;
+
+        var result = await ProcessHistoryAsync(a, retry, history);
+
+        AssertReplayedRegistration(history, result, corrupt, isRetry: true, expectedRejectionReason: "InvalidRegistration");
+    }
+
+    /// <summary>Pairs empty-stream and post-snapshot positions with both missing-registration JSON payloads.</summary>
+    public static MatrixTheoryData<bool, string> ProcessorMissingRegistrationCases => new(
+        [false, true], ["{}", """{"Registration":null}"""]);
+
+    /// <summary>A first-seen event lacking a registration stops processor recovery at sequence 1 or after snapshot A.</summary>
+    [Theory]
+    [MemberData(nameof(ProcessorMissingRegistrationCases))]
+    public async Task ProcessorStopsOnMissingFirstSeenRegistrationAsync(bool afterSnapshot, string payloadJson)
+    {
+        var (a, _, snapshotAtOne) = await RegisterOriginalAsync();
+        var history = ProcessorHistoryFromRawPayloads(
+            a,
+            afterSnapshot ? snapshotAtOne : null,
+            Encoding.UTF8.GetBytes(payloadJson));
+
+        DomainResult? unexpectedResult = null;
+        var error = await Record.ExceptionAsync(async () => unexpectedResult = await ProcessHistoryAsync(a, a, history));
+
+        unexpectedResult.ShouldBeNull();
+        AssertRecoveryStop(error, MissingRegistrationMessage);
+    }
+
+    /// <summary>A malformed non-null first-seen event at sequence 1 stops processor recovery before command dispatch.</summary>
+    [Fact]
+    public async Task ProcessorStopsOnMalformedFirstSeenEventAtSequenceOneAsync()
+    {
+        var a = Original();
+        var malformed = new TrustedEnvelopeFirstSeen(a with { CanonicalAndTagDigest = new string('a', 63) });
+        var history = ProcessorHistory(a, null, malformed);
+
+        DomainResult? unexpectedResult = null;
+        var error = await Record.ExceptionAsync(async () => unexpectedResult = await ProcessHistoryAsync(a, a, history));
+
+        unexpectedResult.ShouldBeNull();
+        AssertRecoveryStop(error, MalformedRegistrationMessage);
+    }
+
+    /// <summary>A conflicting later first-seen event after snapshot A stops processor recovery without returning a result.</summary>
+    [Theory]
+    [InlineData("tenant")]
+    [InlineData("short-digest")]
+    [InlineData("both-times-tick")]
+    [InlineData("first-offset")]
+    [InlineData("retention-offset")]
+    public async Task ProcessorStopsOnConflictingFirstSeenEventAfterSnapshotAsync(string conflictKind)
+    {
+        var (a, _, snapshotAtOne) = await RegisterOriginalAsync();
+        var conflicting = conflictKind switch
+        {
+            "tenant" => a with { TargetTenantId = "tenant-b" },
+            "short-digest" => a with { CanonicalAndTagDigest = new string('a', 63) },
+            "both-times-tick" => a with
+            {
+                FirstSeenAt = a.FirstSeenAt.AddTicks(1),
+                RetainUntil = a.RetainUntil.AddTicks(1),
+            },
+            "first-offset" => a with { FirstSeenAt = a.FirstSeenAt.ToOffset(TimeSpan.FromHours(1)) },
+            "retention-offset" => a with { RetainUntil = a.RetainUntil.ToOffset(TimeSpan.FromHours(-1)) },
+            _ => throw new ArgumentOutOfRangeException(nameof(conflictKind)),
+        };
+        var history = ProcessorHistory(a, snapshotAtOne, new TrustedEnvelopeFirstSeen(conflicting));
+
+        DomainResult? unexpectedResult = null;
+        var error = await Record.ExceptionAsync(async () => unexpectedResult = await ProcessHistoryAsync(a, a, history));
+
+        unexpectedResult.ShouldBeNull();
+        AssertRecoveryStop(error, HistoryConflictMessage);
     }
 
     /// <summary>First use records the command once for both absent and empty state.</summary>
@@ -552,6 +729,198 @@ public sealed class TrustedEnvelopeReplayTests
         state.Apply(replayed);
         JsonSerializer.Serialize(state).ShouldBe(before);
     }
+
+    private static async Task<(RegisterTrustedEnvelopeFirstSeen OriginalCommand, TrustedEnvelopeFirstSeen RecordedEvent, TrustedEnvelopeReplayState SnapshotAtOne)>
+        RegisterOriginalAsync()
+    {
+        var a = Original();
+        var empty = new DomainServiceCurrentState(null, [], 0, 0);
+        var result = await ProcessHistoryAsync(a, a, empty);
+        result.IsSuccess.ShouldBeTrue();
+        var recorded = result.Events.Single().ShouldBeOfType<TrustedEnvelopeFirstSeen>();
+        var snapshotState = new TrustedEnvelopeReplayState();
+        snapshotState.Apply(RoundTrip(recorded));
+        AssertExactRegistration(snapshotState.Registration, a);
+        return (a, recorded, snapshotState);
+    }
+
+    private static DomainServiceCurrentState ValidRecoveryHistory(
+        RegisterTrustedEnvelopeFirstSeen a,
+        TrustedEnvelopeFirstSeen recorded,
+        TrustedEnvelopeReplayState snapshotAtOne,
+        string historyKind)
+        => historyKind switch
+        {
+            "events-only" => ProcessorHistory(a, null, recorded),
+            "snapshot-only" => ProcessorHistory(a, snapshotAtOne),
+            "snapshot-plus-duplicate" => ProcessorHistory(a, snapshotAtOne, RoundTrip(recorded)),
+            _ => throw new ArgumentOutOfRangeException(nameof(historyKind)),
+        };
+
+    private static DomainServiceCurrentState ProcessorHistory(
+        RegisterTrustedEnvelopeFirstSeen streamOriginal,
+        TrustedEnvelopeReplayState? snapshot,
+        params TrustedEnvelopeFirstSeen[] tail)
+        => ProcessorHistoryFromRawPayloads(
+            streamOriginal,
+            snapshot,
+            [.. tail.Select(item => JsonSerializer.SerializeToUtf8Bytes(item))]);
+
+    private static DomainServiceCurrentState ProcessorHistoryFromRawPayloads(
+        RegisterTrustedEnvelopeFirstSeen streamOriginal,
+        TrustedEnvelopeReplayState? snapshot,
+        params byte[][] tailPayloads)
+    {
+        int snapshotSequence = snapshot is null ? 0 : 1;
+        var stream = Envelope(streamOriginal);
+        var events = new EventEnvelope[tailPayloads.Length];
+        for (int i = 0; i < tailPayloads.Length; i++)
+        {
+            int sequence = snapshotSequence + i + 1;
+            var metadata = new EventMetadata(
+                $"first-seen-{sequence}",
+                stream.AggregateId,
+                nameof(TrustedEnvelopeReplayAggregate),
+                stream.TenantId,
+                stream.Domain,
+                sequence,
+                sequence,
+                streamOriginal.FirstSeenAt.AddMinutes(sequence - 1),
+                stream.CorrelationId,
+                stream.MessageId,
+                stream.UserId,
+                "1.0",
+                typeof(TrustedEnvelopeFirstSeen).FullName!,
+                1,
+                "json");
+            events[i] = new EventEnvelope(metadata, tailPayloads[i], null);
+        }
+
+        return new DomainServiceCurrentState(
+            snapshot is null ? null : JsonSerializer.SerializeToElement(snapshot),
+            events,
+            snapshotSequence,
+            snapshotSequence + events.Length);
+    }
+
+    private static async Task<DomainResult> ProcessHistoryAsync(
+        RegisterTrustedEnvelopeFirstSeen streamOriginal,
+        RegisterTrustedEnvelopeFirstSeen command,
+        DomainServiceCurrentState history)
+    {
+        var envelope = Envelope(streamOriginal) with { Payload = JsonSerializer.SerializeToUtf8Bytes(command) };
+        byte[]? snapshotBefore = history.SnapshotState is JsonElement beforeSnapshot
+            ? Encoding.UTF8.GetBytes(beforeSnapshot.GetRawText())
+            : null;
+        byte[][] payloadsBefore = [.. history.Events.Select(item => item.Payload.ToArray())];
+        byte[] commandPayloadBefore = envelope.Payload.ToArray();
+        try
+        {
+            return await new TrustedEnvelopeReplayAggregate().ProcessAsync(envelope, history);
+        }
+        finally
+        {
+            byte[]? snapshotAfter = history.SnapshotState is JsonElement afterSnapshot
+                ? Encoding.UTF8.GetBytes(afterSnapshot.GetRawText())
+                : null;
+            snapshotAfter.ShouldBe(snapshotBefore);
+            history.Events.Count.ShouldBe(payloadsBefore.Length);
+            for (int i = 0; i < payloadsBefore.Length; i++)
+            {
+                history.Events[i].Payload.ShouldBe(payloadsBefore[i]);
+            }
+
+            envelope.Payload.ShouldBe(commandPayloadBefore);
+        }
+    }
+
+    private static void AssertReplayedRegistration(
+        DomainServiceCurrentState history,
+        DomainResult result,
+        RegisterTrustedEnvelopeFirstSeen expectedRegistration,
+        bool isRetry,
+        string? expectedRejectionReason = null)
+    {
+        var state = history.SnapshotState is JsonElement snapshot
+            ? JsonSerializer.Deserialize<TrustedEnvelopeReplayState>(snapshot.GetRawText()).ShouldNotBeNull()
+            : new TrustedEnvelopeReplayState();
+        foreach (var item in history.Events)
+        {
+            state.Apply(JsonSerializer.Deserialize<TrustedEnvelopeFirstSeen>(item.Payload).ShouldNotBeNull());
+        }
+
+        string? beforeStateJson = isRetry ? JsonSerializer.Serialize(state) : null;
+        string? beforeRegistrationJson = isRetry ? JsonSerializer.Serialize(state.Registration) : null;
+        if (isRetry)
+        {
+            AssertExactRegistration(state.Registration, expectedRegistration);
+        }
+
+        if (expectedRejectionReason is not null)
+        {
+            result.IsRejection.ShouldBeTrue();
+            result.Events.Count.ShouldBe(1);
+        }
+
+        foreach (var item in result.Events)
+        {
+            if (isRetry)
+            {
+                item.ShouldNotBeOfType<TrustedEnvelopeFirstSeen>();
+            }
+
+            if (item is TrustedEnvelopeFirstSeen recorded)
+            {
+                state.Apply(RoundTrip(recorded));
+            }
+            else
+            {
+                var rejected = RoundTrip(item.ShouldBeOfType<TrustedEnvelopeReplayRejected>());
+                if (expectedRejectionReason is not null)
+                {
+                    rejected.Reason.ShouldBe(expectedRejectionReason);
+                }
+
+                state.Apply(rejected);
+            }
+        }
+
+        AssertExactRegistration(state.Registration, expectedRegistration);
+        if (isRetry)
+        {
+            JsonSerializer.Serialize(state).ShouldBe(beforeStateJson);
+            JsonSerializer.Serialize(state.Registration).ShouldBe(beforeRegistrationJson);
+        }
+    }
+
+    private static void AssertExactRegistration(
+        RegisterTrustedEnvelopeFirstSeen? actual,
+        RegisterTrustedEnvelopeFirstSeen expected)
+    {
+        var registration = actual.ShouldNotBeNull();
+        JsonSerializer.Serialize(registration).ShouldBe(JsonSerializer.Serialize(expected));
+        registration.FirstSeenAt.Offset.ShouldBe(expected.FirstSeenAt.Offset);
+        registration.RetainUntil.Offset.ShouldBe(expected.RetainUntil.Offset);
+        registration.FirstSeenAt.ShouldBe(expected.FirstSeenAt);
+        registration.RetainUntil.ShouldBe(expected.RetainUntil);
+        registration.ShouldBe(expected);
+    }
+
+    private static void AssertRecoveryStop(Exception? error, string expectedMessage)
+    {
+        error.ShouldNotBeNull();
+        Exception underlying = error is TargetInvocationException wrapped
+            ? wrapped.InnerException.ShouldNotBeNull()
+            : error;
+        var invalidOperation = underlying.ShouldBeOfType<InvalidOperationException>();
+        invalidOperation.InnerException.ShouldBeNull();
+        invalidOperation.Message.ShouldBe(expectedMessage);
+        error.GetBaseException().ShouldBeSameAs(invalidOperation);
+    }
+
+    private static T RoundTrip<T>(T value)
+        where T : class
+        => JsonSerializer.Deserialize<T>(JsonSerializer.SerializeToUtf8Bytes(value)).ShouldNotBeNull();
 
     private static RegisterTrustedEnvelopeFirstSeen Original()
     {
