@@ -1,7 +1,7 @@
 ---
 title: "Close NC-5.3 Platform Provider Catalog Scope And Live Secret Observation"
 ticket: "25"
-status: built
+status: done
 interactive: true
 review: "medium"
 baseline_revision: "2364baa579323f5db813fa58e34c8f9b11844ad3"
