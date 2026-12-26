@@ -1,11 +1,15 @@
 ---
 title: 'Advanced custody withdrawal — Agents delivery scope'
 type: 'scope-decision'
-status: 'approved-applied'
+status: 'superseded'
 created: '2026-12-08'
+updated: '2026-12-26'
+superseded_by: 'scope-amendment-2026-12-26-staged-v1-claim-check.md'
 ---
 
 # Advanced custody withdrawal — Agents delivery scope
+
+> **Superseded for active delivery on 2026-12-26:** The Project Owner approved [scope-amendment-2026-12-26-staged-v1-claim-check.md](scope-amendment-2026-12-26-staged-v1-claim-check.md) and landed the normative PRD update in [prd-agents-2026-06-23.md](prd-agents-2026-06-23/prd-agents-2026-06-23.md) to replace the stalled monolithic `RQ-1` posture with staged release profiles (`RQ-R0`, optional `RQ-R1a`, `RQ-R1b` via Claim-Check Content Vault, and deferred fail-closed `RQ-R2`). Advanced HSM custody (`EXT-PROTECTION-1`), Legal Hold, Audit Export, bulk operator deletion, 365-day post-erasure Parties history, and `DualControlV1` remain withdrawn from V1 and parked fail-closed in `RQ-R2`. The historical December 8 record below is preserved verbatim.
 
 The project owner approved withdrawal of advanced custody and its dependent Live features from active delivery. This supersedes the earlier work deferral and Live scheduling decisions for that scope. The Platform evaluation and its unspent EUR 100 Notariat AI authorization were closed. Source decision in Hexalith.Platform: `_bmad-output/initiative-platform/sprint-change-proposal-2026-12-08-remove-advanced-custody/sprint-change-proposal-2026-12-08-remove-advanced-custody.md`.
 

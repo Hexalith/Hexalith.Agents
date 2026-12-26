@@ -2,13 +2,25 @@
 title: Hexalith Agents Launch Readiness Register
 status: active
 created: 2026-08-02
-updated: 2026-12-25
+updated: 2026-12-26
 project: agents
 authority: sprint-change-proposal-2026-09-09-2.md
 release_gate: RQ-1
 ---
 
 # Launch Readiness Register
+
+## Approved staged release direction and landed PRD amendment — 2026-12-26
+
+The project owner instruction **apply recommended** adopted [ADR-0001](../../docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md) and the [Solution Design](solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md) (**Option 3b + Option 4**) on 2026-12-25 and **landed the formal PRD update and superseding scope amendment on 2026-12-26** ([prd-agents-2026-06-23.md](prd-agents-2026-06-23/prd-agents-2026-06-23.md), [scope-amendment-2026-12-26-staged-v1-claim-check.md](scope-amendment-2026-12-26-staged-v1-claim-check.md)). This replaces the stalled monolithic launch posture with an explicit `AssuranceProfile` (`SoloOperatorV1` | `DualControlV1`), topology posture (`SingleNodePilot` | `OffNodeResilient`), and progressive release profiles:
+
+- **`RQ-R0` (Live Operational Control Plane):** Tenant `hexa` setup, platform Provider catalog/enablement (`NC-5.3`), live EventStore/Dapr host, HMAC/replay/denial spool, and live Branch B Party identity (`EXT-HOST-BASE-1`, `EXT-SECRETS-BASE-1`, `EXT-PARTIES-IDENTITY-1`). Content-bearing execution stays disabled.
+- **`RQ-R1` (Shippable Conversational V1 — `SoloOperatorV1`, `SingleNodePilot`):** Permits an optional **`RQ-R1a` (Ephemeral Automatic-Only)** checkpoint (zero sensitive text persisted in Agents; no Content Vault required) ahead of **`RQ-R1b` (Automatic + Confirmation)** backed by the Claim-Check Content Vault (`EXT-CONTENT-VAULT-1`, 30-day mutable retention with deterministic TTL purge + tombstone receipt, `B <= 7 days` vault backups + tombstone-replay restore quarantine, 365+ day content-free EventStore FR-24 audit), two-stage safety, tokenizer, Inference Bureau provider (`retry budget = 0`), hard cost/rate/concurrency caps, and Conversation-approved deletion (`EXT-CONV-AI-1` seam 6). Backend/API + Admin UI may qualify before `EXT-CONV-UI-1`. Legal Hold, Audit Export (`EXT-EXPORT-STORE-1`), `ClassUtcRange`/human bulk deletion, `EXT-PARTIES-HISTORY-CUSTODY-1`, `EXT-PROTECTION-1`, and `DualControlV1` remain disabled and fail-closed.
+- **`RQ-R2` (Regulated Enterprise Governance / original `RQ-1`):** Adds Legal Hold, encrypted Audit Export, bulk deletion, 365-day post-erasure Human attribution, and mandatory `DualControlV1` (including the full multi-signer `ArchitectureDecisionCatalog`) once funded and staffed.
+
+**Pragmatic PRD resolutions landed 2026-12-26 (register recording still owed):** Under `SoloOperatorV1`, `RQ-R0`/`RQ-R1` record versioned decisions through a simple audited release manifest verified at startup (deferring multi-stream `ArchitectureDecisionCatalog` to `DualControlV1` / `RQ-R2`). Product resolved `OQ-18` (whole-history fail-closed), `OQ-23` (Option b — SM-C4 + posting-failure rate, excluding `EXT-CONV-RETRACTION-1`), `OQ-31` (non-protected Agent Instructions), `OQ-32` (concurrency lease before rolling rate windows; no rate consumption on concurrency rejection), `OQ-33` (`SoloOperatorV1` manifest), `OQ-35` (30-day deterministic Content Vault TTL for `RQ-R1b`), `OQ-37` (`RQ-R1` Provider retry budget = `0`), `OQ-39` (`AgentInteractionStatus.SafetyFailed`), and confirmed the `RQ-R1` §8.1 `A-26` defaults. The `Open Decision Records` table below preserves each row's historical `Open` runtime/register status until the audited release manifest (`SoloOperatorV1`) or catalog (`DualControlV1`) records them; `OD-DAPR-SECURITY-1` (for current Builds/Dapr `1.19.x`) and `OD-CONVERSATION-APPEND-FINALITY-1` (`OQ-36`) remain the only non-`RQ-R2` technical decisions still open.
+
+**Current gate authority unchanged:** `RQ-1`, `RQ-R0`, `RQ-R1a`, and `RQ-R1b` all remain **NOT READY**, all 18 minimum gates remain at `InsufficientEvidence`, and `PayloadProtectionUnavailable` remains enforced in runtime code until owner commitments, implementation, and live Level 4/5 qualification evidence land.
 
 ## Approved MVP custody amendment — 2026-10-28
 

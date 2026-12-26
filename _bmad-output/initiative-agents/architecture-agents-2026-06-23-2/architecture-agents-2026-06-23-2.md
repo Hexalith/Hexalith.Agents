@@ -173,6 +173,15 @@ title: "Architecture Spine - Hexalith Agents"
 
 # Architecture Spine - Hexalith Agents
 
+## Approved architecture direction — 2026-12-25 (Option 3b + Option 4)
+
+The project owner instruction **apply recommended** adopts [ADR-0001](../../../docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md) and the [Solution Design](../solution-design-claim-check-staged-release-2026-12-25/solution-design-claim-check-staged-release-2026-12-25.md) to establish a shippable V1 release path decoupled from unreachable HSM custody, two-person staffing, and AD-18 total-authority-loss constraints:
+
+- **Option 3b (Claim-Check Externalized Content Vault):** Agents EventStore streams become 100% content-free (`ContentBlobReference` + keyed HMAC `ContentDigest` + `DigestKeyVersion`), moving mutable sensitive text behind a Platform-composed Dapr Content Vault (`EXT-CONTENT-VAULT-1`) with real `DELETE` and bounded backups (`B <= 7 days`). `Hexalith.EventStore.PayloadProtection` stays intact on the shelf for future modules or `RQ-R2`.
+- **Option 4 (Seam Unbundling, `SoloOperatorV1`, and Staged Release Profiles):** Split live Human identity (`EXT-PARTIES-IDENTITY-1`) from 365-day post-erasure history (`EXT-PARTIES-HISTORY-CUSTODY-1`); split operational OpenBao/Host (`EXT-SECRETS-BASE-1`, `EXT-HOST-BASE-1`) from advanced deletion governance (`EXT-SECRETS-CUSTODY-1`, `EXT-HOST-GOVERNANCE-1`); add explicit `AssuranceProfile` (`SoloOperatorV1` | `DualControlV1`) to unblock `OD-RELEASE-RECORDER-SCOPE-1` honestly; and stage release qualification into `RQ-R0`, `RQ-R1`, and `RQ-R2`.
+
+**Fail-closed landing rule:** The formal PRD update and superseding scope amendment **landed on 2026-12-26** ([prd-agents-2026-06-23.md](../prd-agents-2026-06-23/prd-agents-2026-06-23.md), [scope-amendment-2026-12-26-staged-v1-claim-check.md](../scope-amendment-2026-12-26-staged-v1-claim-check.md)), refining `SoloOperatorV1` to a simple audited release manifest verified at startup, allowing optional `RQ-R1a` before `RQ-R1b`, setting 30-day Content Vault retention, declaring `SingleNodePilot`, fixing `RQ-R1` Provider retry budget to `0`, and resolving the `RQ-R1` Product decisions (`OQ-18`, `OQ-23`, `OQ-31`, `OQ-32`, `OQ-33`, `OQ-35` for `R1b`, `OQ-39`). Existing runtime guards (`AD-14`, `AD-22`, `AD-27`, `FR-34`, `AgentLaunchReadinessPolicy`, `AgentDependencyAvailabilityFilter`), `AcceptedStatus` pins, and `RQ-1`/`RQ-R0`/`RQ-R1 = NOT READY` remain in force until Spine body alignment (`AD-14`, `AD-17`, `AD-22`, `AD-27`, `OperationGateMatrix`), owner seam commitments, implementation, and live Level 4/5 verification land.
+
 ## Active delivery scope — 2026-12-08
 
 Advanced custody and the dependent Live execution, audit-content and deletion delivery are outside the active plan. The protections in AD-14, AD-22 and AD-27 remain binding for their existing boundaries. Retain independent trusted admission and content-free audit under AD-30 without a new provider path, relaxed currentness or changed default refusals. [Approved scope change](../advanced-custody-withdrawal-2026-12-08.md).
