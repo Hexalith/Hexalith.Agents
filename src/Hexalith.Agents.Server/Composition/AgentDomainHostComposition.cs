@@ -45,15 +45,7 @@ internal static class AgentDomainHostComposition
         {
             builder.Services.AddAuthentication().AddJwtBearer(options =>
             {
-#if HEXALITH_EVENTSTORE_SOURCE
                 JwtBearerAuthenticationContract.DisableOptionalReceiver(options);
-#else
-                options.Events.OnMessageReceived = context =>
-                {
-                    context.NoResult();
-                    return Task.CompletedTask;
-                };
-#endif
             });
         }
 

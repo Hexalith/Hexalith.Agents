@@ -58,8 +58,6 @@ using Hexalith.EventStore.ServiceDefaults.Routing;
 #endif
 using Hexalith.EventStore.Validation;
 
-using MediatR;
-
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -2171,9 +2169,9 @@ public sealed class AgentsEventStoreGatewayIntegrationTests
 
         builder.Services.AddSingleton<IIdempotencyDigestKeyProvider>(_ => CreateDigestKeyProvider());
         builder.Services.AddSingleton(CreateProductionAdmissionActorFactory(state));
-        builder.Services.AddSingleton<IMediator>(services =>
+        builder.Services.AddSingleton<IRequestDispatcher>(services =>
         {
-            var mediator = Substitute.For<IMediator>();
+            var dispatcher = Substitute.For<IRequestDispatcher>();
 #if HEXALITH_EVENTSTORE_SOURCE
             var catalog = new FixtureAgentRouteCatalog();
             var registry = new IdempotencyIntentAdapterRegistry(catalog,
@@ -2242,11 +2240,11 @@ public sealed class AgentsEventStoreGatewayIntegrationTests
 #endif
                 NullLogger<SubmitCommandHandler>.Instance,
                 idempotencyAdmissionCoordinator: coordinator);
-            mediator.Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
+            dispatcher.SendAsync(Arg.Any<IRequest<SubmitCommandResult>>(), Arg.Any<CancellationToken>())
                 .Returns(call => handler.Handle(
-                    call.ArgAt<SubmitCommand>(0),
+                    (SubmitCommand)call.ArgAt<IRequest<SubmitCommandResult>>(0),
                     call.ArgAt<CancellationToken>(1)));
-            return mediator;
+            return dispatcher;
         });
 
         WebApplication app = builder.Build();

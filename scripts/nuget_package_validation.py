@@ -62,7 +62,6 @@ EXPECTED_DEPENDENCIES = {
             "Hexalith.EventStore.Gateway",
             "Hexalith.EventStore.Server",
             "Hexalith.EventStore.ServiceDefaults",
-            "MediatR",
             "MessagePack",
             "Microsoft.AspNetCore.Authentication.JwtBearer",
             "Microsoft.AspNetCore.OpenApi",
