@@ -136,11 +136,11 @@ change access, run live or disclose personal data or credentials.
 ### When the owners respond
 
 1. Reconcile Platform's two records and Parties' one record independently. Record `Committed` only when the owning maintainer explicitly accepts all nine fields for that ID in the register. Require the dated decision and source, immutable target, supported integration date, executable command and pinned input references. Partial or declined returns stay `Uncommitted`.
-2. Apply the following gates independently. Owner verification can proceed for an eligible record before all three are committed. Local work need not wait for live proof once all three commitments are in place.
+2. Check the dependencies of each owner's command before scheduling verification. An owner may qualify an eligible record before all three are committed. The local split and live consumer qualification have separate gates.
 
 | Activity | Gate |
 | --- | --- |
-| Owner Level 4 verification | At `Committed`, only the owner may run the registered command on the exact accepted installation. Other seams it exercises require exact-target `Available` or a separately approved and registered joint owner procedure. Story 5.4 supplies no authority. Retain the [required evidence](../../../external-dependency-register.md#accepted-status-semantics) and record `Available` only on a live pass. |
+| Owner Level 4 verification | At `Committed`, only the owner may run the registered command on the exact accepted installation. Each additional seam must be `Available` with a pass at the target used, or `Committed` under a separately approved and registered joint owner procedure. Missing or `Uncommitted` dependencies block the run. Story 5.4 supplies no authority. Retain the [required evidence](../../../external-dependency-register.md#accepted-status-semantics) and record `Available` only on a live pass. |
 | Split and refine local Story 5.27 | **All three** at least `Committed`. Follow AD-17 matrix v9 across the 110 routes and both prefixes, preserve the AD-15 retired-route HTTP 422 refusal, align Server ports and keep `CommittedAgentDependencyAvailability` fail-closed. No external execution. At the split, set 5.26 to `after = [2, 23, 24, 25, 27]`. |
 | Story 5.26 live consumer qualification | Complete 5.27 and all other prerequisites. Require **all three** `Available` with passing commands at the exact installed targets. Drift or failed verification blocks use. |
 

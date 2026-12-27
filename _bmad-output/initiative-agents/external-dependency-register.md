@@ -56,13 +56,21 @@ Unknown values remain `TBD` and the record remains `Uncommitted`. They are block
 
 Changing an owner, artifact, target, compatibility behavior, verification command, or required evidence level invalidates prior acceptance and returns the record to `Uncommitted` until the changed commitment is accepted. A failed compatibility command makes the dependency unavailable and blocks consumers even if the record was previously `Available`.
 
-**Owner qualification.** At `Committed`, only the owner named in the record may exercise the seam, solely through its registered compatibility command on the exact accepted target with the pinned inputs. The first live Level 4 run must exercise the installed component out of process over its real transport. Record the harness, environment, target and input digests, timestamps, case results, persisted end state and sanitized evidence links. Fixtures alone, skipped cases and refusal-only runs cannot establish availability.
+**Owner qualification.** At `Committed`, only the owner named in the record may exercise the seam, solely through its registered compatibility command on the exact accepted target with the pinned inputs. Every live Level 4 run must exercise the installed component out of process over its real transport. Record the harness, environment, target and input digests, timestamps, case results, persisted end state and sanitized evidence links. Fixtures alone, skipped cases and refusal-only runs cannot establish availability.
 
-**Dependencies of the verifier.** Every other seam the command exercises must already be `Available` with passing verification at the target used. If the verifier needs another `Committed` seam, stop until it becomes `Available` or the affected owners explicitly approve and register a bounded joint procedure. It must specify the participating records, exact targets and inputs, commands, run order and pass criteria. Only those owners may run it. Consumer paths stay closed throughout. The [Story 5.4 cohort](#oq-54-1--bounded-owner-qualification-cohort) applies only to its original records. No joint procedure is approved here for the replacements.
+**Dependencies of the verifier.** Check each additional seam before the owner runs the command.
+
+| Additional dependency | Owner verification rule |
+| --- | --- |
+| Missing or `Uncommitted` | Stop. A joint procedure cannot include an uncommitted dependency. |
+| `Committed` | Stop unless the affected owners have explicitly approved and registered a bounded joint procedure. Only those owners may run their registered commands in the specified order, with the named records, exact targets, pinned inputs and pass criteria. |
+| `Available` | Require passing verification at the exact target the command will use. |
+
+Consumer paths stay closed throughout owner qualification. The [Story 5.4 cohort](#oq-54-1--bounded-owner-qualification-cohort) applies only to its original records. No joint procedure is approved here for the replacements.
 
 **Consumer work.** `Committed` satisfies this dependency's story entry gate for local development and contract or package work without executing the seam. Consumer runtime, tests and qualification require `Available` and a passing command against the exact target in use. A target mismatch blocks use.
 
-Any consumer path that lacks either `Available` status or a passing result at the exact target fails closed with the typed outcome `DependencyNotAvailable` naming the record (PRD FR-21). `RQ-1` records the same code for every record in its qualification profile that is not `Available` (PRD FR-28).
+Any consumer path that lacks either `Available` status or a passing result at the exact target fails closed with the typed outcome `DependencyNotAvailable` naming the record (PRD FR-21). `RQ-1` records the same code for each dependency in its qualification profile that fails either check (PRD FR-28).
 
 ## Critical Dependency Records
 

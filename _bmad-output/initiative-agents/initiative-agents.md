@@ -101,7 +101,7 @@ R34 (FR-34): Gate Content-Bearing Execution On Payload Protection Availability. 
 
 - C1: Preserve the single tenant-scoped Agent and immutable Party identity, exact authorization scopes, and revision-bound, fail-closed decisions (PRD §§4, 8).
 - C2: Keep V1 limited to explicit Conversations invocation with the complete authorized context, automatic or confirmation mode, and no alternate context, invocation, or execution owner (PRD §§5–6 and Architecture Spine).
-- C3: Do not execute dependency seams until the current register has an accepted Available record with passing exact-target verification. Committed allows contract work only (FR-21 and FR-34).
+- C3: Apply the [dependency gates in PRD §8](prd-agents-2026-06-23/prd-agents-2026-06-23.md#8-integration-and-dependencies). At `Committed`, Agents may develop locally and work on contracts or packages without executing the seam. Only the dependency owner may run the [registered compatibility command](external-dependency-register.md#accepted-status-semantics) to establish availability. Consumer runtime, tests and qualification require `Available` and passing verification at the exact target in use (FR-21 and FR-34).
 - C4: Keep protected content sealed and preserve tenant separation, audit, retention, claim-specific evidence and erasure requirements (PRD §§7–11).
 - C5: Historic completion does not attest production-like conformance. The approved 2026-10-28 custody milestone does not reduce release, protected-content or live execution requirements.
 
