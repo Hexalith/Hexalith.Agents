@@ -1,24 +1,34 @@
 # Story 5.26 owner commitments for the live control plane
 
-**2026-12-27 · 0 of 3 accepted · blocked.** These are unsent requests for owner review. Each ID identifies a draft with the [nine register fields](../../../external-dependency-register.md#record-schema). Roles, artifacts, tests and consumers describe what Agents needs. No maintainer has accepted these drafts in the register. Ask each owner to confirm all nine fields, especially the immutable target, supportable integration date and executable compatibility command, or state what they cannot deliver. No installed Level 4 result was found for any replacement.
+**2026-12-27 · 0 of 3 commitments accepted · Story 5.26 blocked.** Platform approved the Host and Secrets scopes, compatibility cases and timing bounds. Parties approved Branch B and seven scenarios. Both maintainers explicitly returned `Uncommitted` for their respective dependencies. No replacement qualifies for registration, owner execution or the local Story 5.27 split.
+
+## Owner response reconciliation
+
+The [Platform returns][platform-returns] and [Parties return][parties-return] each identify the owner, repository, required artifact, evidence levels and consumers. These match the [original handoff][original]. The three tables below check all [nine fields](../../../external-dependency-register.md#record-schema) independently. Each target and integration date is missing. Each compatibility field is incomplete because the owner approved the behavior but supplied only an offline check. The reported Host 3/3, Secrets 4/4 and Parties 13/13 results cover mocks, fake transport or bundled fixtures. None qualifies an installed replacement.
+
+For **each ID**, the maintainer must supply the missing delivery and verifier details below, then explicitly accept all nine fields in the [Agents register](../../../external-dependency-register.md#accepted-status-semantics) with a new dated decision and source link. The integration date must cover consumable evidence. Reconcile one compatible installation across owners, including active source roots, resolved packages and hashes, loaded assemblies, images and profile digests. The [comparison inputs][installation] and current gitlinks confer no delivery commitment. A live pass is required only for `Available`, after [commitment](#acceptance-and-sequencing).
 
 ## Evidence boundary
 
-The Agents checkout at `0484b9f6` pins [Platform](https://github.com/Hexalith/Hexalith.Platform/tree/5981ffabbddeb4089d75c62f424548659121492c) and [Parties](https://github.com/Hexalith/Hexalith.Parties/tree/b4aa462828315a977c35206c11f5bfb3082d79bd) at their observed GitHub main revisions. Source links below use those pins. Neither repository contained a tracked acceptance under the replacement IDs. The older requests [Platform #2](https://github.com/Hexalith/Hexalith.Platform/issues/2), [Platform #1](https://github.com/Hexalith/Hexalith.Platform/issues/1) and [Parties #54](https://github.com/Hexalith/Hexalith.Parties/issues/54) concern the bundled contracts. Keep their [existing records](../../../external-dependency-register.md#critical-dependency-records), missed 2026-10-08 date and verifier bindings intact. No target, command or approval carries over.
+The [Platform decision inventory][decisions] identifies both scope approvals by SHA-256. Its handoff and register hashes match [Agents at the time of review][original]. The Parties decision is recorded in its own repository after the Agents Parties pin. Neither review changes the [current lifecycle](../../../external-dependency-register.md#accepted-status-semantics).
+
+The Agents checkout at `0484b9f6` pins [Platform](https://github.com/Hexalith/Hexalith.Platform/tree/5981ffabbddeb4089d75c62f424548659121492c) and [Parties](https://github.com/Hexalith/Hexalith.Parties/tree/b4aa462828315a977c35206c11f5bfb3082d79bd) for the original source review. The later owner decisions cited here supply planning evidence only. The older requests [Platform #2](https://github.com/Hexalith/Hexalith.Platform/issues/2), [Platform #1](https://github.com/Hexalith/Hexalith.Platform/issues/1) and [Parties #54](https://github.com/Hexalith/Hexalith.Parties/issues/54) concern the bundled contracts. Keep their [existing records](../../../external-dependency-register.md#critical-dependency-records), missed 2026-10-08 date and verifier bindings intact. No target, command or approval carries over.
 
 Use the [staged scope](../../../scope-amendment-2026-12-26-staged-v1-claim-check.md), [architecture prerequisites](../../../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#external-v1-prerequisites) and [AD-17 operation families](../../../architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md#ad-17---readiness-registry-freshness-projections-and-test-gates). The drafts cover the operational control plane (`RQ-R0`) and its reuse in `RQ-R1a` and `RQ-R1b`. The latter profiles retain all additional dependencies. The deferred governance, deletion signing and history custody contracts stay closed in `RQ-R2`.
 
 ## EXT-HOST-BASE-1
 
-| Commitment field | Draft for review |
+[Platform approved][host-cases] authenticated ingress, current authority, private replay with 604800-second retention, replicated denial recording and drain, readiness and safe telemetry.
+
+| Commitment field | Owner response and remaining action |
 | --- | --- |
-| `Owner` | Platform Maintainer, acceptance pending |
+| `Owner` | Platform Maintainer. Scope approved on 2026-12-27. Full acceptance pending. |
 | `Repository` | `Hexalith.Platform` |
-| `RequiredArtifact` | Platform-owned Agents DomainService and UI composition with authenticated ingress, Tenants and Parties authority, EventStore, Dapr Workflow, private replay registrar, replicated content-free denial spool, drain worker, health and safe telemetry. Bind the Content Vault only under its separate R1b gate. |
-| `TargetVersionOrCommit` | TBD |
-| `TargetIntegrationDate` | TBD |
-| `CompatibilityContractAndVerificationCommand` | AD-3/16/17/23/30 and [host checks](#host-checks). Executable owner command TBD. |
-| `RequiredEvidenceLevel` | Level 4 installed component, then Level 5 cross-system qualification |
+| `RequiredArtifact` | Platform-owned Agents DomainService and UI composition with authenticated ingress, Tenants and Parties authority, EventStore, Dapr Workflow, private replay registrar, replicated content-free denial spool, restricted drain and recovery, health and safe telemetry. Bind the Content Vault only under its separate R1b gate. |
+| `TargetVersionOrCommit` | TBD. Nominate immutable R0 host, UI and installed verifier revisions. |
+| `TargetIntegrationDate` | TBD. Agree an integration and verification window with Secrets, Tenants, Parties, EventStore and storage owners. |
+| `CompatibilityContractAndVerificationCommand` | AD-3/16/17/23/30 and [host checks](#host-checks). Behavior approved. Executable verification TBD. Platform 12.8 must supply the independent Host command, working directory and sanitized pins for bundles, services, transport, principals, gateway trust, private ACLs, storage topology and epoch, signing profiles, harness and cases. |
+| `RequiredEvidenceLevel` | Live installed Level 4 for availability. Separate Level 5 cross-system qualification at release. |
 | `AcceptedStatus` | `Uncommitted` |
 | `ConsumingStories` | 5.26 live qualification, prospective 5.27 contract only, 5.5–5.7 readiness through activation, 5.8 vault binding, 6.1 workflow recovery, 8.9 cleanup and the `RQ-R0`, `RQ-R1a` and `RQ-R1b` gates |
 
@@ -35,15 +45,17 @@ Use the [staged scope](../../../scope-amendment-2026-12-26-staged-v1-claim-check
 
 ## EXT-SECRETS-BASE-1
 
-| Commitment field | Draft for review |
+[Platform reconfirmed][secrets-cases] the envelope limits in seconds. Lifetime is 300, skew 30, healthy-key overlap 600, recovery 86400 and replay retention 604800. Retention matches Host and exceeds the required floor of `max(300 + 30 + 600, 86400) = 86400`. The current profile and key inventory still require evidence.
+
+| Commitment field | Owner response and remaining action |
 | --- | --- |
-| `Owner` | Platform Maintainer, acceptance pending |
+| `Owner` | Platform Maintainer. Scope approved on 2026-12-27. Full acceptance pending. |
 | `Repository` | `Hexalith.Platform` |
-| `RequiredArtifact` | Operational OpenBao 2.6.2 through Platform and Dapr, trusted-envelope HMAC and replay profile, reserved-system observation and release-manifest keys, tenant-versioned DigestKey and opaque Provider credential resolution |
-| `TargetVersionOrCommit` | TBD |
-| `TargetIntegrationDate` | TBD |
-| `CompatibilityContractAndVerificationCommand` | AD-9/14/16/17/21/22/29/30 and [secrets checks](#secrets-checks). Executable owner command TBD. |
-| `RequiredEvidenceLevel` | Level 4 installed component, then Level 5 cross-system qualification |
+| `RequiredArtifact` | Operational OpenBao 2.6.2 through Platform and Dapr, trusted-envelope HMAC and replay profile, distinct reserved-system observation and release-manifest keys, tenant-versioned DigestKey and authenticated resolution of opaque Provider references |
+| `TargetVersionOrCommit` | TBD. Nominate the versioned adapter, installed verifier and current operational profile. |
+| `TargetIntegrationDate` | TBD. Schedule profile and workload access, any separately scoped recovery, manifest, observer and verifier delivery. |
+| `CompatibilityContractAndVerificationCommand` | AD-9/14/16/17/21/22/29/30 and [secrets checks](#secrets-checks). Behavior approved. Executable verification TBD. Platform 12.5 must supply the independent Secrets command, working directory and sanitized pins for Dapr transport, OpenBao image, inventory, authority, trust and profile digests, key versions and windows, effective policies, observer and cases. |
+| `RequiredEvidenceLevel` | Live installed Level 4 for availability. Separate Level 5 cross-system qualification at release. |
 | `AcceptedStatus` | `Uncommitted` |
 | `ConsumingStories` | 5.26 live qualification, prospective 5.27 contract only, 5.5 manifest, 5.6 installed proof for 5.25, 5.7 activation, 5.8 vault digests, 6.1, 6.3, 6.4, 7.3, 8.4 and the `RQ-R0`, `RQ-R1a` and `RQ-R1b` gates |
 
@@ -53,21 +65,23 @@ Use the [staged scope](../../../scope-amendment-2026-12-26-staged-v1-claim-check
 
 **Missing proof.** All six references under [`mvpOperationalInputs.currentOperationalProfile`][form] are null. Return the accepted current profile, fresh readiness, separate effective data and metadata grants, owner metadata credential record, timestamp compatibility and rotation/revocation evidence. Use sanitized references only. The [preservation gap][preservation] stays open.
 
-1. Pin issuer, audience, version, validity and numeric limits. Reconfirm or explicitly replace the earlier lifetime, skew, overlap, recovery and retention values of 300, 30, 600, 86400 and 604800 seconds. Retention must cover the greater of lifetime plus skew plus overlap and the recovery horizon. Test canonical HMAC-SHA-256 verification, wrong audience, expiry, overlap and immediate revocation. Redispatch keeps logical identity and payload fingerprint with a fresh nonce and signature.
-2. Prove key isolation by tenant, purpose and version, retained digest verification through rotation, and system-keyed observation digests. The [purpose list][purpose] lacks a dedicated manifest purpose. Demonstrate the separate `SoloOperatorV1` system key over RFC 8785 JSON excluding `HmacTag`, constant-time verification and refusal on tamper or unknown version.
+1. Pin issuer, audience, version, validity and numeric limits. Test canonical HMAC-SHA-256 verification, wrong audience, expiry, overlap and immediate revocation. Redispatch keeps logical identity and payload fingerprint with a fresh nonce and signature.
+2. Prove key isolation by tenant, purpose and version, retained digest verification through rotation, and system-keyed observation digests. The [original purpose list][purpose] lacked a dedicated manifest purpose. [Platform 12.3][manifest] later tested manifest verification offline with synthetic authority. Installed key isolation remains unproven. Demonstrate the separate `SoloOperatorV1` system key over RFC 8785 JSON excluding `HmacTag`, constant-time verification and refusal on tamper or unknown version.
 3. Bind the [Agents observer][observer] to authenticated Provider/model/opaque-handle lookup. Return only UTC observation time and `Resolvable`, `Missing`, `Denied`, `Unresolved` or `Unavailable`. Only a valid positive observation supports `Configured`. Prove incorrect scope, rotation, stale authority and outage fail closed. Sweep events, projections, Workflow state, responses, logs, traces and evidence for secrets and vault locations. No Provider inference in R0.
 
 ## EXT-PARTIES-IDENTITY-1
 
-| Commitment field | Draft for review |
+[Parties approved seven scenarios][identity-cases] covering one-time provisioning, original receipt recovery, binding transitions, caller and candidate separation, minimum evidence, approver rules and tenant isolation without history custody.
+
+| Commitment field | Owner response and remaining action |
 | --- | --- |
-| `Owner` | Parties Maintainer, acceptance pending. Preserve Product's Branch B selection. |
+| `Owner` | Parties Maintainer. Branch B scope approved on 2026-12-27. Full acceptance pending. |
 | `Repository` | `Hexalith.Parties` |
-| `RequiredArtifact` | Public versioned Branch B provisioning and current identity API and client. Return fresh classification, liveness and active Human actor binding independently of post-erasure history custody. |
-| `TargetVersionOrCommit` | TBD |
-| `TargetIntegrationDate` | TBD |
-| `CompatibilityContractAndVerificationCommand` | AD-2/7/8/17/30 and [identity checks](#identity-checks). Executable owner command TBD. |
-| `RequiredEvidenceLevel` | Level 4 installed component, then Level 5 cross-system qualification |
+| `RequiredArtifact` | Public versioned `Hexalith.Parties.Contracts`, `Hexalith.Parties.Client` and matching service through the authenticated EventStore gateway. Provide create-only Branch B provisioning, current classification and liveness, authorized Human binding writes, caller verification and approver lookup by Party ID independently of history custody. |
+| `TargetVersionOrCommit` | TBD. Nominate exact Contracts and Client versions plus matching immutable server and verifier revisions. |
+| `TargetIntegrationDate` | TBD. Agree a package, service and evidence window with Platform, Tenants, EventStore and Agents. |
+| `CompatibilityContractAndVerificationCommand` | AD-2/7/8/17/30 and [identity checks](#identity-checks). Behavior approved. Executable verification TBD. Parties must supply the installed seven-scenario command, working directory and sanitized pins for source and released clients, gateway, server, trust and permissions, subject mapping, two tenants, restart controls, persisted-state reader and case manifest. |
+| `RequiredEvidenceLevel` | Live installed Level 4 for availability. Separate Level 5 cross-system qualification at release. |
 | `AcceptedStatus` | `Uncommitted` |
 | `ConsumingStories` | 5.26 live qualification, prospective 5.27 contract only, 5.5–5.7 where Party evidence is required, 5.10 approver inputs, 6.1, 6.6, 7.1–7.5, 8.8 and the `RQ-R0`, `RQ-R1a` and `RQ-R1b` gates |
 
@@ -75,7 +89,7 @@ Use the [staged scope](../../../scope-amendment-2026-12-26-staged-v1-claim-check
 
 **Existing evidence.** The [client contract][client], [tenant/Agent mapping][mapping] and [aggregate][aggregate] support immutable Organization provisioning with a marker, exact retry and conflict. The [December report][parties-tests] records 18 verifier and 13 persisted fixture tests at `10a4fc05`. [LivePlan is offline and both Live branches refuse][parties-runner].
 
-**Missing proof.** [Binding writes][writes], [current Human reads][reads] and [client validation][validation] still depend on history custody. The current Human read expects an actor ID. Explain how an authorized predefined-approver lookup starting with a Party ID obtains a trustworthy actor without caller assertions. Coordinate subject mapping and both missing `currentIdentityAndApprovers` references in the [Platform form][form]. The [Agents adapter][adapter] still gates on old IDs, validates custody, uses a source-only current client and refuses legacy provisioning.
+**Missing proof.** [Binding writes][writes], [current Human reads][reads] and [client validation][validation] still depend on history custody. The current Human read expects an actor ID. For a predefined approver, Parties must select the sole current binding by scoped Party ID. Platform must verify that actor and revision against current authority through admission. Keep caller verification separate and reject caller-supplied candidate identities. Coordinate subject mapping and both missing `currentIdentityAndApprovers` references in the [Platform form][form]. The [Agents adapter][adapter] still gates on old IDs, validates custody, uses a source-only current client and refuses legacy provisioning.
 
 1. Pin the versioned provisioning intent, tenant and Agent ULID mapping and retry receipt. Prove only the Agents Service Principal can create one `hexa` Organization. Verify the immutable ID on every path. Test simultaneous retries, lost acknowledgement, occupied or divergent intent, tenant-role denial and cross-tenant isolation after restart. Never remap an existing identity from a legacy label.
 2. Prove current binding establishment, rebind, revocation and unique fresh resolution across two tenants without history custody. Return scope, source position, observation time, stable non-PII `AuthenticatedHumanActorId`, binding version and validity interval. Verify actor match and validity through admission. Exercise missing, ambiguous, overlapping, expired, stale, rollback, mismatch, inactive, restricted, erased, denied and unavailable outcomes. No non-Human approvers or Party PII.
@@ -83,7 +97,7 @@ Use the [staged scope](../../../scope-amendment-2026-12-26-staged-v1-claim-check
 
 ## Owner prompts
 
-Copy the relevant prompt into the owning repository. Give it this file from the Agents working tree if its pinned copy predates the review.
+These original review prompts are retained for context. The next requests concern the outstanding fields in the [owner response reconciliation](#owner-response-reconciliation).
 
 ### Hexalith.Platform
 
@@ -144,8 +158,17 @@ change access, run live or disclose personal data or credentials.
 | Split and refine local Story 5.27 | **All three** at least `Committed`. Follow AD-17 matrix v9 across the 110 routes and both prefixes, preserve the AD-15 retired-route HTTP 422 refusal, align Server ports and keep `CommittedAgentDependencyAvailability` fail-closed. No external execution. At the split, set 5.26 to `after = [2, 23, 24, 25, 27]`. |
 | Story 5.26 live consumer qualification | Complete 5.27 and all other prerequisites. Require **all three** `Available` with passing commands at the exact installed targets. Drift or failed verification blocks use. |
 
-Preserve `DependencyNotAvailable`, existing runtime guards, the separate 5.6 topology obligations and the [launch decision](../../../launch-readiness-register.md#current-release-decision). Level 5 remains a separate cross-system gate. All profiles remain **NOT READY**.
+No joint procedure is approved for the replacements. Preserve the global four-record filter, `CommittedAgentDependencyAvailability`, `AgentLaunchReadinessPolicy`, `DependencyNotAvailable`, `PayloadProtectionUnavailable`, FR-34, the separate 5.6 topology obligations and the [launch decision](../../../launch-readiness-register.md#current-release-decision). Level 5 remains a separate cross-system gate. All profiles remain **NOT READY**.
 
+[platform-returns]: https://github.com/Hexalith/Hexalith.Platform/blob/6a870ca208faadc75623bfa2de8e7d0ddb3ca3d1/_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#separate-owner-returns
+[decisions]: https://github.com/Hexalith/Hexalith.Platform/blob/6a870ca208faadc75623bfa2de8e7d0ddb3ca3d1/_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#decision-sources
+[parties-return]: https://github.com/Hexalith/Hexalith.Parties/blob/8d57904c37f6f53165382ba3834bda75aeef9888/_bmad-output/initiative-parties/EXT-PARTIES-IDENTITY-1-scope-approved-2026-12-27.md#nine-field-return
+[original]: https://github.com/Hexalith/Hexalith.Agents/blob/2dead34c90383f7622ac8c861763debea1004334/_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/evidence/story-5-26-owner-commitments-2026-12-27.md
+[installation]: https://github.com/Hexalith/Hexalith.Platform/blob/6a870ca208faadc75623bfa2de8e7d0ddb3ca3d1/_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#one-installation
+[host-cases]: https://github.com/Hexalith/Hexalith.Platform/blob/6a870ca208faadc75623bfa2de8e7d0ddb3ca3d1/_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#host-cases
+[secrets-cases]: https://github.com/Hexalith/Hexalith.Platform/blob/6a870ca208faadc75623bfa2de8e7d0ddb3ca3d1/_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#secrets-cases
+[manifest]: https://github.com/Hexalith/Hexalith.Platform/blob/8970f9465355d533a106bae8774cad74641967e4/_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/tickets/story-verify-solooperatorv1-manifests-with-a-dedicated-system-key-result.md
+[identity-cases]: https://github.com/Hexalith/Hexalith.Parties/blob/8d57904c37f6f53165382ba3834bda75aeef9888/_bmad-output/initiative-parties/EXT-PARTIES-IDENTITY-1-scope-approved-2026-12-27.md#approved-compatibility-scenarios
 [replay]: https://github.com/Hexalith/Hexalith.Platform/blob/5981ffabbddeb4089d75c62f424548659121492c/src/Hexalith.Platform.Custody/TrustedEnvelopeReplayVerifier.cs
 [denial]: https://github.com/Hexalith/Hexalith.Platform/blob/5981ffabbddeb4089d75c62f424548659121492c/src/Hexalith.Platform.Custody/PlatformSecurityDenialRecorder.cs
 [worker]: https://github.com/Hexalith/Hexalith.Platform/blob/5981ffabbddeb4089d75c62f424548659121492c/src/Hexalith.Platform.Custody/ReplicatedSecurityObservationSpoolWorker.cs

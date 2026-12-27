@@ -98,6 +98,8 @@ R20 (parent R34, FR-34): Gate Content-Bearing Execution On Payload Protection Av
 
 ## Notes
 
+Decision: 2026-12-27 — Keep Story 5.26 blocked after 5.2, 5.23, 5.24 and 5.25. The [nine-field review](evidence/story-5-26-owner-commitments-2026-12-27.md#owner-response-reconciliation) found scope approval only for Platform Host, Platform Secrets and Parties identity. Each lacks an immutable delivery target, supported date, executable installed command with working directory and pinned inputs, and explicit acceptance of all nine fields. All three remain `Uncommitted`. Leave Story 5.27 uncreated and retain every live and release gate.
+
 Decision: 2026-12-27 — Product approved the [PRD §8 sequence](../../prd-agents-2026-06-23/prd-agents-2026-06-23.md#8-integration-and-dependencies). Each explicit nine-field owner acceptance establishes `Committed` in the [register](../../external-dependency-register.md#accepted-status-semantics). Only the owner may then run the registered command to prove live Level 4 compatibility at the exact accepted target. The [handoff](evidence/story-5-26-owner-commitments-2026-12-27.md#acceptance-and-sequencing) still has **0 of 3 accepted**. Story 5.26 remains blocked and 5.27 remains uncreated.
 
 Owner verification follows each record's own prerequisites. The December 26 split still requires all three base dependencies to reach at least `Committed` before the team may split and refine 5.27 for local work without external execution. Live consumer qualification in 5.26 requires completion of 5.27 and all other prerequisites, plus all three dependencies `Available` with passing verification at the exact installed targets. Keep Story 5.6 topology proof, Level 5, runtime guards and all **NOT READY** decisions unchanged.
