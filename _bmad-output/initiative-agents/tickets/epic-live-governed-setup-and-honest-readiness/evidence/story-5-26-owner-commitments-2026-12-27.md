@@ -131,25 +131,20 @@ change access, run live or disclose personal data or credentials.
 
 ## Acceptance and sequencing
 
-**Source conflict:** [PRD §8](../../../prd-agents-2026-06-23/prd-agents-2026-06-23.md#8-integration-and-dependencies) and the [December register amendment](../../../external-dependency-register.md#approved-architectural-decoupling-direction-and-landed-prd-amendment--2026-12-26) require live Level 4 proof before these replacements leave `Uncommitted`. The [general status rules](../../../external-dependency-register.md#accepted-status-semantics) allow the owner to run the registered command at `Committed` to establish `Available`. The [Epic 5 decision](../epic-live-governed-setup-and-honest-readiness.md#notes) uses that distinction for the split. No authority to execute an uncommitted seam follows from these drafts.
-
-### Product and register owner prompt
-
-```text
-Reconcile the staged replacement wording in Agents PRD §8 and the external
-dependency register with its Accepted Status Semantics and the December 26
-Epic 5 decision. Record the exact transition and authority for the first
-owner-only Level 4 run, including any cross-owner dependencies. Preserve
-all nine fields, the three accepted-record prerequisite for the local split,
-and exact-target Available plus passing verification before consumer use.
-Do not infer authorization from the legacy Story 5.4 cohort.
-```
+**Product decision approved 2026-12-27.** [PRD §8](../../../prd-agents-2026-06-23/prd-agents-2026-06-23.md#8-integration-and-dependencies) and the [register](../../../external-dependency-register.md#accepted-status-semantics) place explicit nine-field acceptance before the first owner-only Level 4 run. The [Epic 5 split condition](../epic-live-governed-setup-and-honest-readiness.md#notes) still applies. Approval covers sequencing only. All three drafts remain `Uncommitted` and no run is authorized.
 
 ### When the owners respond
 
-1. Collect both owner returns and resolve the sequencing conflict. Reconcile all nine fields per ID in the register. Require explicit acceptance with reproducible commands, immutable matching targets, dates and input references. Keep partial or declined records blocked. Retain the harness, environment, target and input digests, timestamps, case results, persisted end state and sanitized evidence links for each duly authorized run. Fixtures, skipped cases and refusal-only commands cannot establish live integration.
-2. Only after **all three** register entries have reached at least `Committed` under the reconciled rules, split and refine 5.27 for local contracts. Follow AD-17 matrix v9 across the 110 routes and both prefixes, preserve the AD-15 retired-route HTTP 422 refusal, align Server ports and keep `CommittedAgentDependencyAvailability` fail-closed. No external execution. Keep 5.26 for live qualification with `after = [2, 23, 24, 25, 27]`. No split was made in this review.
-3. Require all three `Available` with passing commands at the installed targets before 5.26 consumes them. Drift or failed verification blocks use. Preserve `DependencyNotAvailable`, existing runtime guards, the separate 5.6 topology obligations and the [launch decision](../../../launch-readiness-register.md#current-release-decision). Level 5 remains a separate cross-system gate. All profiles remain **NOT READY**.
+1. Reconcile Platform's two records and Parties' one record independently. Record `Committed` only when the owning maintainer explicitly accepts all nine fields for that ID in the register. Require the dated decision and source, immutable target, supported integration date, executable command and pinned input references. Partial or declined returns stay `Uncommitted`.
+2. Apply the following gates independently. Owner verification can proceed for an eligible record before all three are committed. Local work need not wait for live proof once all three commitments are in place.
+
+| Activity | Gate |
+| --- | --- |
+| Owner Level 4 verification | At `Committed`, only the owner may run the registered command on the exact accepted installation. Other seams it exercises require exact-target `Available` or a separately approved and registered joint owner procedure. Story 5.4 supplies no authority. Retain the [required evidence](../../../external-dependency-register.md#accepted-status-semantics) and record `Available` only on a live pass. |
+| Split and refine local Story 5.27 | **All three** at least `Committed`. Follow AD-17 matrix v9 across the 110 routes and both prefixes, preserve the AD-15 retired-route HTTP 422 refusal, align Server ports and keep `CommittedAgentDependencyAvailability` fail-closed. No external execution. At the split, set 5.26 to `after = [2, 23, 24, 25, 27]`. |
+| Story 5.26 live consumer qualification | Complete 5.27 and all other prerequisites. Require **all three** `Available` with passing commands at the exact installed targets. Drift or failed verification blocks use. |
+
+Preserve `DependencyNotAvailable`, existing runtime guards, the separate 5.6 topology obligations and the [launch decision](../../../launch-readiness-register.md#current-release-decision). Level 5 remains a separate cross-system gate. All profiles remain **NOT READY**.
 
 [replay]: https://github.com/Hexalith/Hexalith.Platform/blob/5981ffabbddeb4089d75c62f424548659121492c/src/Hexalith.Platform.Custody/TrustedEnvelopeReplayVerifier.cs
 [denial]: https://github.com/Hexalith/Hexalith.Platform/blob/5981ffabbddeb4089d75c62f424548659121492c/src/Hexalith.Platform.Custody/PlatformSecurityDenialRecorder.cs

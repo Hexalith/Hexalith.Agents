@@ -2,7 +2,7 @@
 title: Hexalith Agents External Dependency Register
 status: active
 created: 2026-08-02
-updated: 2026-12-03
+updated: 2026-12-27
 project: agents
 authority: sprint-change-proposal-2026-09-09-2.md
 ---
@@ -15,7 +15,8 @@ The project owner instruction **apply recommended** adopted [ADR-0001](../../doc
 
 - Target unbundled V1 seam IDs to be formally committed by their respective module owners in replacement 9-field packets: **`EXT-HOST-BASE-1` / `EXT-SECRETS-BASE-1`** (operational host, OpenBao HMAC/secrets, replay admission, and denial spool, separated from `EXT-HOST-GOVERNANCE-1` / `EXT-SECRETS-CUSTODY-1` deferred to `RQ-R2`), **`EXT-PARTIES-IDENTITY-1`** (live Branch B + current Human binding, separated from `EXT-PARTIES-HISTORY-CUSTODY-1` deferred to `RQ-R2`), and **`EXT-CONTENT-VAULT-1`** (Platform-composed Dapr Content Vault replacing `EXT-PROTECTION-1` on Agents `RQ-R1b`; omitted in optional ephemeral `RQ-R1a`).
 - Per the landed 2026-12-26 PRD amendment: `EXT-CONV-RETRACTION-1` is excluded from `RQ-R1` (OQ-23 Option b), and `EXT-CONV-UI-1` gates the Conversation-surface **Call hexa** button without blocking backend/API + Admin UI `RQ-R1` qualification.
-- **No existing record changes status here.** Every `EXT-*` record below preserves its exact `AcceptedStatus` (`Committed` or `Uncommitted`), immutable target commit, date, hash, and command. None of the target unbundled seams is `Committed` or `Available` until its owning maintainer supplies a complete 9-field commitment and passing live Level 4 compatibility evidence.
+- **Sequencing clarified 2026-12-27 under [PRD §8](prd-agents-2026-06-23/prd-agents-2026-06-23.md#8-integration-and-dependencies).** Each replacement follows the [status rules](#accepted-status-semantics) independently. Explicit owner acceptance of all nine fields establishes `Committed`. Passing live Level 4 verification of the exact installed target establishes `Available`. Every existing record retains its status, target, date, hashes and command.
+- The [Story 5.26 handoff](tickets/epic-live-governed-setup-and-honest-readiness/evidence/story-5-26-owner-commitments-2026-12-27.md#acceptance-and-sequencing) contains three drafts. As of 2026-12-27, `EXT-HOST-BASE-1`, `EXT-SECRETS-BASE-1` and `EXT-PARTIES-IDENTITY-1` remain `Uncommitted` (0 of 3 accepted). This decision authorizes no run.
 
 ## Approved MVP custody amendment — 2026-10-28
 
@@ -49,15 +50,19 @@ Unknown values remain `TBD` and the record remains `Uncommitted`. They are block
 
 | Status | Meaning |
 | --- | --- |
-| `Uncommitted` | One or more commitment fields are unknown or have not been accepted. Every consumer is blocked from `ready-for-dev`. |
-| `Committed` | Owner, repository, artifact, immutable target, integration date, compatibility contract and executable command, evidence level, and consumers are accepted. The artifact may still be in delivery. |
+| `Uncommitted` | Any field is unknown or lacks owner acceptance. This blocks every consuming story from `ready-for-dev` and all execution of the seam, including owner qualification. |
+| `Committed` | The owning maintainer explicitly accepts all [nine fields](#record-schema) for this ID in the register. The artifact may still be in delivery. Live Level 4 proof follows acceptance. |
 | `Available` | The committed target is installed/consumable and its executable compatibility command passes with live Level 4 component evidence. Where `RequiredEvidenceLevel` also names Level 5, cross-system attainment is completed by the consuming launch-readiness gate and `RQ-1`; it is not a prerequisite for beginning that same qualification run. |
 
 Changing an owner, artifact, target, compatibility behavior, verification command, or required evidence level invalidates prior acceptance and returns the record to `Uncommitted` until the changed commitment is accepted. A failed compatibility command makes the dependency unavailable and blocks consumers even if the record was previously `Available`.
 
-`Committed` permits story readiness and contract/package work only. The register owner's compatibility command against the exact committed target is the sole permitted execution of a `Committed` seam, and only to establish `Available`; it does not authorize any consuming runtime, test, or qualification path. No other runtime, test, or qualification path may execute the seam until the record is `Available` and that command has passed against the exact target used by the execution.
+**Owner qualification.** At `Committed`, only the owner named in the record may exercise the seam, solely through its registered compatibility command on the exact accepted target with the pinned inputs. The first live Level 4 run must exercise the installed component out of process over its real transport. Record the harness, environment, target and input digests, timestamps, case results, persisted end state and sanitized evidence links. Fixtures alone, skipped cases and refusal-only runs cannot establish availability.
 
-A runtime, test, or qualification path that would execute a seam whose record is not `Available` fails closed with the typed outcome `DependencyNotAvailable` naming the record (PRD FR-21). `RQ-1` records the same code for every record in its qualification profile that is not `Available` (PRD FR-28).
+**Dependencies of the verifier.** Every other seam the command exercises must already be `Available` with passing verification at the target used. If the verifier needs another `Committed` seam, stop until it becomes `Available` or the affected owners explicitly approve and register a bounded joint procedure. It must specify the participating records, exact targets and inputs, commands, run order and pass criteria. Only those owners may run it. Consumer paths stay closed throughout. The [Story 5.4 cohort](#oq-54-1--bounded-owner-qualification-cohort) applies only to its original records. No joint procedure is approved here for the replacements.
+
+**Consumer work.** `Committed` satisfies this dependency's story entry gate for local development and contract or package work without executing the seam. Consumer runtime, tests and qualification require `Available` and a passing command against the exact target in use. A target mismatch blocks use.
+
+Any consumer path that lacks either `Available` status or a passing result at the exact target fails closed with the typed outcome `DependencyNotAvailable` naming the record (PRD FR-21). `RQ-1` records the same code for every record in its qualification profile that is not `Available` (PRD FR-28).
 
 ## Critical Dependency Records
 

@@ -2,7 +2,7 @@
 title: Hexalith Agents
 status: final
 created: 2026-06-23
-updated: 2026-12-26
+updated: 2026-12-27
 type: "prd"
 ---
 
@@ -910,7 +910,11 @@ A critical external dependency is implementation-ready only when its external de
 8. Accepted status.
 9. Consuming stories.
 
-An `Uncommitted` status, missing target, or missing compatibility verification command blocks every consuming story from `ready-for-dev`. The register's third status, `Available`, means the committed target is installed and consumable and its executable compatibility command passes with live Level 4 evidence: `Committed` unblocks `ready-for-dev`, `Available` is required before any runtime, test, or qualification path executes the seam (FR-21), and each release profile (`RQ-R0`, `RQ-R1a`, `RQ-R1b`, `RQ-R2`/`RQ-1`) requires every dependency in its qualification profile to be `Available` (FR-28).
+**Dependency sequencing approved 2026-12-27.** Apply the [register status rules](../external-dependency-register.md#accepted-status-semantics) to each dependency, including staged replacements.
+
+- **`Uncommitted`** blocks every consuming story from `ready-for-dev` and prohibits execution of the seam. The record stays here until the owning maintainer explicitly accepts all nine fields in the register, including an immutable target, an integration date and an executable verification command.
+- **`Committed`** begins on that acceptance. It satisfies this dependency's entry gate for local development and contract or package work. Only the owner may exercise the seam, solely through the registered compatibility command against the exact accepted target to establish availability. The register governs any dependencies that command exercises.
+- **`Available`** requires a consumable installation and a passing owner command with live Level 4 component evidence at that exact target. Every consumer runtime, test or qualification path requires `Available` and a passing result for the target it uses (FR-21). Each release profile requires this for every dependency it consumes, with separate Level 5 cross-system proof and all applicable release gates (FR-28, [§11](#11-evidence-and-release-qualification)).
 
 **Unbundled staged V1 dependency scope (2026-12-26):** Under [ADR-0001](../../../docs/decisions/adr-0001-claim-check-content-vault-and-staged-release-profiles.md) and [scope-amendment-2026-12-26-staged-v1-claim-check.md](../scope-amendment-2026-12-26-staged-v1-claim-check.md), target replacement 9-field owner commitments split the monolithic seams by release profile:
 
@@ -918,7 +922,7 @@ An `Uncommitted` status, missing target, or missing compatibility verification c
 - **`RQ-R1` (Shippable Conversational V1):** `RQ-R0` + `EXT-CONV-AI-1` (six core seams), `EXT-PROVIDER-1` (Inference Bureau HTTP adapter), `EXT-TOKEN-1`, `EXT-SAFETY-1`, `EXT-TOPOLOGY-1` (`SingleNodePilot` qualification harness), plus **`EXT-CONTENT-VAULT-1`** (Platform-composed Dapr Content Vault for `RQ-R1b`; omitted in optional ephemeral `RQ-R1a`), and `EXT-CONV-UI-1` (required for the Conversation-surface **Call hexa** action; backend/API + Admin UI `RQ-R1` qualification need not block on it). `EXT-CONV-RETRACTION-1` is excluded from `RQ-R1` under resolved OQ-23 Option b.
 - **`RQ-R2` (Regulated Enterprise Governance — deferred):** `EXT-PARTIES-HISTORY-CUSTODY-1`, `EXT-HOST-GOVERNANCE-1`, `EXT-SECRETS-CUSTODY-1`, `EXT-EXPORT-STORE-1`, and `EXT-PROTECTION-1` (retained intact for future modules or `RQ-R2`).
 
-No existing `EXT-*` record's `AcceptedStatus`, target commit, date, or command changes here; each target unbundled seam remains `Uncommitted` until its owning maintainer supplies a complete 9-field commitment and passes live Level 4 verification in the external dependency register. Concrete ownership, targets, commands, status, and story mappings remain authoritative only in the external dependency register.
+Each replacement needs its own nine-field acceptance for `Committed` and its own live Level 4 proof for `Available`. A retained design choice such as Branch B conveys no acceptance or evidence from the bundled record. The [external dependency register](../external-dependency-register.md) alone governs owners, targets, dates, commands, statuses and consuming stories. This decision changes no existing record.
 
 Register gate rules (moved here from FR-21): a critical external dependency is not implementation-ready until its register entry satisfies every commitment field above, and the `ready-for-dev` block above applies to every consuming story; a change to an entry's required artifact after acceptance returns the entry to `Uncommitted` until its owner re-accepts the changed artifact; a story completed while a dependency it consumes was `Uncommitted` is recorded as non-conformant against this gate, with the dependency, the story, and the date captured in the register, and narrowing a story's scope to avoid executing the seam does not clear that record (OQ-17).
 
