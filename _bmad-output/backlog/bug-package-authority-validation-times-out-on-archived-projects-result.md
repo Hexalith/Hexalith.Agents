@@ -1,7 +1,7 @@
 ---
 title: "Package authority validation times out on archived evidence projects"
 ticket: 1
-status: built
+status: done
 interactive: true
 review: "medium"
 baseline_revision: "d0f8119ffb5f91daff65921098978d1d0895b288"
