@@ -1,9 +1,12 @@
-# Historical evidence harnesses. They import absolute paths from other
-# machines and are outside the Agents consumer graph.
+# Historical evidence harnesses and reviewer probes. They are retained for
+# historical evidence only and are outside the Agents consumer graph.
 _bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/custody-continuation/focused-harness/CustodyFocused.csproj
 _bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/host-continuation/focused-harness/OwnedCustody.csproj
 _bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/host-continuation/focused-harness/OwnedTests.csproj
 _bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/protection-continuation/focused-harness/ProtectionFocused.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision6-current-review-20261009T075124Z/reviewer-probes/count-probe.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision6-current-review-20261009T075124Z/reviewer-probes/worker-probe.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/review-corrections/focused-sdk-harness.csproj
 _bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/review-corrections/gateway-harness/Gateway.Protected.Focused.csproj
 
 # Frozen Platform custody source snapshots, retained for historical evidence only.
@@ -43,6 +46,60 @@ _bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20
 _bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision6-current-review-20261009T075124Z/source/platform/tests/Hexalith.Platform.Custody.Tests/Hexalith.Platform.Custody.Tests.csproj
 _bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision7-current-review-20261009T094345Z/source/platform/src/Hexalith.Platform.Custody/Hexalith.Platform.Custody.csproj
 _bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision7-current-review-20261009T094345Z/source/platform/tests/Hexalith.Platform.Custody.Tests/Hexalith.Platform.Custody.Tests.csproj
+
+# Frozen Conversations and EventStore source snapshots, retained for historical evidence only.
+# They are outside Hexalith.Agents.slnx and intentionally retain their original snapshots.
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/discovery-continuation/namespace-before/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/discovery-continuation/worker-before/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/paused-20261008T163407Z/saved-source/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/paused-20261008T163407Z/saved-source/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/paused-20261008T163407Z/saved-source/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/protection-continuation/adapter-project-before/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/owner-current-source-handoff-20261008T193700Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/owner-current-source-handoff-20261008T193700Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/owner-current-source-handoff-20261008T193700Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/owner-current-source-handoff-20261008T193800Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/owner-current-source-handoff-20261008T193800Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/owner-current-source-handoff-20261008T193800Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-1/engineering-source-freeze-20261008T214737Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-1/engineering-source-freeze-20261008T214737Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-1/engineering-source-freeze-20261008T214737Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-1/engineering-source-freeze-20261008T214802Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-1/engineering-source-freeze-20261008T214802Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-1/engineering-source-freeze-20261008T214802Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-6/after/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/revision-6/standalone-delivery-pump-budget/before/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-current-review-20261008T193950Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-current-review-20261008T193950Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-current-review-20261008T193950Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-preliminary-current-review-20261008T185500Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-preliminary-current-review-20261008T185500Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-preliminary-current-review-20261008T185500Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision1-current-review-20261008T214937Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision1-current-review-20261008T214937Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision1-current-review-20261008T214937Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision1-preliminary-20261008T213334Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision1-preliminary-20261008T213334Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision1-preliminary-20261008T213334Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision2-current-review-20261008T2327Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision2-current-review-20261008T2327Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision2-current-review-20261008T2327Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision3-current-review-20261009T003112Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision3-current-review-20261009T003112Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision3-current-review-20261009T003112Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision4-current-review-20261009T014502Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision4-current-review-20261009T014502Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision4-current-review-20261009T014502Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision5-current-review-20261009T024940Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision5-current-review-20261009T024940Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision5-current-review-20261009T024940Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision6-current-review-20261009T075124Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision6-current-review-20261009T075124Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision6-current-review-20261009T075124Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision7-authorization/current-before-engineering/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision7-current-review-20261009T094345Z/source/conversations/src/Hexalith.Conversations.Server/Hexalith.Conversations.Server.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision7-current-review-20261009T094345Z/source/eventstore/src/Hexalith.EventStore.Client/Hexalith.EventStore.Client.csproj
+_bmad-output/implementation-artifacts/tests/owner-delivery-2026-10-08/resumed-20261008T171001Z/root-revision7-current-review-20261009T094345Z/source/eventstore/tests/Hexalith.EventStore.PayloadProtection.Tests/Hexalith.EventStore.PayloadProtection.Tests.csproj
 
 # Frozen foreign Platform evidence outside the Agents product and consumer graph.
 _bmad-output/implementation-artifacts/tests/deferred-state-dependencies-2026-11-16/coordinator-final-dependencies/platform/catalog/20261116T134852Z-668b8b128a6b4ff098a9ce224c0649ed/artifacts/platform-components/catalog-reader/Hexalith.Platform.CatalogBuilder.csproj
