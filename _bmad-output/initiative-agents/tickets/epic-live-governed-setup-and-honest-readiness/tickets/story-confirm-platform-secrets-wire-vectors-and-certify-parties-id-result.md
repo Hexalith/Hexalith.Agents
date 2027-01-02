@@ -1,7 +1,7 @@
 ---
 title: "Confirm Platform Secrets Wire Vectors And Certify Parties Identity Contract Vectors"
 ticket: 28
-status: built
+status: done
 interactive: true
 review: medium
 baseline_revision: "617a5c2e077e02a1fba5bbdf21e7e9dad0ae4ec9"
