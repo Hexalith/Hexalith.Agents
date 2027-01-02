@@ -1,3 +1,5 @@
+next_id = 28
+
 [[entry]]
 id = 1
 type = "story"
@@ -231,6 +233,21 @@ hitl = false
 risk = "medium"
 refine = true
 notes = ["Target profile: RQ-R0. Follow-up to completed Story 5.3 without modifying 5.3's done plan; matches external-dependency-register.md NC-5.3 ClosureEvidence by completing contract/migration/port work here (consumed by Stories 5.5 and 5.7) and handing live EXT-SECRETS-BASE-1 + Dapr sidecar proof to Story 5.6."]
+
+[[entry]]
+id = 28
+type = "story"
+title = "Confirm Platform Secrets Wire Vectors And Certify Parties Identity Contract Vectors"
+description = "Confirm Agents' byte-level `SoloOperatorV1` manifest and `TrustedEnvelope` wire vectors for Platform Story `12.5` (`EXT-SECRETS-BASE-1`) and certify Agents' offline Branch B assignment, retry, membership-request, action, and 41-case AD-8 decision vectors for Parties Story `13` (`EXT-PARTIES-IDENTITY-1`) via deterministic contract tests and a content-addressed confirmation record. Keep Story `5.26` blocked, Story `5.27` uncreated, and all fail-closed runtime guards and `NOT READY` gates unchanged."
+verify = "Build and run the new offline wire-vector and AD-8 contract test suites plus `python3 references/Hexalith.Builds/check.py` (Release/package mode, zero failures or skips), verify the recorded vector SHA-256 digests match Platform `12.5` and Parties `13`, and confirm zero changes to production runtime guards, Server routes, or register statuses."
+covers = ["R2", "R7", "R8", "R10", "R12", "R13", "R15"]
+context = ["_bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/evidence/story-5-26-owner-commitments-2026-12-27.md", "_bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md", "_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md", "_bmad-output/initiative-agents/external-dependency-register.md", "_bmad-output/initiative-agents/launch-readiness-register.md", "CONTRIBUTING.md"]
+references = ["owner handoff — _bmad-output/initiative-agents/tickets/epic-live-governed-setup-and-honest-readiness/evidence/story-5-26-owner-commitments-2026-12-27.md, Next owner work and Evidence boundary", "scope — _bmad-output/initiative-agents/scope-amendment-2026-12-26-staged-v1-claim-check.md, Section 1 (RQ-R0) and Section 4 (Binding release and security guardrails)", "architecture — _bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md, AD-7, AD-8, AD-17 (SoloOperatorV1 release manifest), AD-29, and AD-30", "dependency — _bmad-output/initiative-agents/external-dependency-register.md, Approved architectural decoupling direction and landed PRD amendment — 2026-12-26", "release authority — _bmad-output/initiative-agents/launch-readiness-register.md, Approved staged release direction and landed PRD amendment — 2026-12-26", "Platform 12.5 runbook — https://github.com/Hexalith/Hexalith.Platform/blob/3bfe61806006ffb907b5b9c7d316111f5bdb865a/eng/ext-secrets-base-1/README.md, Owner service protocol", "Parties 13 contract — https://github.com/Hexalith/Hexalith.Parties/blob/81df6015065463d74d103a76fb04a4fafe7d24cd/eng/installed-identity/owner-contract.md, Owner service exchange", "build — CONTRIBUTING.md, Build and test"]
+after = [2, 24, 25]
+hitl = false
+risk = "medium"
+refine = true
+notes = ["Target profile: RQ-R0 (offline owner-prerequisite return only; zero production runtime edits, zero external execution). Assigned id 28 via next_id = 28 so prospective Story 5.27 stays uncreated until EXT-HOST-BASE-1, EXT-SECRETS-BASE-1, and EXT-PARTIES-IDENTITY-1 all reach Committed; Story 5.26 stays blocked with after = [2, 23, 24, 25] unchanged."]
 
 [[entry]]
 id = 26
