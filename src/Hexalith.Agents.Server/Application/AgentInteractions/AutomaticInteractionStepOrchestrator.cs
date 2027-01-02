@@ -14,8 +14,9 @@ namespace Hexalith.Agents.Server.Application.AgentInteractions;
 
 /// <summary>Owner checkpoints with one generation activity; replay returns recorded EventStore truth.</summary>
 public sealed class AutomaticInteractionStepOrchestrator(IConversationAgentStateReader directoryReader, IAgentInteractionStateReader interactionReader,
-    IAgentCommandDispatcher dispatcher, IAutomaticInteractionStepEffects effects)
+    IAgentCommandDispatcher dispatcher, IAutomaticInteractionStepEffects effects, TimeProvider? clock = null)
 {
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private static readonly AutomaticInteractionStep[] _sequence =
     [
         AutomaticInteractionStep.WorkflowStartCheckpoint, AutomaticInteractionStep.RateAdmissionAuthorized, AutomaticInteractionStep.OpenInteractionLeaseAuthorized,
@@ -301,7 +302,7 @@ public sealed class AutomaticInteractionStepOrchestrator(IConversationAgentState
                 bool matched = await observed().ConfigureAwait(false);
                 ct.ThrowIfCancellationRequested();
                 if (matched) { return; }
-                if (checkpoint < 63) { await Task.Delay(TimeSpan.FromMilliseconds(Math.Min(200, 25 * (checkpoint + 1))), ct).ConfigureAwait(false); }
+                if (checkpoint < 63) { await Task.Delay(TimeSpan.FromMilliseconds(Math.Min(200, 25 * (checkpoint + 1))), _clock, ct).ConfigureAwait(false); }
             }
             ct.ThrowIfCancellationRequested();
             throw new AutomaticInteractionCheckpointUnavailableException();

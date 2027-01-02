@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Hexalith.Agents.AgentInteraction;
 using Hexalith.Agents.ConversationAgentState;
@@ -137,7 +136,7 @@ public sealed class AutomaticInteractionIntakeRecoveryTests
         var fixture = new AutomaticInteractionReplayFixture(); var dispatcher = Substitute.For<IAgentCommandDispatcher>(); int submitted = 0;
         dispatcher.DispatchAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>()).Returns(call =>
         { submitted++; var intent = call.ArgAt<AgentCommandIntent>(0); return Task.FromResult(new SubmitCommandResponse(intent.CorrelationId, MessageId: intent.MessageId)); });
-        var recovery = new InteractionOutboxRecoveryOrchestrator(fixture, fixture, dispatcher, fixture);
+        var recovery = new InteractionOutboxRecoveryOrchestrator(fixture, fixture, dispatcher, fixture, fixture.Clock);
         var intake = new AutomaticInteractionIntakeOrchestrator(fixture, Substitute.For<IAgentDependencyAvailability>(), fixture, fixture, dispatcher, recovery);
         var result = await intake.ExecuteAsync(fixture.Request, CancellationToken.None);
         result.Status.ShouldBe(AutomaticInteractionIntakeStatus.RecoveryRequired); result.AgentInteractionId.ShouldBe(fixture.InteractionId);
@@ -191,7 +190,7 @@ public sealed class AutomaticInteractionIntakeRecoveryTests
             if (invisibleReads > 0) { invisibleReads--; hiddenRevisions.Add(invisibleDirectory!.Revision); return invisibleDirectory; }
             return fixture.Directory;
         });
-        var recovery = new InteractionOutboxRecoveryOrchestrator(reader, fixture, dispatcher, fixture);
+        var recovery = new InteractionOutboxRecoveryOrchestrator(reader, fixture, dispatcher, fixture, fixture.Clock);
         var intake = new AutomaticInteractionIntakeOrchestrator(fixture, Substitute.For<IAgentDependencyAvailability>(), fixture, reader, dispatcher, recovery);
         var result = await intake.ExecuteAsync(fixture.Request, CancellationToken.None);
         var expectedStatus = scenario switch
@@ -245,22 +244,23 @@ public sealed class AutomaticInteractionIntakeRecoveryTests
     public async Task RepeatedRevisionContentionIsPacedAndExhaustsWithoutCreatingTheInteraction()
     {
         var fixture = new AutomaticInteractionReplayFixture { PersistRejections = true };
+        var clock = new AutoAdvancingTimeProvider();
         var dispatcher = Substitute.For<IAgentCommandDispatcher>(); var registrations = new List<AgentCommandIntent>(); var submittedAt = new List<long>();
         dispatcher.DispatchAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>()).Returns(async call =>
         {
             var intent = call.ArgAt<AgentCommandIntent>(0); var ct = call.ArgAt<CancellationToken>(1);
-            intent.CommandType.ShouldBe(nameof(RegisterInteractionPermit)); registrations.Add(intent); submittedAt.Add(Stopwatch.GetTimestamp());
+            intent.CommandType.ShouldBe(nameof(RegisterInteractionPermit)); registrations.Add(intent); submittedAt.Add(clock.GetTimestamp());
             var command = JsonSerializer.Deserialize<RegisterInteractionPermit>(intent.Payload).ShouldNotBeNull();
             await RegisterCompetingPermitAsync(fixture, command.Permit, registrations.Count, ct);
             return await fixture.DispatchAsync(intent, ct);
         });
-        var recovery = new InteractionOutboxRecoveryOrchestrator(fixture, fixture, dispatcher, fixture);
+        var recovery = new InteractionOutboxRecoveryOrchestrator(fixture, fixture, dispatcher, fixture, clock);
         var intake = new AutomaticInteractionIntakeOrchestrator(fixture, Substitute.For<IAgentDependencyAvailability>(), fixture, fixture, dispatcher, recovery);
-        long started = Stopwatch.GetTimestamp();
+        long started = clock.GetTimestamp();
         (await intake.ExecuteAsync(fixture.Request, CancellationToken.None)).Status.ShouldBe(AutomaticInteractionIntakeStatus.RecoveryRequired);
-        Stopwatch.GetElapsedTime(started).ShouldBeGreaterThanOrEqualTo(TimeSpan.FromSeconds(10)); registrations.Count.ShouldBe(65);
+        clock.GetElapsedTime(started).ShouldBeGreaterThanOrEqualTo(TimeSpan.FromSeconds(10)); registrations.Count.ShouldBe(65);
         for (int i = 2; i < submittedAt.Count; i++)
-        { Stopwatch.GetElapsedTime(submittedAt[i - 1], submittedAt[i]).ShouldBeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(20)); }
+        { clock.GetElapsedTime(submittedAt[i - 1], submittedAt[i]).ShouldBeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(20)); }
         string permit = JsonSerializer.Serialize(JsonSerializer.Deserialize<RegisterInteractionPermit>(registrations[0].Payload)!.Permit);
         for (int i = 0; i < registrations.Count; i++)
         {
@@ -305,7 +305,7 @@ public sealed class AutomaticInteractionIntakeRecoveryTests
             if (++observations == 4 && pending is not null) { var append = pending; pending = null; await fixture.DispatchAsync(append, call.ArgAt<CancellationToken>(2)); }
             return fixture.Directory;
         });
-        var recovery = new InteractionOutboxRecoveryOrchestrator(reader, fixture, dispatcher, fixture);
+        var recovery = new InteractionOutboxRecoveryOrchestrator(reader, fixture, dispatcher, fixture, fixture.Clock);
         var intake = new AutomaticInteractionIntakeOrchestrator(fixture, Substitute.For<IAgentDependencyAvailability>(), fixture, reader, dispatcher, recovery);
         (await intake.ExecuteAsync(fixture.Request, CancellationToken.None)).Status.ShouldBe(AutomaticInteractionIntakeStatus.Scheduled);
         fixture.Directory!.Permits.Count.ShouldBe(1); fixture.Directory.Acknowledgements.Count.ShouldBe(1);

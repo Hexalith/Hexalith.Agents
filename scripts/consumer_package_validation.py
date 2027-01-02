@@ -8,6 +8,12 @@ from urllib.parse import unquote,urlparse
 from xml.etree import ElementTree
 from xml.sax.saxutils import quoteattr
 ROOT = Path(__file__).resolve().parents[1]
+_LD_INIT_RE = re.compile(r"calling init: ([^\r\n]+)")
+_STRACE_RESUMED_RE = re.compile(r"<\.\.\. (\w+) resumed>(.*)")
+_STRACE_EXEC_RE = re.compile(r"execve(?:at)?\(")
+_STRACE_EXEC_OK_RE = re.compile(r"= 0$")
+_STRACE_CHILD_RE = re.compile(r"(?:clone3?|fork|vfork)\(.*\)\s+= (\d+)$")
+_STRACE_EXIT_RE = re.compile(r"\+\+\+ (?:exited with \d+|killed by [\w ]+(?: \(core dumped\))?) \+\+\+")
 
 def package_identity(path: Path) -> tuple[str, str]:
     """Return package id and version from one archive."""
@@ -48,8 +54,8 @@ def normalize_disclosure_path(value: str) -> str:
 
 def active_import_paths(expanded: str) -> list[str]:
     """Read MSBuild's active import filename comment lines, without extension filtering."""
-    return [line.strip() for line in expanded.splitlines()
-        if Path(line.strip()).is_absolute() and Path(line.strip()).is_file()]
+    return [candidate for line in expanded.splitlines()
+        if (candidate := line.strip()) and os.path.isabs(candidate) and os.path.isfile(candidate)]
 
 
 def archive_file_inventory(archive: zipfile.ZipFile) -> set[str]:
@@ -69,7 +75,7 @@ def archive_file_inventory(archive: zipfile.ZipFile) -> set[str]:
     return members
 
 
-def executable_asset_receipt(assets: dict, packages: Path, analyzers: list[str], imports: list[str], consumer_root: Path | None = None, observation: dict | None = None) -> dict:
+def executable_asset_receipt(assets: dict, packages: Path, analyzers: list[str], imports: list[str], consumer_root: Path | None = None, observation: dict | None = None, *, include_available: bool = True) -> dict:
     """Separate selected compiler/import inputs from merely available package archive members."""
     owned = []
     available = []
@@ -84,23 +90,33 @@ def executable_asset_receipt(assets: dict, packages: Path, analyzers: list[str],
         with zipfile.ZipFile(archive_path) as archive:
             members = archive_file_inventory(archive)
         owned.append((package_root, package_id, version, set(library.get("files", [])), members))
-        for name in library.get("files", []):
-            if name.startswith(("analyzers/", "build/", "buildTransitive/", "buildMultiTargeting/")) or name.casefold().endswith((".dll", ".exe", ".so", ".dylib")):
-                path = package_root / name
-                if path.is_file():
-                    available.append({"package": package_id, "version": version, "path": name,
-                        "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+        if include_available:
+            for name in library.get("files", []):
+                if name.startswith(("analyzers/", "build/", "buildTransitive/", "buildMultiTargeting/")) or name.casefold().endswith((".dll", ".exe", ".so", ".dylib")):
+                    path = package_root / name
+                    if path.is_file():
+                        available.append({"package": package_id, "version": version, "path": name,
+                            "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
     selected, sdk, sdk_imports, generated, sdk_loads, generated_loads, sdk_native, system_native = [], [], [], [], [], [], [], []
     dotnet_root = Path(shutil.which("dotnet") or "dotnet").resolve().parent
+    dotnet_areas = tuple(dotnet_root / area for area in ("sdk", "packs", "sdk-manifests", "shared", "host"))
+    system_roots = tuple(Path(root).resolve() for root in ("/lib", "/lib64", "/usr/lib"))
+    resolved_consumer = consumer_root.resolve() if consumer_root is not None else None
+    resolved_consumer_obj = (consumer_root / "obj").resolve() if consumer_root is not None else None
     if observation is None:
         raise ValueError("consumer executable load observation is required")
+    observer_path = Path(observation["observer"]) if observation.get("observer") else None
+    digests: dict[Path, str] = {}
     kinds = (("analyzer", analyzers), ("import", imports), ("assembly", list(observation["loads"])), ("native", list(observation["nativeLoads"])))
     for kind, paths in kinds:
         for value in sorted(set(paths)):
             path = Path(value).resolve()
             if not path.is_file():
                 raise ValueError(f"selected {kind} does not exist: {path}")
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            digest = digests.get(path)
+            if digest is None:
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                digests[path] = digest
             if kind in ("assembly", "native") and observation["loads" if kind == "assembly" else "nativeLoads"][str(path)] != digest:
                 raise ValueError(f"observed executable bytes changed: {path}")
             for package_root, package_id, version, library_files, archive_files in owned:
@@ -109,28 +125,28 @@ def executable_asset_receipt(assets: dict, packages: Path, analyzers: list[str],
                     if relative not in library_files or relative not in archive_files:
                         raise ValueError(f"unowned executable consumer asset absent from exact archive/library inventory: {path}")
                     selected.append({"kind": kind, "package": package_id, "version": version,
-                        "path": path.relative_to(package_root).as_posix(),
-                        "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+                        "path": relative,
+                        "sha256": digest})
                     break
             else:
-                if any(path.is_relative_to(dotnet_root / area) for area in ("sdk", "packs", "sdk-manifests", "shared", "host")):
+                if any(path.is_relative_to(area) for area in dotnet_areas):
                     entry = {"path": path.relative_to(dotnet_root).as_posix(),
-                        "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                        "sha256": digest}
                     (sdk if kind == "analyzer" else sdk_imports if kind == "import" else sdk_loads if kind == "assembly" else sdk_native).append(entry)
-                elif kind == "native" and any(path.is_relative_to(Path(root).resolve()) for root in ("/lib", "/lib64", "/usr/lib")):
+                elif kind == "native" and any(path.is_relative_to(root) for root in system_roots):
                     system_native.append({"path": str(path), "sha256": digest})
-                elif kind == "assembly" and path == Path(observation["observer"]):
-                    generated_loads.append({"kind": "observer", "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
-                elif (kind == "import" and consumer_root is not None
-                        and ((path.parent == (consumer_root / "obj").resolve()
+                elif kind == "assembly" and observer_path is not None and path == observer_path:
+                    generated_loads.append({"kind": "observer", "sha256": digest})
+                elif (kind == "import" and resolved_consumer is not None
+                        and ((path.parent == resolved_consumer_obj
                               and path.name.endswith((".csproj.nuget.g.props", ".csproj.nuget.g.targets")))
-                             or path == (consumer_root / "Directory.Packages.props").resolve()
-                             or path == (consumer_root / "PackageConsumer.csproj").resolve()
-                             or path == (consumer_root / "Consumer.csproj").resolve()
-                             or (path.parent == consumer_root.resolve()
+                             or path == resolved_consumer / "Directory.Packages.props"
+                             or path == resolved_consumer / "PackageConsumer.csproj"
+                             or path == resolved_consumer / "Consumer.csproj"
+                             or (path.parent == resolved_consumer
                                  and path.name in ("Directory.Build.props", "Directory.Build.targets")
                                  and path.read_bytes() == b"<Project />\n"))):
-                    generated.append({"path": path.relative_to(consumer_root).as_posix()})
+                    generated.append({"path": path.relative_to(resolved_consumer).as_posix()})
                 else:
                     raise ValueError(f"unowned executable consumer asset: {path}")
     key = lambda entry: json.dumps(entry, sort_keys=True)
@@ -306,11 +322,11 @@ def validate_consumer_assets(directory: Path, package_directory: Path, identitie
         raise ValueError(f"isolated consumer assets disclose repository source paths: {disclosed}")
 
 
-def consumer_receipt(directory: Path, label: str, observation: dict) -> dict:
+def consumer_receipt(directory: Path, label: str, observation: dict, *, include_available: bool = True) -> dict:
     """Qualify the exact observed build through the shared schema-3 ownership policy."""
     assets = json.loads((directory / "obj/project.assets.json").read_text())
     return {"consumer": label, **executable_asset_receipt(assets, directory / "packages",
-        observation["analyzers"], observation["imports"], directory, observation)}
+        observation["analyzers"], observation["imports"], directory, observation, include_available=include_available)}
 
 def check_consumer_prerequisites(require_compiler: bool = True) -> None:
     """Refuse unsupported qualification before restore, builds or package code can run."""
@@ -351,7 +367,7 @@ def immutable_package_inputs(packages: Path):
 def read_load_observation(traces: Path, observer: Path) -> dict:
     """Require completed MSBuild and compiler traces and retain exact loaded bytes."""
     files = sorted(traces.glob("*.loads"))
-    loads, processes = {}, []
+    loads, processes, verified = {}, [], {}
     for trace in files:
         rows = []
         for line in trace.read_text(encoding="utf-8").splitlines():
@@ -366,7 +382,13 @@ def read_load_observation(traces: Path, observer: Path) -> dict:
             if kind != "assembly":
                 raise ValueError(f"unattributed executable load: {kind} {value}")
             path = Path(value).resolve()
-            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            actual_digest = verified.get(path)
+            if actual_digest is None:
+                if not path.is_file():
+                    raise ValueError(f"observed executable bytes changed: {path}")
+                actual_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                verified[path] = actual_digest
+            if actual_digest != digest:
                 raise ValueError(f"observed executable bytes changed: {path}")
             loads[str(path)] = digest
     if not any(Path(path).name.casefold() == "microsoft.build.dll" for path in loads) or not any(name.casefold() == "csc.dll" for name in processes):
@@ -388,14 +410,20 @@ def read_load_observation(traces: Path, observer: Path) -> dict:
         raise ValueError("independent process observation found unobserved child execution")
     native = {}
     for trace in native_files:
-        paths = re.findall(r"calling init: ([^\r\n]+)", trace.read_text(encoding="utf-8"))
+        paths = _LD_INIT_RE.findall(trace.read_text(encoding="utf-8"))
         if not paths:
             raise ValueError("native executable load observation is missing")
         for value in paths:
             path = Path(value.strip()).resolve()
-            if not path.is_file():
-                raise ValueError(f"observed native executable is missing: {path}")
-            native[str(path)] = hashlib.sha256(path.read_bytes()).hexdigest()
+            key = str(path)
+            if key not in native:
+                if not path.is_file():
+                    raise ValueError(f"observed native executable is missing: {path}")
+                actual_digest = verified.get(path)
+                if actual_digest is None:
+                    actual_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                    verified[path] = actual_digest
+                native[key] = actual_digest
     return {"loads": loads, "nativeLoads": native, "processes": sorted(processes), "observer": str(observer.resolve())}
 
 
@@ -416,6 +444,26 @@ def prepare_hook_observer(directory: Path) -> None:
         '<TargetFramework>net11.0</TargetFramework><Nullable>enable</Nullable>'
         '<UseSharedCompilation>false</UseSharedCompilation><NuGetAudit>true</NuGetAudit>'
         '</PropertyGroup></Project>')
+
+
+def hook_observation_env(directory: Path, observer_dll: Path | None = None) -> dict[str, str]:
+    """Build an isolated subprocess environment without mutating process-global os.environ."""
+    traces = directory / "obj/assembly-loads"
+    traces.mkdir(parents=True, exist_ok=True)
+    environment = dict(os.environ)
+    observer = (observer_dll or (directory / "obj/load-observer/bin/Release/net11.0/Observer.dll")).resolve()
+    environment["DOTNET_STARTUP_HOOKS"] = os.pathsep.join(
+        filter(None, [environment.get("DOTNET_STARTUP_HOOKS"), str(observer)])
+    )
+    environment["AGENTS_CONSUMER_LOAD_TRACE"] = str(traces.resolve())
+    environment["NUGET_PACKAGES"] = str((directory / "packages").resolve())
+    environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0"
+    environment["MSBUILDDISABLENODEREUSE"] = "1"
+    # strace enables LD_DEBUG only for the tracee. Absolute output survives a
+    # compiler child changing its working directory without tracing strace itself.
+    environment.pop("LD_DEBUG", None)
+    environment["LD_DEBUG_OUTPUT"] = str((traces / "native").resolve())
+    return environment
 
 
 @contextlib.contextmanager
@@ -476,21 +524,21 @@ def strace_process_inventory(traces: Path) -> None:
                 if name in ("clone", "clone3", "fork", "vfork", "execve", "execveat"):
                     pending[name] = line.split("<unfinished ...>")[0]
                 continue
-            resumed = re.match(r"<\.\.\. (\w+) resumed>(.*)", line)
+            resumed = _STRACE_RESUMED_RE.match(line)
             if resumed:
                 name = resumed[1]
                 if name in pending:
                     line = pending.pop(name) + resumed[2]
                 elif name in ("clone", "clone3", "fork", "vfork", "execve", "execveat"):
                     raise ValueError("incomplete strace process observation")
-            if re.match(r"execve(?:at)?\(", line) and re.search(r"= 0$", line):
+            if _STRACE_EXEC_RE.match(line) and _STRACE_EXEC_OK_RE.search(line):
                 executed.append(pid)
-            child = re.match(r"(?:clone3?|fork|vfork)\(.*\)\s+= (\d+)$", line)
+            child = _STRACE_CHILD_RE.match(line)
             if child:
                 tracees.add(child[1])
                 if "CLONE_THREAD" not in line:
                     created.add(child[1])
-            if re.fullmatch(r"\+\+\+ (?:exited with \d+|killed by [\w ]+(?: \(core dumped\))?) \+\+\+", line):
+            if _STRACE_EXIT_RE.fullmatch(line):
                 complete.add(pid)
         if pending:
             raise ValueError("incomplete strace process observation")
@@ -506,12 +554,12 @@ def strace_process_inventory(traces: Path) -> None:
     (traces / "processes.log").write_text("\n".join(rows) + "\n")
 
 
-def hook_observation(directory: Path, evaluation: str) -> dict:
+def hook_observation(directory: Path, evaluation: str, observer: Path | None = None) -> dict:
     """Bind the actual hook compiler/loader/process traces to the common schema-2 receipt."""
     traces = directory / "obj/assembly-loads"
     strace_process_inventory(traces)
-    observer = directory / "obj/load-observer/bin/Release/net11.0/Observer.dll"
-    observation = read_load_observation(traces, observer)
+    resolved_observer = observer or (directory / "obj/load-observer/bin/Release/net11.0/Observer.dll")
+    observation = read_load_observation(traces, resolved_observer)
     observation["analyzers"] = [item["Identity"] for item in json.loads(evaluation)["Items"]["Analyzer"]]
     observation["imports"] = active_import_paths((directory / "imports.xml").read_text())
     observation["systemProcessObserver"] = {"name": "strace", "sha256": hashlib.sha256(Path(shutil.which("strace")).read_bytes()).hexdigest()}

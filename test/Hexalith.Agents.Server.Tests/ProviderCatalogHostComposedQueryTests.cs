@@ -46,12 +46,13 @@ namespace Hexalith.Agents.Server.Tests;
 /// <see cref="EventStoreDomainServiceExtensions.UseEventStoreDomainService"/>) and the host-composed
 /// <see cref="AgentsDomainServiceAdministratorVerifier"/>.
 /// </summary>
-public sealed class ProviderCatalogHostComposedQueryTests
+public sealed class ProviderCatalogHostComposedQueryTests(ProviderCatalogHostComposedFixture fixture)
+    : IClassFixture<ProviderCatalogHostComposedFixture>
 {
     private const string Subject = "platform-operator-human";
     private const string TenantSubject = "tenant-admin-human";
-    private const string ChannelToken = "local-dw21-host-query-channel";
-    private const string Issuer = "local-dw21-host-query-issuer";
+    private const string ChannelToken = ProviderCatalogHostComposedFixture.ChannelToken;
+    private const string Issuer = ProviderCatalogHostComposedFixture.Issuer;
     private static readonly string _signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
 
     [Theory]
@@ -83,18 +84,17 @@ public sealed class ProviderCatalogHostComposedQueryTests
         bool detail,
         string scenario)
     {
-        var clock = new Story54TimeProvider();
+        Story54TimeProvider clock = fixture.Clock;
         var store = SeedCatalogStore();
         var gateway = CreateCurrentGateway(store);
-        var catalog = new FixtureProviderQueryRouteCatalog();
+        FixtureProviderQueryRouteCatalog catalog = fixture.Catalog;
 
-        WebApplicationBuilder builder = CreateDefaultDomainHostBuilder(catalog, store, gateway, clock);
-
+        ICurrentHumanActorSource? actors = null;
+        ICurrentTenantAuthoritySource? tenants = null;
         if (scenario != "default-unavailable-sources")
         {
-            var actors = Substitute.For<ICurrentHumanActorSource>();
-            var tenants = Substitute.For<ICurrentTenantAuthoritySource>();
-            var availability = Substitute.For<IAgentDependencyAvailability>();
+            actors = Substitute.For<ICurrentHumanActorSource>();
+            tenants = Substitute.For<ICurrentTenantAuthoritySource>();
 
             actors.ReadAsync("system", Subject, Arg.Any<CancellationToken>()).Returns(_ =>
             {
@@ -136,18 +136,13 @@ public sealed class ProviderCatalogHostComposedQueryTests
                     [new(1, "stable-operator", null, role, scenario != "revoked-operator")],
                     SourceAggregateId: "global-administrators"));
             });
-
-            builder.Services.Replace(ServiceDescriptor.Singleton(actors));
-            builder.Services.Replace(ServiceDescriptor.Singleton(tenants));
-            builder.Services.Replace(ServiceDescriptor.Singleton(availability));
         }
 
-        await using WebApplication app = builder.Build();
-        app.UseEventStoreDomainService();
+        using IDisposable binding = fixture.Bind(store, gateway, actors, tenants);
+        WebApplication app = fixture.GetApp(defaultUnavailableSources: scenario == "default-unavailable-sources");
         // Verify default composition wired the Agents-owned administrator verifier.
         app.Services.GetRequiredService<IDomainServiceAdministratorVerifier>()
             .ShouldBeOfType<AgentsDomainServiceAdministratorVerifier>();
-        await app.StartAsync(TestContext.Current.CancellationToken);
 
         object payload = detail
             ? new GetProviderCatalogEntryQuery("openai", "gpt-configured")
@@ -168,7 +163,7 @@ public sealed class ProviderCatalogHostComposedQueryTests
                 : new("authenticated-caller", [HttpAgentAdministrationContextProvider.PlatformOperatorRole], ["read_metadata"]),
         };
 
-        using HttpRequestMessage request = BuildQueryRequest(query, catalog, scenario);
+        using HttpRequestMessage request = BuildQueryRequest(query, catalog, scenario, fixture.SigningKey);
         using HttpClient client = app.GetTestClient();
         using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
@@ -443,7 +438,8 @@ public sealed class ProviderCatalogHostComposedQueryTests
     private static HttpRequestMessage BuildQueryRequest(
         QueryEnvelope query,
         FixtureProviderQueryRouteCatalog catalog,
-        string scenario)
+        string scenario,
+        string? signingKey = null)
     {
         DateTime issued = DateTime.UtcNow;
         Dictionary<string, object> claims = scenario == "workload-only-no-caller-authority"
@@ -461,7 +457,7 @@ public sealed class ProviderCatalogHostComposedQueryTests
             NotBefore = issued,
             Expires = issued.AddMinutes(2),
             Claims = claims,
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_signingKey)), SecurityAlgorithms.HmacSha256),
+            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey ?? _signingKey)), SecurityAlgorithms.HmacSha256),
         });
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/query")

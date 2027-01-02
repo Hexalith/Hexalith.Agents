@@ -35,12 +35,12 @@ using Shouldly;
 namespace Hexalith.Agents.Server.Tests;
 
 /// <summary>Actual SDK HTTP query prerequisites with synthetic authority, distinct from accepted owner/live evidence.</summary>
-public sealed class ProviderQueryEndpointPrerequisiteTests
+public sealed class ProviderQueryEndpointPrerequisiteTests(ProviderQueryPrerequisiteFixture fixture)
+    : IClassFixture<ProviderQueryPrerequisiteFixture>
 {
     private const string Subject = "authenticated-human";
-    private const string ChannelToken = "local-provider-query-channel";
-    private const string Issuer = "local-provider-query-issuer";
-    private static readonly string _signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+    private const string ChannelToken = ProviderQueryPrerequisiteFixture.ChannelToken;
+    private const string Issuer = ProviderQueryPrerequisiteFixture.Issuer;
 
     /// <summary>List and detail pass SDK authentication, catalog enrollment and independent current authority.</summary>
     [Theory]
@@ -72,11 +72,11 @@ public sealed class ProviderQueryEndpointPrerequisiteTests
     [InlineData(true, "wrong-catalog-generation")]
     public async Task HttpQueryRequiresBoundCallerVerifierAndCurrentAuthority(bool detail, string scenario)
     {
-        var clock = new Story54TimeProvider();
+        Story54TimeProvider clock = fixture.Clock;
+        IHttpContextAccessor accessor = fixture.Accessor;
+        FixtureProviderQueryRouteCatalog catalog = fixture.Catalog;
         var actors = Substitute.For<ICurrentHumanActorSource>();
         var tenants = Substitute.For<ICurrentTenantAuthoritySource>();
-        var availability = Substitute.For<IAgentDependencyAvailability>();
-        var accessor = new HttpContextAccessor();
         actors.ReadAsync("system", Subject, Arg.Any<CancellationToken>()).Returns(_ =>
         {
             HttpContext http = accessor.HttpContext.ShouldNotBeNull();
@@ -115,38 +115,7 @@ public sealed class ProviderQueryEndpointPrerequisiteTests
                 return Task.FromResult(scenario != "false-verifier" && claim.UserId == Subject
                     && claim.TenantId == "system" && claim.Domain == ProviderCatalogReadModelAddresses.Domain);
             });
-        var catalog = new FixtureProviderQueryRouteCatalog();
-        WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
-        builder.WebHost.UseTestServer();
-        builder.Logging.ClearProviders();
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            [DaprAppChannelToken.ConfigurationKey] = ChannelToken,
-            ["EventStore:DomainService:AppId"] = "agents",
-            ["Authentication:JwtBearer:Issuer"] = Issuer,
-            ["Authentication:JwtBearer:Audience"] = "hexalith-eventstore",
-            ["Authentication:JwtBearer:SigningKey"] = _signingKey,
-            ["Authentication:JwtBearer:AllowedAlgorithms:0"] = SecurityAlgorithms.HmacSha256,
-        });
-        builder.AddEventStoreDomainService(typeof(AgentsAssemblyMarker).Assembly);
-        builder.Services.AddSingleton<IRouteCatalogAuthority>(catalog);
-        builder.Services.Configure<RouteCatalogHostOptions>(options => options.Identity =
-            new("agents", "agents", "local-query-inventory", "local-query-topology", "local-query-authentication"));
-        builder.Services.AddSingleton<TimeProvider>(clock);
-        builder.Services.AddSingleton<IHttpContextAccessor>(accessor);
-        builder.Services.AddSingleton<IReadModelStore>(store);
-        builder.Services.AddSingleton<IReadModelBatchStore>(store);
-        builder.Services.AddSingleton(gateway);
-        builder.Services.AddSingleton<IAgentAdministrationContextProvider>(
-            new HttpAgentAdministrationContextProvider(accessor, tenants, actors, availability, clock));
-        builder.Services.AddSingleton<ITenantAccessReader>(new ProjectedTenantAccessReader(tenants, availability, clock, actors));
-        builder.Services.AddSingleton(Options.Create(new ProviderCatalogReadModelOptions { StateStoreName = "statestore" }));
-        builder.Services.AddTransient<IDomainQueryHandler, ListProviderCatalogEntriesQueryHandler>();
-        builder.Services.AddTransient<IDomainQueryHandler, GetProviderCatalogEntryQueryHandler>();
-        if (scenario != "missing-verifier") { builder.Services.AddSingleton(verifier); }
-        await using WebApplication app = builder.Build();
-        app.UseEventStoreDomainService();
-        await app.StartAsync(TestContext.Current.CancellationToken);
+        using IDisposable binding = fixture.Bind(store, gateway, actors, tenants, verifier);
         object payload = detail ? new GetProviderCatalogEntryQuery("provider", "model") : new ListProviderCatalogEntriesQuery(true);
         var query = new QueryEnvelope("system", ProviderCatalogReadModelAddresses.Domain, ProviderCatalogIdentity.EntryId("provider", "model"),
             detail ? GetProviderCatalogEntryQuery.QueryType : ListProviderCatalogEntriesQuery.QueryType,
@@ -155,7 +124,7 @@ public sealed class ProviderQueryEndpointPrerequisiteTests
             OriginalActorId = Subject,
             CallerAuthority = new("authenticated-caller", [HttpAgentAdministrationContextProvider.PlatformOperatorRole], ["read_metadata"]),
         };
-        string assertion = Assertion(query, scenario);
+        string assertion = Assertion(query, scenario, fixture.SigningKey);
         using var request = new HttpRequestMessage(HttpMethod.Post, "/query")
         {
             Content = JsonContent.Create(scenario == "wrong-human" ? query with { UserId = "foreign-human", OriginalActorId = "foreign-human" } : query),
@@ -164,7 +133,7 @@ public sealed class ProviderQueryEndpointPrerequisiteTests
         if (scenario != "missing-assertion") { request.Headers.Add(EventStoreWorkloadAuthenticationDefaults.AssertionHeaderName, assertion); }
         request.Headers.Add(RouteCatalogInvocationHandler.RootHeader, scenario == "wrong-catalog-generation" ? "foreign-root" : catalog.Snapshot.RootDigest);
         request.Headers.Add(RouteCatalogInvocationHandler.EpochHeader, "1");
-        using HttpClient client = app.GetTestClient();
+        using HttpClient client = fixture.CreateClient(includeVerifier: scenario != "missing-verifier");
 
         using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
@@ -237,7 +206,7 @@ public sealed class ProviderQueryEndpointPrerequisiteTests
         }
     }
 
-    private static string Assertion(QueryEnvelope query, string scenario)
+    private static string Assertion(QueryEnvelope query, string scenario, string signingKey)
     {
         DateTime issued = scenario == "expired-assertion" ? DateTime.UtcNow.AddMinutes(-10) : DateTime.UtcNow;
         Dictionary<string, object> claims = QueryCallerAuthorityBinding.Bind(query).ToDictionary(pair => pair.Key, pair => (object)pair.Value);
@@ -247,7 +216,7 @@ public sealed class ProviderQueryEndpointPrerequisiteTests
         return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(new SecurityTokenDescriptor
         {
             Issuer = Issuer, Audience = "agents", IssuedAt = issued, NotBefore = issued, Expires = issued.AddMinutes(2), Claims = claims,
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_signingKey)), SecurityAlgorithms.HmacSha256),
+            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)), SecurityAlgorithms.HmacSha256),
         });
     }
 }

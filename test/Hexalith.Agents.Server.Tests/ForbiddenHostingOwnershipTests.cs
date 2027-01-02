@@ -56,8 +56,12 @@ public sealed class ForbiddenHostingOwnershipTests
         ];
         string[] offenders = GovernedFiles("*")
             .Where(IsOwnedTextFile)
-            .Where(path => forbiddenTokens.Any(token =>
-                File.ReadAllText(path).Contains(token, StringComparison.OrdinalIgnoreCase)))
+            .Where(path =>
+            {
+                string content = File.ReadAllText(path);
+                return forbiddenTokens.Any(token =>
+                    content.Contains(token, StringComparison.OrdinalIgnoreCase));
+            })
             .ToArray();
 
         offenders.ShouldBeEmpty(
@@ -108,20 +112,84 @@ public sealed class ForbiddenHostingOwnershipTests
     }
 
     private static IEnumerable<string> GovernedDirectories()
-        => Directory.GetDirectories(ModuleLayout.ModuleRoot, "*", SearchOption.AllDirectories)
-            .Where(IsGovernedPath);
+    {
+        Stack<string> pending = new();
+        pending.Push(ModuleLayout.ModuleRoot);
+        while (pending.Count > 0)
+        {
+            string current = pending.Pop();
+            foreach (string directory in Directory.EnumerateDirectories(current, "*", SearchOption.TopDirectoryOnly))
+            {
+                if (IsGovernedPath(directory))
+                {
+                    yield return directory;
+                }
+
+                if (!ShouldSkipDirectory(directory))
+                {
+                    pending.Push(directory);
+                }
+            }
+        }
+    }
 
     private static IEnumerable<string> GovernedFiles(string pattern)
-        => Directory.GetFiles(ModuleLayout.ModuleRoot, pattern, SearchOption.AllDirectories)
-            .Where(IsGovernedPath)
-            .Where(path => !_guardFiles.Contains(
-                Path.GetRelativePath(ModuleLayout.ModuleRoot, path).Replace('\\', '/'),
-                StringComparer.OrdinalIgnoreCase));
+    {
+        Stack<string> pending = new();
+        pending.Push(ModuleLayout.ModuleRoot);
+        while (pending.Count > 0)
+        {
+            string current = pending.Pop();
+            foreach (string file in Directory.EnumerateFiles(current, pattern, SearchOption.TopDirectoryOnly))
+            {
+                string relative = Path.GetRelativePath(ModuleLayout.ModuleRoot, file).Replace('\\', '/');
+                if (IsGovernedRelativePath(relative)
+                    && !_guardFiles.Contains(relative, StringComparer.OrdinalIgnoreCase))
+                {
+                    yield return file;
+                }
+            }
+
+            foreach (string directory in Directory.EnumerateDirectories(current, "*", SearchOption.TopDirectoryOnly))
+            {
+                if (!ShouldSkipDirectory(directory))
+                {
+                    pending.Push(directory);
+                }
+            }
+        }
+    }
+
+    private static bool ShouldSkipDirectory(string directoryPath)
+    {
+        string relative = Path.GetRelativePath(ModuleLayout.ModuleRoot, directoryPath).Replace('\\', '/');
+        if (relative.Equals("references", StringComparison.OrdinalIgnoreCase)
+            || relative.Equals(".git", StringComparison.OrdinalIgnoreCase)
+            || relative.Equals("artifacts", StringComparison.OrdinalIgnoreCase)
+            || relative.Equals(".github/workflows", StringComparison.Ordinal)
+            || relative.StartsWith("_bmad", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (relative.Contains('/'))
+        {
+            string name = Path.GetFileName(directoryPath);
+            if (name.Equals("bin", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("obj", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool IsGovernedPath(string path)
-    {
-        string relative = Path.GetRelativePath(ModuleLayout.ModuleRoot, path).Replace('\\', '/');
-        return !relative.StartsWith("references/", StringComparison.OrdinalIgnoreCase)
+        => IsGovernedRelativePath(Path.GetRelativePath(ModuleLayout.ModuleRoot, path).Replace('\\', '/'));
+
+    private static bool IsGovernedRelativePath(string relative)
+        => !relative.StartsWith("references/", StringComparison.OrdinalIgnoreCase)
             && !relative.StartsWith(".github/workflows/", StringComparison.Ordinal)
             && !_cicdOwnedFiles.Contains(relative, StringComparer.Ordinal)
             && !relative.StartsWith("_bmad", StringComparison.OrdinalIgnoreCase)
@@ -129,7 +197,6 @@ public sealed class ForbiddenHostingOwnershipTests
             && !relative.StartsWith("artifacts/", StringComparison.OrdinalIgnoreCase)
             && !relative.Contains("/bin/", StringComparison.OrdinalIgnoreCase)
             && !relative.Contains("/obj/", StringComparison.OrdinalIgnoreCase);
-    }
 
     private static bool IsOwnedTextFile(string path)
         => Path.GetExtension(path).ToLowerInvariant() is ".cs" or ".csproj" or ".config" or ".json" or ".props"

@@ -18,10 +18,11 @@ using Shouldly;
 
 public sealed class DomainHostProcessTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ExecutableServesProtectedOperations(bool configured)
+    [Fact]
+    public Task ConfiguredExecutableServesProtectedOperations()
+        => VerifyExecutableServesProtectedOperationsAsync(configured: true);
+
+    internal static async Task VerifyExecutableServesProtectedOperationsAsync(bool configured)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         DirectoryInfo directory = Directory.CreateTempSubdirectory("agents-host-");

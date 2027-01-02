@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Hexalith.Agents.AgentInteraction;
 using Hexalith.Agents.ConversationAgentState;
@@ -49,7 +48,7 @@ public sealed class AutomaticInteractionCheckpointAgreementTests
         reader.ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<AgentInteractionState?>(++reads < 5 ? stale : fixture.Interaction));
         int commands = fixture.Dispatches.Count;
-        var result = await new AutomaticInteractionStepOrchestrator(fixture, reader, fixture, fixture.Effects).ExecuteAsync(fixture.Input, CancellationToken.None);
+        var result = await new AutomaticInteractionStepOrchestrator(fixture, reader, fixture, fixture.Effects, fixture.Clock).ExecuteAsync(fixture.Input, CancellationToken.None);
         (fixture.Dispatches.Count - commands).ShouldBe(1); reads.ShouldBeGreaterThanOrEqualTo(5);
         result.EventRevision.ShouldBe(fixture.Interaction!.AutomaticRevision); result.Outcome.ShouldBe(AutomaticInteractionOutcome.Allowed);
         fixture.Restart(); fixture.Interaction!.AutomaticFacts.ShouldContainKey(AutomaticInteractionStep.WorkflowStartCheckpoint);
@@ -73,7 +72,7 @@ public sealed class AutomaticInteractionCheckpointAgreementTests
         reader.ReadAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<ConversationAgentStateState?>(++reads < 5 ? stale : fixture.Directory));
         int commands = fixture.Dispatches.Count; long revision = fixture.Interaction!.AutomaticRevision;
-        var result = await new AutomaticInteractionStepOrchestrator(reader, fixture, fixture, fixture.Effects).ExecuteAsync(fixture.Input, CancellationToken.None);
+        var result = await new AutomaticInteractionStepOrchestrator(reader, fixture, fixture, fixture.Effects, fixture.Clock).ExecuteAsync(fixture.Input, CancellationToken.None);
         (fixture.Dispatches.Count - commands).ShouldBe(1); reads.ShouldBeGreaterThanOrEqualTo(5);
         result.EventRevision.ShouldBe(revision); fixture.Restart();
         var lease = fixture.Directory!.Leases.Values.Single(l => l.Kind == (transition == "settle" ? ConversationEffectKind.WorkflowStart : ConversationEffectKind.ContextRead));
@@ -105,10 +104,10 @@ public sealed class AutomaticInteractionCheckpointAgreementTests
         dispatcher.DispatchAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>()).Returns(call => reject
             ? fixture.DispatchAsync((AgentCommandIntent)call[0], (CancellationToken)call[1])
             : Task.FromResult(new SubmitCommandResponse("receipt")));
-        var elapsed = Stopwatch.StartNew();
+        var clock = new AutoAdvancingTimeProvider();
         await Should.ThrowAsync<AutomaticInteractionCheckpointUnavailableException>(() =>
-            new AutomaticInteractionStepOrchestrator(reader, fixture, dispatcher, fixture.Effects).ExecuteAsync(fixture.Input, CancellationToken.None));
-        reads.ShouldBe(65); elapsed.Elapsed.ShouldBeGreaterThan(TimeSpan.FromSeconds(1));
+            new AutomaticInteractionStepOrchestrator(reader, fixture, dispatcher, fixture.Effects, clock).ExecuteAsync(fixture.Input, CancellationToken.None));
+        reads.ShouldBe(65); clock.Elapsed.ShouldBeGreaterThan(TimeSpan.FromSeconds(1)); clock.Delays.Count.ShouldBe(63);
         await dispatcher.Received(1).DispatchAsync(Arg.Any<AgentCommandIntent>(), Arg.Any<CancellationToken>());
         fixture.Directory!.Leases.Values.Any(l => l.Kind == ConversationEffectKind.ContextRead).ShouldBeFalse();
         fixture.Restart(); await fixture.CompleteAsync(); fixture.Interaction!.Status.ShouldBe(AgentInteractionStatus.Posted);
@@ -187,7 +186,7 @@ public sealed class AutomaticInteractionCheckpointAgreementTests
             return new SubmitCommandResponse(intent.CorrelationId, MessageId: intent.MessageId);
         });
         var error = await Should.ThrowAsync<AutomaticInteractionCheckpointUnavailableException>(() =>
-            new AutomaticInteractionStepOrchestrator(fixture, fixture, dispatcher, fixture.Effects).ExecuteAsync(fixture.Input, CancellationToken.None));
+            new AutomaticInteractionStepOrchestrator(fixture, fixture, dispatcher, fixture.Effects, fixture.Clock).ExecuteAsync(fixture.Input, CancellationToken.None));
         error.Message.ShouldBe("InteractionCheckpointUnavailable"); error.InnerException.ShouldBeNull(); submitted.ShouldBe(1);
         fixture.Restart(); fixture.Snapshot().ShouldBe(before);
         fixture.Interaction!.AutomaticFacts.ContainsKey(AutomaticInteractionStep.WorkflowStartCheckpoint).ShouldBeFalse();
@@ -273,7 +272,7 @@ public sealed class AutomaticInteractionCheckpointAgreementTests
                 return new SubmitCommandResponse(intent.CorrelationId, MessageId: intent.MessageId);
             });
             await Should.ThrowAsync<AutomaticInteractionCheckpointUnavailableException>(() =>
-                new AutomaticInteractionStepOrchestrator(fixture, fixture, dispatcher, fixture.Effects).ExecuteAsync(fixture.Input, CancellationToken.None));
+                new AutomaticInteractionStepOrchestrator(fixture, fixture, dispatcher, fixture.Effects, fixture.Clock).ExecuteAsync(fixture.Input, CancellationToken.None));
             submitted.ShouldBe(1);
         }
         fixture.DirectoryObservationAsync = null; fixture.Restart();

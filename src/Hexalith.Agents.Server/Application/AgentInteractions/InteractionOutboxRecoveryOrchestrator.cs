@@ -11,8 +11,9 @@ namespace Hexalith.Agents.Server.Application.AgentInteractions;
 
 /// <summary>Platform-callable recovery from EventStore outboxes; never a worker, timer or alternate durable owner.</summary>
 public sealed class InteractionOutboxRecoveryOrchestrator(IConversationAgentStateReader directoryReader, IAgentInteractionStateReader interactionReader,
-    IAgentCommandDispatcher dispatcher, IInteractionWorkflowScheduler scheduler)
+    IAgentCommandDispatcher dispatcher, IInteractionWorkflowScheduler scheduler, TimeProvider? clock = null)
 {
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     /// <summary>Re-drives creation, acknowledgement and WorkflowStart using exact owner reads after every command.</summary>
     public Task<AutomaticInteractionIntakeResult> RecoverAsync(string tenantId, string conversationId, string interactionId, CancellationToken ct)
         => RecoverAsync(tenantId, conversationId, interactionId, ct, expectedPermit: null);
@@ -99,7 +100,7 @@ public sealed class InteractionOutboxRecoveryOrchestrator(IConversationAgentStat
             { ct.ThrowIfCancellationRequested(); return new(AutomaticInteractionIntakeStatus.RecoveryRequired, interactionId); }
             return new(AutomaticInteractionIntakeStatus.Scheduled, interactionId);
 
-            Task ObserveAsync() => Task.Delay(TimeSpan.FromMilliseconds(Math.Min(200, 25 * (checkpoint + 1))), ct);
+            Task ObserveAsync() => Task.Delay(TimeSpan.FromMilliseconds(Math.Min(200, 25 * (checkpoint + 1))), _clock, ct);
         }
         return new(AutomaticInteractionIntakeStatus.RecoveryRequired, interactionId);
     }

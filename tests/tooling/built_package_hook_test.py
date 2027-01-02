@@ -105,6 +105,21 @@ class BuiltPackageHookTests(unittest.TestCase):
                 self.assertTrue(os.environ["DOTNET_STARTUP_HOOKS"].startswith("prior-hook" + os.pathsep))
             self.assertEqual(before, dict(os.environ))
 
+    def test_observation_env_builds_isolated_mapping_without_mutating_process_environment(self):
+        import os
+        from consumer_package_validation import hook_observation_env
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(os.environ,
+                {"LD_DEBUG": "libs", "LD_DEBUG_OUTPUT": "prior-output", "DOTNET_STARTUP_HOOKS": "prior-hook"}):
+            root = Path(temporary); (root / "obj").mkdir()
+            observer = root / "custom/Observer.dll"
+            before = dict(os.environ)
+            env = hook_observation_env(root, observer)
+            self.assertEqual(before, dict(os.environ))
+            self.assertNotIn("LD_DEBUG", env)
+            self.assertEqual(str((root / "obj/assembly-loads/native").resolve()), env["LD_DEBUG_OUTPUT"])
+            self.assertEqual(before["PATH"], env["PATH"])
+            self.assertEqual("prior-hook" + os.pathsep + str(observer.resolve()), env["DOTNET_STARTUP_HOOKS"])
+
 
 if __name__ == "__main__":
     unittest.main()

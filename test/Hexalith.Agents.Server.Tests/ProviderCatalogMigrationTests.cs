@@ -34,7 +34,8 @@ using Shouldly;
 namespace Hexalith.Agents.Server.Tests;
 
 /// <summary>Persisted migration targets, exact retries, and preflight conflicts.</summary>
-public sealed class ProviderCatalogMigrationTests
+public sealed class ProviderCatalogMigrationTests(ProviderCatalogMigrationAppFixture appFixture)
+    : IClassFixture<ProviderCatalogMigrationAppFixture>
 {
     private const string StoreName = "statestore";
     private const string MigrationCorrelationId = "01ARZ3NDEKTSV4RRFFQ69G5FAW";
@@ -669,10 +670,8 @@ public sealed class ProviderCatalogMigrationTests
         SeedLegacy("tenant-a", Entry() with { Status = ProviderModelStatus.Disabled, IsSelectableForNewActiveUse = false });
         SeedLegacy("tenant-b", Entry());
         SeedLegacy("tenant-c", Entry());
-        await using WebApplication app = BuildMigrationApp(Service());
-        await app.StartAsync();
-
-        TestServer server = app.GetTestServer();
+        using IDisposable binding = appFixture.UseMigration(Service());
+        TestServer server = appFixture.Server;
         string? subsequentCorrelation = correlation is null ? null : SubsequentMigrationCorrelationId;
         (int firstStatus, ProviderCatalogMigrationResult first) = await SendMigrationRequestAsync(
             server, prefix, ["tenant-a"], correlation);
@@ -729,29 +728,16 @@ public sealed class ProviderCatalogMigrationTests
         IReadModelStore store = Substitute.For<IReadModelStore>();
         IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
         IAgentCommandDispatcher dispatcher = Substitute.For<IAgentCommandDispatcher>();
-        await using WebApplication app = BuildMigrationApp(Service(isPlatformOperator,
+        using IDisposable binding = appFixture.UseMigration(Service(isPlatformOperator,
             readModels: store, gatewayOverride: gateway, dispatcherOverride: dispatcher));
-        await app.StartAsync();
 
         (int statusCode, ProviderCatalogMigrationResult result) = await SendMigrationRequestAsync(
-            app.GetTestServer(), prefix, ["tenant-a"], correlation);
+            appFixture.Server, prefix, ["tenant-a"], correlation);
         statusCode.ShouldBe(expectedHttpStatus);
         result.ShouldBe(new ProviderCatalogMigrationResult(expectedStatus, 0, 0));
         store.ReceivedCalls().ShouldBeEmpty();
         gateway.ReceivedCalls().ShouldBeEmpty();
         dispatcher.ReceivedCalls().ShouldBeEmpty();
-    }
-
-    private static WebApplication BuildMigrationApp(ProviderCatalogMigrationService migration)
-    {
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseTestServer();
-        builder.Services.AddSingleton(Substitute.For<IAgentDependencyAvailability>());
-        builder.Services.AddSingleton(migration);
-        builder.Services.AddSingleton(AgentsClient.Unavailable());
-        WebApplication app = builder.Build();
-        app.MapAgentsOperationEndpoints();
-        return app;
     }
 
     private static async Task<(int StatusCode, ProviderCatalogMigrationResult Result)> SendMigrationRequestAsync(

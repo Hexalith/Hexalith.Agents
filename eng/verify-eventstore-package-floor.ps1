@@ -5,6 +5,8 @@ $PSNativeCommandUseErrorActionPreference = $true
 $root = Split-Path -Parent $PSScriptRoot
 
 function Assert-EventStorePackageFloor {
+    param([string] $PackageFloorProjectPath = $script:PackageFloorProjectPath)
+
     $minimumVersion = [Version]'3.128.3'
     $projectPath = if ([string]::IsNullOrWhiteSpace($PackageFloorProjectPath)) {
         'src/Hexalith.Agents.EventStore/Hexalith.Agents.EventStore.csproj'
@@ -99,9 +101,11 @@ function Assert-EventStorePackageFloor {
     Write-Host "Gate: EventStore package floor $($eventStorePackageVersions.Count) selected rows at $selectedVersions >= $minimumVersion"
 }
 
-Push-Location $root
-try {
-    try { Assert-EventStorePackageFloor }
-    catch { Write-Host $_.Exception.Message; throw }
+if ($MyInvocation.InvocationName -ne '.') {
+    Push-Location $root
+    try {
+        try { Assert-EventStorePackageFloor -PackageFloorProjectPath $PackageFloorProjectPath }
+        catch { Write-Host $_.Exception.Message; throw }
+    }
+    finally { Pop-Location }
 }
-finally { Pop-Location }

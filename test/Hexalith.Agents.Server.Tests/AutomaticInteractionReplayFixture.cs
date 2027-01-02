@@ -65,10 +65,12 @@ internal sealed class AutomaticInteractionReplayFixture : IAgentCommandDispatche
         new(new(Tenant, InteractionId, "fixture-interaction-dek"), JsonSerializer.SerializeToElement(new { FixtureSealed = "request" })), new string('a', 64), "fixture-digest-v1");
     /// <summary>Gets the workflow's content-free input.</summary>
     internal WorkflowExecutionState Input => new(Tenant, Conversation, InteractionId, new(Tenant, InteractionId, 1, new string('a', 64)), Interaction?.AutomaticRevision ?? 1, WorkflowExecutionStatus.Running);
+    /// <summary>Gets the virtual time provider used for deterministic paced checkpoints.</summary>
+    internal AutoAdvancingTimeProvider Clock { get; } = new();
     /// <summary>Creates a fresh recovery orchestrator after a simulated process restart.</summary>
-    internal InteractionOutboxRecoveryOrchestrator Recovery() => new(this, this, this, this);
+    internal InteractionOutboxRecoveryOrchestrator Recovery() => new(this, this, this, this, Clock);
     /// <summary>Creates a fresh activity step orchestrator after a simulated process restart.</summary>
-    internal AutomaticInteractionStepOrchestrator Steps() => new(this, this, this, Effects);
+    internal AutomaticInteractionStepOrchestrator Steps() => new(this, this, this, Effects, Clock);
     /// <summary>Starts the explicit call using fully injected no-content fixtures.</summary>
     internal Task<AutomaticInteractionIntakeResult> StartAsync()
     {

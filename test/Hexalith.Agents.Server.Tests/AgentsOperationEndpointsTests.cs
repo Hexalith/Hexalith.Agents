@@ -41,7 +41,8 @@ using Shouldly;
 /// <summary>
 /// Public operations API/BFF contract tests for Story 4.1.
 /// </summary>
-public sealed class AgentsOperationEndpointsTests
+public sealed class AgentsOperationEndpointsTests(AgentsOperationEndpointsFixture fixture)
+    : IClassFixture<AgentsOperationEndpointsFixture>
 {
     private const string MessageId = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
     private const string CorrelationId = "01ARZ3NDEKTSV4RRFFQ69G5FAW";
@@ -106,8 +107,8 @@ public sealed class AgentsOperationEndpointsTests
                     new("provider", "model", MessageId, CorrelationId, truth), correlationId: CorrelationId)));
         client.AgentAdministration.Returns(administration);
         client.ProviderCatalog.Returns(catalog);
-        await using WebApplication app = BuildHttpApp(client);
-        await app.StartAsync();
+        using IDisposable binding = fixture.UseClient(client);
+        using HttpClient http = fixture.CreateClient();
         foreach ((string path, object command) in new (string, object)[]
         {
             ("/api/agents/operations/agents/agent-1", new CreateAgent("tenant", "hexa", null, "instructions")),
@@ -117,7 +118,7 @@ public sealed class AgentsOperationEndpointsTests
             using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(command, command.GetType()) };
             request.Headers.Add("X-Correlation-ID", CorrelationId);
             request.Headers.Add("Idempotency-Key", MessageId);
-            using HttpResponseMessage response = await app.GetTestClient().SendAsync(request);
+            using HttpResponseMessage response = await http.SendAsync(request);
             ((int)response.StatusCode).ShouldBe(expected, path);
             string body = await response.Content.ReadAsStringAsync();
             body.ShouldContain("\"truthState\":\"" + truth + "\"");
@@ -139,9 +140,9 @@ public sealed class AgentsOperationEndpointsTests
         proposals.ApproveAsync(default!, default, default).ReturnsForAnyArgs(new ValueTask<AgentOperationResult<AgentProposalApprovalResult>>(
             AgentOperationResult<AgentProposalApprovalResult>.Succeeded(result, correlationId: CorrelationId)));
         client.ProposalWorkflow.Returns(proposals);
-        await using WebApplication app = BuildHttpApp(client);
-        await app.StartAsync();
-        using HttpResponseMessage response = await app.GetTestClient().PostAsJsonAsync(
+        using IDisposable binding = fixture.UseClient(client);
+        using HttpClient http = fixture.CreateClient();
+        using HttpResponseMessage response = await http.PostAsJsonAsync(
             "/api/agents/operations/proposals/approve", new ApproveProposedAgentReply("interaction", result));
         ((int)response.StatusCode).ShouldBe(expected);
         (await response.Content.ReadFromJsonAsync<AgentOperationResult<AgentProposalApprovalResult>>())!.CorrelationId.ShouldBe(CorrelationId);
@@ -162,9 +163,9 @@ public sealed class AgentsOperationEndpointsTests
             ? new(agent, 1, "1", null, AgentSetupFreshness.Current, AgentSetupTruthState.ProjectionConfirmed) : null;
         administration.GetStatusAsync(default!, default, default, default).ReturnsForAnyArgs(new ValueTask<AgentOperationResult<AgentSetupResult>>(
             AgentOperationResult<AgentSetupResult>.Succeeded(new(status, view), correlationId: CorrelationId)));
-        await using WebApplication app = BuildHttpApp(AgentsClientWith(administration));
-        await app.StartAsync();
-        using HttpResponseMessage response = await app.GetTestClient().GetAsync("/api/agents/operations/agents/agent-1/status");
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(administration));
+        using HttpClient http = fixture.CreateClient();
+        using HttpResponseMessage response = await http.GetAsync("/api/agents/operations/agents/agent-1/status");
         ((int)response.StatusCode).ShouldBe(expected);
         var body = (await response.Content.ReadFromJsonAsync<AgentOperationResult<AgentSetupResult>>())!;
         body.Value!.Status.ShouldBe(status);
@@ -177,11 +178,11 @@ public sealed class AgentsOperationEndpointsTests
     [InlineData("01arz3ndektsv4rrffq69g5faw")]
     public async Task LegacyOutcomeRouteDoesNotEchoMalformedCorrelationOrSuccessValue(string correlation)
     {
-        await using WebApplication app = BuildHttpApp(AgentsClient.Unavailable());
-        await app.StartAsync();
+        using IDisposable binding = fixture.UseClient(AgentsClient.Unavailable());
+        using HttpClient http = fixture.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/agents/operations/providers/commands/system/message-1");
         request.Headers.Add("X-Correlation-ID", correlation);
-        using HttpResponseMessage response = await app.GetTestClient().SendAsync(request);
+        using HttpResponseMessage response = await http.SendAsync(request);
         ((int)response.StatusCode).ShouldBe(422);
         string json = await response.Content.ReadAsStringAsync();
         json.ShouldNotContain(correlation);
@@ -204,9 +205,9 @@ public sealed class AgentsOperationEndpointsTests
                     status == AgentCallRequestStatus.Accepted ? new("interaction-1", AgentInteractionStatus.Requested) : null),
                     correlationId: CorrelationId)));
         client.AgentInteractions.Returns(operations);
-        await using WebApplication app = BuildHttpApp(client);
-        await app.StartAsync();
-        using HttpResponseMessage response = await app.GetTestClient().PostAsJsonAsync(
+        using IDisposable binding = fixture.UseClient(client);
+        using HttpClient http = fixture.CreateClient();
+        using HttpResponseMessage response = await http.PostAsJsonAsync(
             "/api/agents/operations/interactions/", new RequestAgentInteraction("hexa", "conversation-1", "party-1", "prompt", "retry", null));
         ((int)response.StatusCode).ShouldBe(expected);
         (await response.Content.ReadFromJsonAsync<AgentOperationResult<AgentCallRequestResult>>())!
@@ -230,9 +231,9 @@ public sealed class AgentsOperationEndpointsTests
             new ValueTask<AgentOperationResult<AgentProposalRejectionResult>>(
                 AgentOperationResult<AgentProposalRejectionResult>.Succeeded(result, correlationId: CorrelationId)));
         client.ProposalWorkflow.Returns(operations);
-        await using WebApplication app = BuildHttpApp(client);
-        await app.StartAsync();
-        using HttpResponseMessage response = await app.GetTestClient().PostAsJsonAsync(
+        using IDisposable binding = fixture.UseClient(client);
+        using HttpClient http = fixture.CreateClient();
+        using HttpResponseMessage response = await http.PostAsJsonAsync(
             "/api/agents/operations/proposals/reject", new RejectProposedAgentReply("interaction-1", result));
         ((int)response.StatusCode).ShouldBe(expected);
         (await response.Content.ReadFromJsonAsync<AgentOperationResult<AgentProposalRejectionResult>>())!
@@ -251,9 +252,9 @@ public sealed class AgentsOperationEndpointsTests
             new ValueTask<AgentOperationResult<ProposalOperationStatus>>(
                 AgentOperationResult<ProposalOperationStatus>.Succeeded(state)));
         client.Status.Returns(status);
-        await using WebApplication app = BuildHttpApp(client);
-        await app.StartAsync();
-        using HttpResponseMessage response = await app.GetTestClient().GetAsync(
+        using IDisposable binding = fixture.UseClient(client);
+        using HttpClient http = fixture.CreateClient();
+        using HttpResponseMessage response = await http.GetAsync(
             "/api/agents/operations/status/interactions/interaction-1/proposal");
         ((int)response.StatusCode).ShouldBe(200);
         (await response.Content.ReadFromJsonAsync<AgentOperationResult<ProposalOperationStatus>>())!.Value.ShouldBe(state);
@@ -262,12 +263,12 @@ public sealed class AgentsOperationEndpointsTests
     [Fact]
     public async Task LegacyCommandOutcomeRouteReturnsTypedRejectionWithCorrelation()
     {
-        await using WebApplication app = BuildHttpApp(AgentsClient.Unavailable());
-        await app.StartAsync();
+        using IDisposable binding = fixture.UseClient(AgentsClient.Unavailable());
+        using HttpClient http = fixture.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get,
             "/api/agents/operations/providers/commands/system/message-1");
         request.Headers.Add("X-Correlation-ID", CorrelationId);
-        using HttpResponseMessage response = await app.GetTestClient().SendAsync(request);
+        using HttpResponseMessage response = await http.SendAsync(request);
         ((int)response.StatusCode).ShouldBe(422);
         var body = await response.Content.ReadFromJsonAsync<AgentOperationResult<AgentSetupWriteStatus>>();
         body!.Status.ShouldBe(AgentOperationStatus.Rejected);
@@ -298,10 +299,10 @@ public sealed class AgentsOperationEndpointsTests
             new ProviderCatalogInspectionResult(ProviderCatalogInspectionStatus.Success, [], null), CorrelationId: CorrelationId);
         catalog.ListEntriesAsync(default, default, default, default).ReturnsForAnyArgs(
             new ValueTask<AgentOperationResult<ProviderCatalogInspectionResult>>(body));
-        await using WebApplication app = BuildHttpApp(AgentsClientWith(catalog));
-        await app.StartAsync();
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(catalog));
+        using HttpClient http = fixture.CreateClient();
 
-        using HttpResponseMessage response = await app.GetTestClient().GetAsync(
+        using HttpResponseMessage response = await http.GetAsync(
             "/api/agents/operations/providers/?includeDisabled=false");
 
         ((int)response.StatusCode).ShouldBe(expected);
@@ -329,9 +330,9 @@ public sealed class AgentsOperationEndpointsTests
         catalog.GetCommandWriteOutcomeAsync(default!, default!, default, default).ReturnsForAnyArgs(
             new ValueTask<AgentOperationResult<AgentSetupWriteOutcome>>(
                 AgentOperationResult<AgentSetupWriteOutcome>.Succeeded(outcome, correlationId: CorrelationId)));
-        await using WebApplication app = BuildHttpApp(AgentsClientWith(catalog));
-        await app.StartAsync();
-        using HttpResponseMessage response = await app.GetTestClient().GetAsync(
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(catalog));
+        using HttpClient http = fixture.CreateClient();
+        using HttpResponseMessage response = await http.GetAsync(
             "/api/v1/agents/operations/providers/commands/system/message-1");
         ((int)response.StatusCode).ShouldBe(expected);
         (await response.Content.ReadFromJsonAsync<AgentOperationResult<AgentSetupWriteOutcome>>())!
@@ -341,14 +342,7 @@ public sealed class AgentsOperationEndpointsTests
     [Fact]
     public void Operation_endpoints_register_stable_route_area()
     {
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
-        builder.Services.AddSingleton<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>(Substitute.For<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>());
-        builder.Services.AddSingleton(AgentsClient.Unavailable());
-
-        WebApplication app = builder.Build();
-        app.MapAgentsOperationEndpoints();
-
-        string[] patterns = ((IEndpointRouteBuilder)app).DataSources
+        string[] patterns = ((IEndpointRouteBuilder)fixture.App).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
             .Select(endpoint => endpoint.RoutePattern.RawText ?? string.Empty)
@@ -371,14 +365,7 @@ public sealed class AgentsOperationEndpointsTests
     [Fact]
     public void Story_5_2_administration_routes_name_their_target_agent_in_the_path()
     {
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
-        builder.Services.AddSingleton<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>(Substitute.For<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>());
-        builder.Services.AddSingleton(AgentsClient.Unavailable());
-
-        WebApplication app = builder.Build();
-        app.MapAgentsOperationEndpoints();
-
-        (string Pattern, string Method)[] routes = ((IEndpointRouteBuilder)app).DataSources
+        (string Pattern, string Method)[] routes = ((IEndpointRouteBuilder)fixture.App).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
             .Select(endpoint => (
@@ -403,9 +390,9 @@ public sealed class AgentsOperationEndpointsTests
     {
         IAgentAdministrationOperations administration = StubbedSetupReads();
 
-        await using WebApplication app = BuildApp(AgentsClientWith(administration));
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(administration));
         _ = await InvokeEndpointAsync(
-            app,
+            fixture.App,
             route,
             queryString: "?expectedConfigurationVersion=7",
             ("agentId", "agent-1")).ConfigureAwait(true);
@@ -419,9 +406,9 @@ public sealed class AgentsOperationEndpointsTests
     {
         IAgentAdministrationOperations administration = StubbedSetupReads();
 
-        await using WebApplication app = BuildApp(AgentsClientWith(administration));
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(administration));
         _ = await InvokeEndpointAsync(
-            app,
+            fixture.App,
             "/api/agents/operations/agents/{agentId}/configuration",
             queryString: "?expectedConfigurationVersion=7",
             ("agentId", "agent-1")).ConfigureAwait(true);
@@ -478,14 +465,8 @@ public sealed class AgentsOperationEndpointsTests
                 Arg.Any<CancellationToken>())
             .Returns(new ValueTask<AgentOperationResult<AgentCommandAcceptance>>(accepted));
 
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
-        builder.Services.AddSingleton<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>(Substitute.For<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>());
-        builder.WebHost.UseTestServer();
-        builder.Services.AddSingleton(AgentsClientWith(administration));
-        await using WebApplication app = builder.Build();
-        app.MapAgentsOperationEndpoints();
-        await app.StartAsync().ConfigureAwait(true);
-        using HttpClient client = app.GetTestClient();
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(administration));
+        using HttpClient client = fixture.CreateClient();
         await SendWriteAsync(
             client,
             HttpMethod.Post,
@@ -548,9 +529,8 @@ public sealed class AgentsOperationEndpointsTests
         string headerValue)
     {
         IAgentAdministrationOperations administration = Substitute.For<IAgentAdministrationOperations>();
-        await using WebApplication app = BuildHttpApp(AgentsClientWith(administration));
-        await app.StartAsync().ConfigureAwait(true);
-        using HttpClient client = app.GetTestClient();
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(administration));
+        using HttpClient client = fixture.CreateClient();
 
         foreach ((HttpMethod method, string path, object command) in SetupWriteRequests())
         {
@@ -586,9 +566,8 @@ public sealed class AgentsOperationEndpointsTests
     public async Task Activation_requires_one_positive_canonical_configuration_version_header(string? version)
     {
         IAgentAdministrationOperations administration = Substitute.For<IAgentAdministrationOperations>();
-        await using WebApplication app = BuildHttpApp(AgentsClientWith(administration));
-        await app.StartAsync().ConfigureAwait(true);
-        using HttpClient client = app.GetTestClient();
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(administration));
+        using HttpClient client = fixture.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/agents/operations/agents/agent-1/activate")
         {
             Content = JsonContent.Create(new ActivateAgent()),
@@ -621,9 +600,8 @@ public sealed class AgentsOperationEndpointsTests
         string canonicalValue)
     {
         IAgentAdministrationOperations administration = Substitute.For<IAgentAdministrationOperations>();
-        await using WebApplication app = BuildHttpApp(AgentsClientWith(administration));
-        await app.StartAsync().ConfigureAwait(true);
-        using HttpClient client = app.GetTestClient();
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(administration));
+        using HttpClient client = fixture.CreateClient();
 
         foreach ((HttpMethod method, string path, object command) in SetupWriteRequests())
         {
@@ -659,9 +637,8 @@ public sealed class AgentsOperationEndpointsTests
     public async Task Duplicate_activation_version_header_returns_stable_problem_details_without_invoking_the_operation()
     {
         IAgentAdministrationOperations administration = Substitute.For<IAgentAdministrationOperations>();
-        await using WebApplication app = BuildHttpApp(AgentsClientWith(administration));
-        await app.StartAsync().ConfigureAwait(true);
-        using HttpClient client = app.GetTestClient();
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(administration));
+        using HttpClient client = fixture.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/agents/operations/agents/agent-1/activate")
         {
             Content = JsonContent.Create(new ActivateAgent()),
@@ -688,12 +665,6 @@ public sealed class AgentsOperationEndpointsTests
     [Fact]
     public void Setup_write_handlers_declare_both_optional_retry_headers_for_endpoint_metadata()
     {
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
-        builder.Services.AddSingleton<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>(Substitute.For<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>());
-        builder.Services.AddSingleton(AgentsClient.Unavailable());
-        WebApplication app = builder.Build();
-        app.MapAgentsOperationEndpoints();
-
         string[] writePatterns =
         [
             "/api/agents/operations/agents/{agentId}",
@@ -701,7 +672,7 @@ public sealed class AgentsOperationEndpointsTests
             "/api/agents/operations/agents/{agentId}/activate",
             "/api/agents/operations/agents/{agentId}/disable",
         ];
-        RouteEndpoint[] endpoints = ((IEndpointRouteBuilder)app).DataSources
+        RouteEndpoint[] endpoints = ((IEndpointRouteBuilder)fixture.App).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
             .Where(endpoint => writePatterns.Contains(endpoint.RoutePattern.RawText))
@@ -736,9 +707,9 @@ public sealed class AgentsOperationEndpointsTests
     {
         IProviderCatalogOperations catalog = StubbedCatalogReads();
 
-        await using WebApplication app = BuildApp(AgentsClientWith(catalog));
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(catalog));
         _ = await InvokeEndpointAsync(
-            app,
+            fixture.App,
             "/api/agents/operations/providers/",
             queryString: "?includeDisabled=true&expectedProjectionVersion=9").ConfigureAwait(true);
 
@@ -750,9 +721,9 @@ public sealed class AgentsOperationEndpointsTests
     {
         IProviderCatalogOperations catalog = StubbedCatalogReads();
 
-        await using WebApplication app = BuildApp(AgentsClientWith(catalog));
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(catalog));
         _ = await InvokeEndpointAsync(
-            app,
+            fixture.App,
             "/api/agents/operations/providers/{providerId}/{modelId}",
             queryString: "?expectedCapabilityVersion=2",
             ("providerId", "openai"),
@@ -770,8 +741,8 @@ public sealed class AgentsOperationEndpointsTests
             .Returns(new ValueTask<AgentOperationResult<ProviderCatalogCommandAcceptance>>(
                 AgentOperationResult<ProviderCatalogCommandAcceptance>.Succeeded(
                     new("openai", "gpt-4o", MessageId, CorrelationId, AgentSetupTruthState.Submitted))));
-        await using WebApplication app = BuildHttpApp(AgentsClientWith(catalog));
-        await app.StartAsync();
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(catalog));
+        using HttpClient http = fixture.CreateClient();
         var terms = new ProviderDataHandlingRecord(30, false, ["EU"], "terms-v1", 1);
         var decision = new DecideProviderDataHandling("openai", "gpt-4o", 1, true, "approved", 1, terms, default);
         using var request = new HttpRequestMessage(HttpMethod.Post,
@@ -782,7 +753,7 @@ public sealed class AgentsOperationEndpointsTests
         request.Headers.Add("X-Correlation-ID", CorrelationId);
         request.Headers.Add("Idempotency-Key", MessageId);
 
-        using HttpResponseMessage response = await app.GetTestClient().SendAsync(request);
+        using HttpResponseMessage response = await http.SendAsync(request);
 
         response.EnsureSuccessStatusCode();
         await catalog.Received(1).DecideDataHandlingAsync(Arg.Any<DecideProviderDataHandling>(),
@@ -808,8 +779,8 @@ public sealed class AgentsOperationEndpointsTests
         catalog.EnableEntryAsync(default!, default, default).ReturnsForAnyArgs(accepted);
         catalog.DisableEntryAsync(default!, default, default).ReturnsForAnyArgs(accepted);
         catalog.SetTenantEnablementAsync(default!, default, default).ReturnsForAnyArgs(accepted);
-        await using WebApplication app = BuildHttpApp(AgentsClientWith(catalog));
-        await app.StartAsync();
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(catalog));
+        using HttpClient http = fixture.CreateClient();
         var terms = new ProviderDataHandlingRecord(30, false, ["EU"], "terms-v1", 1);
         var timeout = new ProviderModelTimeoutPolicy(30_000, 3);
         var pricing = new ProviderModelPricing("USD", 0.002m, 0.008m, 1);
@@ -831,7 +802,7 @@ public sealed class AgentsOperationEndpointsTests
         request.Headers.Add("X-Correlation-ID", CorrelationId);
         request.Headers.Add("Idempotency-Key", MessageId);
 
-        using HttpResponseMessage response = await app.GetTestClient().SendAsync(request);
+        using HttpResponseMessage response = await http.SendAsync(request);
 
         response.EnsureSuccessStatusCode();
         AgentOperationOptions? forwarded = catalog.ReceivedCalls().ShouldHaveSingleItem().GetArguments()[1]
@@ -845,9 +816,9 @@ public sealed class AgentsOperationEndpointsTests
     {
         IAgentAdministrationOperations administration = StubbedSetupReads();
 
-        await using WebApplication app = BuildApp(AgentsClientWith(administration));
+        using IDisposable binding = fixture.UseClient(AgentsClientWith(administration));
         string json = await InvokeEndpointAsync(
-            app,
+            fixture.App,
             "/api/agents/operations/agents/{agentId}/configuration",
             queryString: null,
             ("agentId", "agent-1")).ConfigureAwait(true);
@@ -965,9 +936,9 @@ public sealed class AgentsOperationEndpointsTests
                 AgentOperationResult<AgentLaunchReadinessView>.Succeeded(view)));
         client.Status.Returns(status);
 
-        await using WebApplication app = BuildApp(client);
+        using IDisposable binding = fixture.UseClient(client);
         string json = await InvokeEndpointAsync(
-            app,
+            fixture.App,
             "/api/agents/operations/status/agents/{agentId}/launch-readiness",
             ("agentId", "agent-1")).ConfigureAwait(true);
 
@@ -978,9 +949,9 @@ public sealed class AgentsOperationEndpointsTests
     [Fact]
     public async Task Launch_readiness_status_endpoint_fails_closed_without_leaking_internal_text()
     {
-        await using WebApplication app = BuildApp(AgentsClient.Unavailable());
+        using IDisposable binding = fixture.UseClient(AgentsClient.Unavailable());
         string json = await InvokeEndpointAsync(
-            app,
+            fixture.App,
             "/api/agents/operations/status/agents/{agentId}/launch-readiness",
             ("agentId", "agent-1")).ConfigureAwait(true);
 
@@ -1018,9 +989,9 @@ public sealed class AgentsOperationEndpointsTests
                 AgentOperationResult<AgentReadinessStatus>.Succeeded(AgentReadinessStatus.Callable)));
         client.Status.Returns(status);
 
-        await using WebApplication app = BuildApp(client);
+        using IDisposable binding = fixture.UseClient(client);
         string json = await InvokeEndpointAsync(
-            app,
+            fixture.App,
             "/api/agents/operations/status/agents/{agentId}/readiness",
             ("agentId", "agent-1")).ConfigureAwait(true);
 
@@ -1039,9 +1010,9 @@ public sealed class AgentsOperationEndpointsTests
                 AgentOperationResult<AgentCallOperationStatus>.Failed(AgentOperationErrorCode.ValidationFailed)));
         client.Status.Returns(status);
 
-        await using WebApplication app = BuildApp(client);
+        using IDisposable binding = fixture.UseClient(client);
         string json = await InvokeEndpointAsync(
-            app,
+            fixture.App,
             "/api/agents/operations/status/interactions/{agentInteractionId}/call",
             ("agentInteractionId", "interaction-1")).ConfigureAwait(true);
 
@@ -1053,9 +1024,9 @@ public sealed class AgentsOperationEndpointsTests
     [Fact]
     public async Task Operation_status_endpoint_does_not_leak_internal_failure_text()
     {
-        await using WebApplication app = BuildApp(AgentsClient.Unavailable());
+        using IDisposable binding = fixture.UseClient(AgentsClient.Unavailable());
         string json = await InvokeEndpointAsync(
-            app,
+            fixture.App,
             "/api/agents/operations/status/interactions/{agentInteractionId}/audit",
             ("agentInteractionId", "interaction-1")).ConfigureAwait(true);
 
@@ -1079,30 +1050,6 @@ public sealed class AgentsOperationEndpointsTests
         result.Error.ShouldNotBeNull();
         result.Error.Message.ShouldNotContain("DeferredAgentCommandDispatcher", Case.Sensitive);
         result.Error.Message.ShouldNotContain("StackTrace", Case.Sensitive);
-    }
-
-    private static WebApplication BuildApp(IAgentsClient client)
-    {
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
-        builder.Services.AddSingleton<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>(Substitute.For<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>());
-        builder.Services.AddSingleton(client);
-
-        WebApplication app = builder.Build();
-        app.MapAgentsOperationEndpoints();
-
-        return app;
-    }
-
-    private static WebApplication BuildHttpApp(IAgentsClient client)
-    {
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
-        builder.Services.AddSingleton<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>(Substitute.For<Hexalith.Agents.Server.Ports.IAgentDependencyAvailability>());
-        builder.WebHost.UseTestServer();
-        builder.Services.AddSingleton(client);
-
-        WebApplication app = builder.Build();
-        app.MapAgentsOperationEndpoints();
-        return app;
     }
 
     private static Task<string> InvokeEndpointAsync(
@@ -1166,8 +1113,8 @@ public sealed class AgentsOperationEndpointsTests
             .Returns(new ValueTask<AgentOperationResult<AgentLaunchReadinessView>>(
                 AgentOperationResult<AgentLaunchReadinessView>.Succeeded(view)));
         client.Status.Returns(status);
-        await using WebApplication app = BuildApp(client);
-        string json = await InvokeEndpointAsync(app,
+        using IDisposable binding = fixture.UseClient(client);
+        string json = await InvokeEndpointAsync(fixture.App,
             "/api/agents/operations/status/agents/{agentId}/launch-readiness", ("agentId", "agent-1")).ConfigureAwait(true);
         json.ShouldContain(name);
         json.ShouldContain("ProhibitedCostControlPosture");
@@ -1177,12 +1124,6 @@ public sealed class AgentsOperationEndpointsTests
     [Fact]
     public void Catalog_and_setup_read_handlers_declare_optional_correlation_header_for_endpoint_metadata()
     {
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
-        builder.Services.AddSingleton<IAgentDependencyAvailability>(Substitute.For<IAgentDependencyAvailability>());
-        builder.Services.AddSingleton(AgentsClient.Unavailable());
-        WebApplication app = builder.Build();
-        app.MapAgentsOperationEndpoints();
-
         string[] readSuffixes =
         [
             "/providers/tenant",
@@ -1197,7 +1138,7 @@ public sealed class AgentsOperationEndpointsTests
             .SelectMany(suffix => new[] { "/api/agents/operations" + suffix, "/api/v1/agents/operations" + suffix })
             .Append("/api/v1/agents/operations/providers/commands/{targetTenantId}/{messageId}")
             .ToArray();
-        RouteEndpoint[] readEndpoints = ((IEndpointRouteBuilder)app).DataSources
+        RouteEndpoint[] readEndpoints = ((IEndpointRouteBuilder)fixture.App).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
             .Where(endpoint => expectedReadPatterns.Contains(endpoint.RoutePattern.RawText)
@@ -1227,7 +1168,7 @@ public sealed class AgentsOperationEndpointsTests
                 ("/api/v1/agents/operations" + spec.Suffix, spec.Method),
             })
             .ToArray();
-        RouteEndpoint[] catalogWriteEndpoints = ((IEndpointRouteBuilder)app).DataSources
+        RouteEndpoint[] catalogWriteEndpoints = ((IEndpointRouteBuilder)fixture.App).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
             .Where(endpoint => expectedCatalogWrites.Any(expected =>
@@ -1284,9 +1225,8 @@ public sealed class AgentsOperationEndpointsTests
         client.ProviderCatalog.Returns(catalog);
         client.AgentAdministration.Returns(administration);
 
-        await using WebApplication app = BuildHttpApp(client);
-        await app.StartAsync().ConfigureAwait(true);
-        using HttpClient http = app.GetTestClient();
+        using IDisposable binding = fixture.UseClient(client);
+        using HttpClient http = fixture.CreateClient();
 
         List<(string Path, HttpStatusCode ExpectedStatus)> routes =
         [
@@ -1431,9 +1371,8 @@ public sealed class AgentsOperationEndpointsTests
 
         IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
         IAgentsClient liveClient = BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader);
-        await using WebApplication app = BuildHttpApp(liveClient);
-        await app.StartAsync().ConfigureAwait(true);
-        using HttpClient http = app.GetTestClient();
+        using IDisposable binding = fixture.UseClient(liveClient);
+        using HttpClient http = fixture.CreateClient();
 
         string[] paths =
         [
@@ -1511,12 +1450,12 @@ public sealed class AgentsOperationEndpointsTests
         IReadModelStore store = Substitute.For<IReadModelStore>();
         IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
         IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
-        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
-        await app.StartAsync().ConfigureAwait(true);
+        using IDisposable binding = fixture.UseClient(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
+        using HttpClient http = fixture.CreateClient();
 
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
         ApplyCorrelationHeader(request, headerMode);
-        using HttpResponseMessage response = await app.GetTestClient().SendAsync(request).ConfigureAwait(true);
+        using HttpResponseMessage response = await http.SendAsync(request).ConfigureAwait(true);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         string body = await response.Content.ReadAsStringAsync().ConfigureAwait(true);
@@ -1554,9 +1493,8 @@ public sealed class AgentsOperationEndpointsTests
         IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
         IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
         statusReader.SupportsScope(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
-        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
-        await app.StartAsync().ConfigureAwait(true);
-        using HttpClient http = app.GetTestClient();
+        using IDisposable binding = fixture.UseClient(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
+        using HttpClient http = fixture.CreateClient();
 
         string expectedErrorCode = expectedStatus == 400
             ? nameof(AgentOperationErrorCode.ValidationFailed)
@@ -1617,9 +1555,8 @@ public sealed class AgentsOperationEndpointsTests
         IReadModelStore store = Substitute.For<IReadModelStore>();
         IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
         IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
-        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
-        await app.StartAsync().ConfigureAwait(true);
-        using HttpClient http = app.GetTestClient();
+        using IDisposable binding = fixture.UseClient(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
+        using HttpClient http = fixture.CreateClient();
 
         foreach ((string correlation, string key, bool valid, string? echoed) in
             new (string, string, bool, string?)[]
@@ -1681,13 +1618,13 @@ public sealed class AgentsOperationEndpointsTests
         IReadModelStore store = Substitute.For<IReadModelStore>();
         IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
         IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
-        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
-        await app.StartAsync().ConfigureAwait(true);
+        using IDisposable binding = fixture.UseClient(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
+        using HttpClient http = fixture.CreateClient();
 
         using var request = new HttpRequestMessage(HttpMethod.Get,
             "/api/v1/agents/operations/providers/commands/system/" + MessageId);
         request.Headers.TryAddWithoutValidation("X-Correlation-ID", " ").ShouldBeTrue();
-        using HttpResponseMessage response = await app.GetTestClient().SendAsync(request).ConfigureAwait(true);
+        using HttpResponseMessage response = await http.SendAsync(request).ConfigureAwait(true);
 
         ((int)response.StatusCode).ShouldBe(expectedStatus);
         string body = await response.Content.ReadAsStringAsync().ConfigureAwait(true);
@@ -1723,9 +1660,8 @@ public sealed class AgentsOperationEndpointsTests
         IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
         IAgentCommandStatusReader statusReader = Substitute.For<IAgentCommandStatusReader>();
         statusReader.SupportsScope(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
-        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
-        await app.StartAsync().ConfigureAwait(true);
-        TestServer server = app.GetTestServer();
+        using IDisposable binding = fixture.UseClient(BuildLiveReadClient(contextProvider, store, gateway, clock, statusReader));
+        TestServer server = fixture.Server;
 
         StringValues correlationValues = BuildRawHeaderValues(valueMode, CorrelationId);
         StringValues idempotencyValues = BuildRawHeaderValues(valueMode, MessageId);
@@ -1816,8 +1752,7 @@ public sealed class AgentsOperationEndpointsTests
         IReadModelStore store = Substitute.For<IReadModelStore>();
         IEventStoreGatewayClient gateway = Substitute.For<IEventStoreGatewayClient>();
         IAgentCommandStatusReader status = Substitute.For<IAgentCommandStatusReader>();
-        await using WebApplication app = BuildHttpApp(BuildLiveReadClient(context, store, gateway, TimeProvider.System, status));
-        await app.StartAsync().ConfigureAwait(true);
+        using IDisposable binding = fixture.UseClient(BuildLiveReadClient(context, store, gateway, TimeProvider.System, status));
         foreach (string route in new[]
         {
             "/party-link", "/party-link/replace", "/provider-selection", "/approver-policy",
@@ -1825,7 +1760,7 @@ public sealed class AgentsOperationEndpointsTests
         })
         {
             string path = prefix + "/agents" + route;
-            (int statusCode, string body) = await SendRawServerRequestAsync(app.GetTestServer(),
+            (int statusCode, string body) = await SendRawServerRequestAsync(fixture.Server,
                 HttpMethods.Post, path, queryString: null, "{}"u8.ToArray(), CorrelationOnlyTestHeaders(correlation)).ConfigureAwait(true);
 
             statusCode.ShouldBe(StatusCodes.Status503ServiceUnavailable, path);
@@ -1873,8 +1808,7 @@ public sealed class AgentsOperationEndpointsTests
             new ValueTask<AgentOperationResult<AgentInteractionGateEvidenceResult>>(
                 AgentOperationResult<AgentInteractionGateEvidenceResult>.Unavailable()));
 
-        await using WebApplication app = BuildHttpApp(client);
-        await app.StartAsync().ConfigureAwait(true);
+        using IDisposable binding = fixture.UseClient(client);
         byte[] requestBody = JsonSerializer.SerializeToUtf8Bytes(
             new RequestAgentInteraction("hexa", "conversation-1", "party-1", "prompt", "retry", null));
         byte[] rejectionBody = JsonSerializer.SerializeToUtf8Bytes(new RejectProposedAgentReply("interaction-1",
@@ -1892,7 +1826,7 @@ public sealed class AgentsOperationEndpointsTests
         {
             operations.ClearReceivedCalls();
             string path = prefix + route;
-            (int statusCode, _) = await SendRawServerRequestAsync(app.GetTestServer(), method, path,
+            (int statusCode, _) = await SendRawServerRequestAsync(fixture.Server, method, path,
                 queryString: null, body, CorrelationOnlyTestHeaders(correlation)).ConfigureAwait(true);
 
             statusCode.ShouldBe(StatusCodes.Status503ServiceUnavailable, path);

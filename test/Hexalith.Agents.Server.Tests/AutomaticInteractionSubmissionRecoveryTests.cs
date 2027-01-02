@@ -51,7 +51,7 @@ public sealed class AutomaticInteractionSubmissionRecoveryTests
             }
             receipt = new SubmitCommandResponse(intent.CorrelationId, MessageId: intent.MessageId); cache.Add(intent.MessageId, receipt); return receipt;
         });
-        var steps = new AutomaticInteractionStepOrchestrator(fixture, fixture, dispatcher, fixture.Effects);
+        var steps = new AutomaticInteractionStepOrchestrator(fixture, fixture, dispatcher, fixture.Effects, fixture.Clock);
         WorkflowExecutionState result = fixture.Input;
         bool retryRequired = false;
         for (int n = 0; n < 100 && stale is null; n++)
